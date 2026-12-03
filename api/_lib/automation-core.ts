@@ -21,7 +21,7 @@ interface Account {
   bedgenumber: string; enabled: boolean;
 }
 interface Location { id: string; accountId: string; nama: string; latitude: number; longitude: number; }
-interface Photo { id: string; nama: string; dataUrl: string; }
+interface Photo { id: string; nama: string; dataUrl: string; url?: string; }
 interface AutoProduktifitasItem {
   tipe: 'mulai_tupoksi' | 'mulai_non_tupoksi';
   idTupoksi?: string;
@@ -148,9 +148,50 @@ function pickRandom<T>(arr: T[]): T | null {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+
+function isServerAccepted(res: any): boolean {
+  if (!res || typeof res !== 'object') return false;
+  // explicit failure
+  if (res.success === false || res.status === false) return false;
+  if (res.success === 'false' || res.status === 'false' || res.status === '0') return false;
+  // explicit success
+  if (res.success === true || res.success === 'true' || res.success === 1 || res.success === '1') return true;
+  if (res.status === true || res.status === 'true' || res.status === 1 || res.status === '1' || res.status === 'success') return true;
+  if (res.code === 200 || res.code === '200') return true;
+  // if HTTP error shape from our parser
+  if (res.httpStatus && Number(res.httpStatus) >= 400) return false;
+  return false;
+}
 function stripDataUrl(dataUrl: string): string {
   const m = /^data:.*?;base64,(.*)$/s.exec(dataUrl || '');
   return m ? m[1] : (dataUrl || '');
+}
+
+async function resolvePhotoBase64(photo: Photo): Promise<string | null> {
+  const src = String(photo?.dataUrl || photo?.url || '').trim();
+  if (!src) return null;
+  // data URL
+  if (src.startsWith('data:image/')) {
+    const b64 = stripDataUrl(src);
+    return b64 || null;
+  }
+  // raw base64 (no prefix)
+  if (/^[A-Za-z0-9+/=\s]+$/.test(src) && src.length > 100 && !src.startsWith('http') && !src.startsWith('/')) {
+    return src.replace(/\s/g, '');
+  }
+  // URL or path - fetch and convert
+  try {
+    let url = src;
+    if (url.startsWith('/')) url = `${PONOROGO_BASE}${url}`;
+    else if (!/^https?:\/\//i.test(url)) url = `${PONOROGO_BASE}/${url.replace(/^\/+/, '')}`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'image/*,*/*;q=0.8' } });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length) return null;
+    return buf.toString('base64');
+  } catch {
+    return null;
+  }
 }
 
 export async function runAutomation() {
@@ -366,6 +407,9 @@ async function executePresensi(acc: Account, preset: Preset, locations: Location
   const foto = pickRandom(fotoCandidates);
   if (!foto) return { ok: false, message: 'Tidak ada foto stok untuk preset presensi.' };
 
+  const lampiranBase64 = await resolvePhotoBase64(foto);
+  if (!lampiranBase64) return { ok: false, message: 'Foto stok tidak dapat diproses (format/link tidak valid).' };
+
   // pick location
   let lat = acc.latitude, lng = acc.longitude, idLokasi = acc.idLokasi;
   const locCandidates = (cfg.lokasiIds || []).map(id => locations.find(l => l.id === id)).filter(Boolean) as Location[];
@@ -380,7 +424,7 @@ async function executePresensi(acc: Account, preset: Preset, locations: Location
   const payload: Record<string, any> = {
     tanggal,
     keterangan: preset.tipe === 'pulang' ? 'Presensi Pulang Otomatis' : preset.tipe === 'custom' ? 'Presensi Siang Otomatis' : 'Presensi Masuk Otomatis',
-    lampiran: stripDataUrl(foto.dataUrl),
+    lampiran: lampiranBase64,
     sim_serial: acc.deviceId,
     lattitude: lat,
     latitude: lat,
@@ -400,8 +444,8 @@ async function executePresensi(acc: Account, preset: Preset, locations: Location
   if (isDryRun()) return { ok: true, message: `[DRY RUN] Presensi ${preset.tipe} siap dikirim`, detail: `lat=${lat},lng=${lng}` };
 
   const res = await postPonorogo('/login/absen_mobile', payload);
-  const ok = !!(res && (res.success === true || res.status === true || res.code === 200));
-  const message = res?.message || res?.msg || (ok ? 'Presensi berhasil' : 'Presensi gagal');
+  const ok = isServerAccepted(res);
+  const message = res?.message || res?.msg || (ok ? 'Presensi berhasil' : 'Presensi gagal - server tidak menerima');
   return { ok, message: String(message), detail: JSON.stringify(res).slice(0, 800) };
 }
 
@@ -426,8 +470,8 @@ async function executeProduktifitas(acc: Account, preset: Preset) {
   if (isDryRun()) return { ok: true, message: `[DRY RUN] Produktifitas ${isNon ? 'non-tupoksi' : 'tupoksi'} siap dikirim` };
 
   const res = await postPonorogo(endpoint, payload);
-  const ok = !!(res && (res.success === true || res.status === true || res.code === 200));
-  const message = res?.message || res?.msg || (ok ? 'Produktifitas berhasil dimulai' : 'Produktifitas gagal');
+  const ok = isServerAccepted(res);
+  const message = res?.message || res?.msg || (ok ? 'Produktifitas berhasil dimulai' : 'Produktifitas gagal - server tidak menerima');
   return { ok, message: String(message), detail: JSON.stringify(res).slice(0, 800) };
 }
 
