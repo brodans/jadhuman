@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isString(v) { return v is string; }
+    function isBool(v) { return v is bool; }
+    function isNumber(v) { return v is number; }
+    function isList(v) { return v is list; }
+    function isMap(v) { return v is map; }
+
+    // Catatan:
+    // JADHUMAN saat ini memakai custom auth (bukan Firebase Auth) dari sisi client.
+    // Karena itu request.auth biasanya null. Rules ini dibuat agar tetap berfungsi penuh,
+    // sambil memberi validasi dasar dan batas ukuran untuk koleksi automasi.
+    // Untuk keamanan lebih ketat, migrasikan ke Firebase Auth + custom claims, lalu ganti allow.
+
+    // ===== Koleksi Automasi =====
+    match /automation_accounts/{docId} {
+      allow read: if true;
+      allow create, update: if
+        isMap(request.resource.data)
+        && request.resource.data.keys().hasAny(['idPegawai', 'nip', 'nama'])
+        && (!('idPegawai' in request.resource.data) || isString(request.resource.data.idPegawai))
+        && (!('nip' in request.resource.data) || isString(request.resource.data.nip))
+        && (!('nama' in request.resource.data) || isString(request.resource.data.nama))
+        && (!('enabled' in request.resource.data) || isBool(request.resource.data.enabled))
+        && request.resource.size < 200000;
+      allow delete: if true;
+    }
+
+    match /automation_presets/{docId} {
+      allow read: if true;
+      allow create, update: if
+        isMap(request.resource.data)
+        && request.resource.data.keys().hasAny(['accountId', 'kind', 'nama'])
+        && (!('accountId' in request.resource.data) || isString(request.resource.data.accountId))
+        && (!('kind' in request.resource.data) || isString(request.resource.data.kind))
+        && (!('nama' in request.resource.data) || isString(request.resource.data.nama))
+        && (!('aktif' in request.resource.data) || isBool(request.resource.data.aktif))
+        && (!('hariAktif' in request.resource.data) || isList(request.resource.data.hariAktif))
+        && request.resource.size < 200000;
+      allow delete: if true;
+    }
+
+    match /automation_locations/{docId} {
+      allow read: if true;
+      allow create, update: if
+        isMap(request.resource.data)
+        && request.resource.data.keys().hasAny(['nama', 'latitude', 'longitude'])
+        && (!('nama' in request.resource.data) || isString(request.resource.data.nama))
+        && (!('latitude' in request.resource.data) || isNumber(request.resource.data.latitude))
+        && (!('longitude' in request.resource.data) || isNumber(request.resource.data.longitude))
+        && request.resource.size < 50000;
+      allow delete: if true;
+    }
+
+    match /automation_stock_photos/{docId} {
+      allow read: if true;
+      allow create, update: if
+        isMap(request.resource.data)
+        && request.resource.data.keys().hasAny(['dataUrl', 'nama'])
+        && (!('nama' in request.resource.data) || isString(request.resource.data.nama))
+        && (!('dataUrl' in request.resource.data) || isString(request.resource.data.dataUrl))
+        // batasi ukuran dokumen foto (base64 JPEG kecil). Firestore limit 1MB; kita batasi lebih kecil.
+        && request.resource.size < 900000;
+      allow delete: if true;
+    }
+
+    match /automation_logs/{docId} {
+      allow read: if true;
+      // Client boleh baca; tulis log biasanya dari runner/admin. Tetap izinkan untuk kompatibilitas.
+      allow create, update: if isMap(request.resource.data) && request.resource.size < 100000;
+      allow delete: if true;
+    }
+
+    match /automation_runtime/{docId} {
+      allow read: if true;
+      allow create, update: if isMap(request.resource.data) && request.resource.size < 50000;
+      allow delete: if true;
+    }
+
+    match /automation_meta/{docId} {
+      allow read: if true;
+      allow create, update: if isMap(request.resource.data) && request.resource.size < 50000;
+      allow delete: if true;
+    }
+
+    // ===== Koleksi existing JADHUMAN (kompatibilitas penuh) =====
+    // Sesuaikan/ketatkan bagian ini jika Anda sudah punya model auth Firebase.
+    match /jadhuman_users/{docId} {
+      allow read, write: if true;
+    }
+
+    match /settings/{docId} {
+      allow read, write: if true;
+    }
+
+    match /cloud_sync/{docId} {
+      allow read, write: if true;
+    }
+
+    // Fallback untuk koleksi lain yang mungkin sudah dipakai app.
+    // Jika ingin lebih ketat, hapus wildcard ini dan deklarasikan koleksi satu per satu.
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
