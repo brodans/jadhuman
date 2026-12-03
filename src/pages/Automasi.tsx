@@ -407,7 +407,7 @@ export default function Automasi() {
               <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold">{photos.length} foto stok</span>
             </div>
           </div>
-          <div className="flex flex-col gap-3 min-w-[260px]">
+          <div className="flex flex-col gap-3 w-full lg:w-auto lg:min-w-[280px]">
             <div className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-4 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -453,7 +453,7 @@ export default function Automasi() {
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Akun Automasi</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">Kelola multi-akun pegawai untuk eksekusi presensi dan produktivitas otomatis.</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Btn variant="ghost" onClick={() => setShowCopyPanel(v => !v)}><Copy className="w-4 h-4" />Salin dari Akun</Btn>
               <Btn variant="primary" onClick={() => void openAccountModal()}><Plus className="w-4 h-4" />Tambah Akun</Btn>
             </div>
@@ -589,7 +589,7 @@ export default function Automasi() {
                         <span>Unor: {acc.kodeUnor || '-'}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <Btn variant={acc.enabled ? 'warning' : 'success'} onClick={() => void toggleAccount(acc)} disabled={busy === `toggle-acc-${acc.id}`}>{acc.enabled ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}{acc.enabled ? 'Nonaktifkan' : 'Aktifkan'}</Btn>
                       <Btn variant="ghost" onClick={() => void openAccountModal(acc)}><Pencil className="w-4 h-4" />Edit</Btn>
                       <Btn variant="danger" onClick={() => removeAccount(acc.id)}><Trash2 className="w-4 h-4" /></Btn>
@@ -635,7 +635,7 @@ export default function Automasi() {
                             </div>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <Btn variant={p.aktif ? 'warning' : 'success'} onClick={() => void togglePreset(p)} disabled={busy === `toggle-preset-${p.id}`}>{p.aktif ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}{p.aktif ? 'Off' : 'On'}</Btn>
                           <Btn variant="ghost" onClick={() => openPresetModal('presensi', p)}><Pencil className="w-4 h-4" />Edit</Btn>
                           <Btn variant="danger" onClick={() => removePreset(p.id)}><Trash2 className="w-4 h-4" /></Btn>
@@ -672,7 +672,7 @@ export default function Automasi() {
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{acc?.label || acc?.nama || p.accountId} • {p.jamMulai}-{p.jamSelesai} WIB • {formatHariAktif(p.hariAktif)}</p>
                           <p className="text-[11px] text-slate-400 mt-1">{p.tipe === 'mulai_tupoksi' ? `Tupoksi: ${p.produktifitas?.namaTupoksi || p.produktifitas?.idTupoksi || '-'}` : `Tugas: ${p.produktifitas?.tugas || '-'}`}</p>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <Btn variant={p.aktif ? 'warning' : 'success'} onClick={() => void togglePreset(p)} disabled={busy === `toggle-preset-${p.id}`}>{p.aktif ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}{p.aktif ? 'Off' : 'On'}</Btn>
                           <Btn variant="ghost" onClick={() => openPresetModal('produktifitas', p)}><Pencil className="w-4 h-4" />Edit</Btn>
                           <Btn variant="danger" onClick={() => removePreset(p.id)}><Trash2 className="w-4 h-4" /></Btn>
