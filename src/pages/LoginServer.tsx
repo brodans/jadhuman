@@ -15,7 +15,6 @@ import { useBackButton } from '../hooks/useBackButton';
 import { encryptPayload, decryptPayload } from '../lib/encryption';
 import { loadPegawaiDatabase, loadPegawaiSearchList } from '../lib/pegawaiData';
 import { getServerLoginCache, setServerLoginCache, updateServerLoginCacheFoto } from '../lib/cacheManager';
-import { getTodayWIB } from '../lib/dateFormatter';
 
 const sanitizeText = (text?: string): string => {
   if (!text) return '';
@@ -138,7 +137,6 @@ export default function LoginServer() {
   const cropperCanvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const today = getTodayWIB();
 
   useBackButton(() => {
     if (isUpdateImeiOpen) { setIsUpdateImeiOpen(false); return true; }
@@ -565,11 +563,6 @@ export default function LoginServer() {
               <QuickAction icon={<Activity className="w-5 h-5" />} title="Produktivitas Harian" hint="Input aktivitas harian" onClick={() => setActivePage('tabInputAktivitas')} />
               <QuickAction icon={<FileCheck className="w-5 h-5" />} title="Izin / Cuti" hint="Ajukan dan lihat izin" onClick={() => setActivePage('tabIzin')} />
               <QuickAction icon={<FileText className="w-5 h-5" />} title="History Presensi" hint="Riwayat presensi Anda" onClick={() => setActivePage('tabLog')} />
-            </div>
-            <div className="mt-5 rounded-xl border border-slate-200 dark:border-slate-700 p-3.5 bg-slate-50/60 dark:bg-slate-800/30 space-y-2 text-xs">
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Server</span><span className="font-semibold text-right text-slate-700 dark:text-slate-200">JADHUMAN – Ponorogo</span></div>
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Tanggal</span><span className="font-mono text-[11px] text-right text-slate-600 dark:text-slate-300">{today}</span></div>
-              <div className="flex justify-between gap-3"><span className="text-slate-500">Status</span><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${pegawai ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>{pegawai ? 'Terhubung' : 'Belum terhubung'}</span></div>
             </div>
           </CardShell>
         </div>
