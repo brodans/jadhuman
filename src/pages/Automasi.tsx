@@ -136,6 +136,16 @@ export default function Automasi() {
 
   const photoInputRef = useRef<HTMLInputElement>(null);
 
+  // Import foto dari riwayat
+  const [showImportPhoto, setShowImportPhoto] = useState(false);
+  const [importSource, setImportSource] = useState<'presensi'|'produktifitas'>('presensi');
+  const [importAccountId, setImportAccountId] = useState('');
+  const [importDateFrom, setImportDateFrom] = useState('');
+  const [importDateTo, setImportDateTo] = useState('');
+  const [importLoading, setImportLoading] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importResults, setImportResults] = useState<Array<{ key: string; src: string; previewSrc: string; dataUrl?: string; tanggal: string; label: string; selected: boolean }>>([]);
+
   const refreshAll = useCallback(async () => {
     setLoading(true);
     try {
@@ -246,6 +256,110 @@ export default function Automasi() {
   };
   const removePreset = (id: string) => askConfirm('Hapus Preset', 'Hapus preset ini?', async () => { await deleteAutomationPreset(id); setSuccess('Preset dihapus.'); await refreshAll(); });
   const togglePreset = async (p: AutomationPreset) => { setBusy(`toggle-preset-${p.id}`); try { await saveAutomationPreset({ ...p, aktif: !p.aktif }); await refreshAll(); } catch (e: any) { setError(e?.message || 'Gagal toggle preset.'); } finally { setBusy(''); } };
+
+  // --- Import foto dari riwayat ---
+  const toDataUrlFromSrc = async (src: string): Promise<string | null> => {
+    try {
+      if (!src) return null;
+      if (src.startsWith('data:image/')) return src;
+      // raw base64?
+      if (/^[A-Za-z0-9+/=\s]+$/.test(src) && src.length > 100 && !src.startsWith('http') && !src.startsWith('/')) {
+        return `data:image/jpeg;base64,${src.replace(/\s/g, '')}`;
+      }
+      const url = src.startsWith('http') ? src : `/api/proxy-image?path=${encodeURIComponent(src.startsWith('/') ? src : `/${src}`)}`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      if (!blob.type.startsWith('image/')) {
+        // try still read as image
+      }
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      return dataUrl.startsWith('data:image/') ? dataUrl : null;
+    } catch { return null; }
+  };
+
+  const fetchHistoryPhotos = async () => {
+    if (!importAccountId) { setError('Pilih akun sumber riwayat.'); return; }
+    if (!importDateFrom || !importDateTo) { setError('Pilih rentang tanggal.'); return; }
+    if (importDateFrom > importDateTo) { setError('Tanggal awal tidak boleh melebihi tanggal akhir.'); return; }
+    const from = new Date(importDateFrom + 'T00:00:00');
+    const to = new Date(importDateTo + 'T00:00:00');
+    const diffDays = Math.floor((to.getTime() - from.getTime()) / 86400000) + 1;
+    if (diffDays > 31) { setError('Rentang tanggal maksimal 31 hari.'); return; }
+    const acc = accounts.find(a => a.id === importAccountId);
+    const idPegawai = acc?.idPegawai;
+    if (!idPegawai) { setError('Akun tidak memiliki ID Pegawai.'); return; }
+
+    setImportLoading(true); setError(''); setSuccess(''); setImportResults([]);
+    try {
+      const found: Array<{ key: string; src: string; previewSrc: string; tanggal: string; label: string; selected: boolean }> = [];
+      const seen = new Set<string>();
+
+      const pushImg = (raw: any, tanggal: string, label: string) => {
+        let lamp = raw;
+        if (!lamp) return;
+        lamp = String(lamp).trim();
+        if (!lamp || lamp === 'no_image.png' || lamp.includes('no_image')) return;
+        const key = `${tanggal}|${lamp.slice(0, 120)}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        const previewSrc = lamp.startsWith('data:image/') ? lamp
+          : (/^[A-Za-z0-9+/=\s]+$/.test(lamp) && lamp.length > 100 && !lamp.startsWith('http') && !lamp.startsWith('/'))
+            ? `data:image/jpeg;base64,${lamp.replace(/\s/g,'')}`
+            : (lamp.startsWith('http') ? lamp : `/api/proxy-image?path=${encodeURIComponent(lamp.startsWith('/') ? lamp : `/${lamp}`)}`);
+        found.push({ key, src: lamp, previewSrc, tanggal, label, selected: true });
+      };
+
+      if (importSource === 'presensi') {
+        for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+          const tanggal = d.toISOString().slice(0, 10);
+          try {
+            const res = await sendRequest('/logActivity/log_detail', { id_pegawai: idPegawai, tanggal });
+            const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+            for (const item of rows) pushImg(item?.lampiran || item?.foto, tanggal, `Presensi ${tanggal}`);
+          } catch {}
+        }
+      } else {
+        const res = await sendRequest('/Tupoksi/ambilDataAktivitas', { id_pegawai: idPegawai, tgl_mulai: importDateFrom, tgl_akhir: importDateTo });
+        const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+        for (const item of rows) {
+          const tanggal = String(item?.tanggal || item?.tgl || item?.created_at || importDateFrom).slice(0, 10);
+          pushImg(item?.lampiran || item?.foto || item?.file_lampiran, tanggal, `Produktivitas ${tanggal}`);
+        }
+      }
+
+      if (found.length === 0) { setError('Tidak ada foto ditemukan pada riwayat/rentang tersebut.'); }
+      setImportResults(found.slice(0, 60));
+    } catch (e: any) {
+      setError(e?.message || 'Gagal mengambil foto dari riwayat.');
+    } finally { setImportLoading(false); }
+  };
+
+  const importSelectedPhotos = async () => {
+    const selected = importResults.filter(r => r.selected);
+    if (selected.length === 0) { setError('Pilih minimal satu foto untuk diimport.'); return; }
+    setImportBusy(true); setError(''); setSuccess('');
+    try {
+      let ok = 0;
+      for (const item of selected) {
+        const dataUrl = item.dataUrl || await toDataUrlFromSrc(item.src);
+        if (!dataUrl) continue;
+        const nama = `riwayat-${item.tanggal}-${ok + 1}.jpg`;
+        await saveAutomationPhoto({ nama, dataUrl });
+        ok++;
+      }
+      setSuccess(`${ok} foto berhasil diimport dari riwayat.`);
+      setShowImportPhoto(false);
+      setImportResults([]);
+      await refreshAll();
+    } catch (e: any) { setError(e?.message || 'Gagal import foto.'); }
+    finally { setImportBusy(false); }
+  };
 
   // --- Photos ---
   const onUploadPhotos = async (files: FileList | null) => {
@@ -693,10 +807,15 @@ export default function Automasi() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Foto Stok</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Foto digunakan secara acak saat eksekusi preset presensi.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Foto digunakan secara acak saat eksekusi preset presensi. Bisa upload manual atau ambil dari riwayat presensi/produktifitas.</p>
             </div>
-            <div>
+            <div className="flex flex-wrap gap-2">
               <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden" onChange={e => void onUploadPhotos(e.target.files)} />
+              <Btn variant="ghost" onClick={() => { 
+                const to = new Date(); const from = new Date(); from.setDate(to.getDate() - 6);
+                setImportDateFrom(from.toISOString().slice(0,10)); setImportDateTo(to.toISOString().slice(0,10));
+                setImportResults([]); setImportAccountId(accounts[0]?.id || ''); setShowImportPhoto(true); 
+              }}><Download className="w-4 h-4" />Ambil dari Riwayat</Btn>
               <Btn variant="primary" onClick={() => photoInputRef.current?.click()} disabled={busy === 'upload-photo'}><Camera className="w-4 h-4" />{busy === 'upload-photo' ? 'Mengupload...' : 'Upload Foto'}</Btn>
             </div>
           </div>
@@ -773,6 +892,60 @@ export default function Automasi() {
       </Modal>
 
       <ConfirmDialog open={confirm.open} onClose={() => setConfirm(c => ({ ...c, open: false }))} onConfirm={() => void runConfirm()} title={confirm.title} message={confirm.message} tone={confirm.tone} busy={confirmBusy} />
+
+      {/* IMPORT FOTO DARI RIWAYAT */}
+      <Modal open={showImportPhoto} onClose={() => setShowImportPhoto(false)} title="Ambil Foto dari Riwayat" subtitle="Ambil foto dari riwayat presensi/produktifitas akun tertentu pada rentang tanggal." maxWidth="max-w-4xl"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Btn variant="ghost" onClick={() => setShowImportPhoto(false)}>Tutup</Btn>
+            <Btn variant="primary" onClick={() => void importSelectedPhotos()} disabled={importBusy || importResults.filter(r=>r.selected).length===0}>{importBusy ? <><RefreshCw className="w-4 h-4 animate-spin" />Mengimport...</> : `Import Terpilih (${importResults.filter(r=>r.selected).length})`}</Btn>
+          </div>
+        }>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <Field label="Sumber Riwayat">
+              <Select value={importSource} onChange={v => setImportSource(v as any)} options={[{ value: 'presensi', label: 'Riwayat Presensi' }, { value: 'produktifitas', label: 'Riwayat Produktivitas' }]} />
+            </Field>
+            <Field label="Akun Sumber">
+              <Select value={importAccountId} onChange={setImportAccountId} placeholder="Pilih akun..." options={accounts.map(a => ({ value: a.id, label: `${a.label || a.nama} (${a.nip})` }))} searchable />
+            </Field>
+            <Field label="Dari Tanggal"><TextInput type="date" value={importDateFrom} onChange={e => setImportDateFrom(e.target.value)} /></Field>
+            <Field label="Sampai Tanggal"><TextInput type="date" value={importDateTo} onChange={e => setImportDateTo(e.target.value)} /></Field>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Btn variant="primary" onClick={() => void fetchHistoryPhotos()} disabled={importLoading}>{importLoading ? <><RefreshCw className="w-4 h-4 animate-spin" />Memuat...</> : 'Cari Foto'}</Btn>
+            <span className="text-xs text-slate-400">Maks. 31 hari, hingga 60 foto.</span>
+          </div>
+
+          {importResults.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Foto ditemukan ({importResults.filter(r=>r.selected).length}/{importResults.length} dipilih)</p>
+                <div className="flex gap-3 text-[11px] font-semibold">
+                  <button type="button" className="text-blue-600 hover:underline" onClick={() => setImportResults(prev => prev.map(r => ({...r, selected: true})))}>Pilih Semua</button>
+                  <button type="button" className="text-slate-500 hover:underline" onClick={() => setImportResults(prev => prev.map(r => ({...r, selected: false})))}>Kosongkan</button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[45vh] overflow-auto pr-1">
+                {importResults.map((r, i) => (
+                  <button key={r.key} type="button" onClick={() => setImportResults(prev => prev.map((x,xi) => xi===i ? {...x, selected: !x.selected} : x))}
+                    className={`relative rounded-xl border-2 overflow-hidden text-left transition-all ${r.selected ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200 dark:border-slate-700 opacity-80 hover:opacity-100'}`}>
+                    <div className="aspect-square bg-slate-100 dark:bg-slate-800">
+                      <img src={r.previewSrc} alt={r.label} className="w-full h-full object-cover" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display='none'; (e.currentTarget.nextElementSibling as HTMLElement | null)?.classList.remove('hidden'); }} />
+                      <div className="hidden w-full h-full items-center justify-center text-slate-400 text-[10px] p-2"><div className="text-center"><ImageIcon className="w-6 h-6 mx-auto mb-1 opacity-50" /><div className="line-clamp-2">{r.label}</div></div></div>
+                    </div>
+                    <div className="p-2 border-t border-slate-100 dark:border-slate-700/60">
+                      <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">{r.tanggal}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{r.label}</p>
+                    </div>
+                    {r.selected && <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center shadow">✓</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </Modal>
 
       {/* ACCOUNT MODAL */}
       <Modal open={showAccountModal} onClose={() => setShowAccountModal(false)} title={editingAccountId ? 'Edit Akun Automasi' : 'Tambah Akun Automasi'} subtitle="Konfigurasi akun pegawai untuk automasi." maxWidth="max-w-3xl"
