@@ -350,7 +350,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {/* Sidebar Header */}
         <div className="h-[72px] flex items-center px-5 border-b border-slate-800/60 justify-between shrink-0">
           <div className="flex items-center gap-3 overflow-hidden min-w-0">
-            <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 p-0.5 shadow-lg shadow-blue-500/20">
+            <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 p-0.5">
               <div className="w-full h-full bg-[#0F172A] dark:bg-[#070B14] rounded-full p-0.5 flex items-center justify-center overflow-hidden">
                 <img src="/assets/icon-192.png" alt="Logo" className="w-full h-full scale-110 object-contain" style={{ clipPath: 'circle(50%)' }} />
               </div>
@@ -465,7 +465,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
             
             {/* Akun Dropdown */}
             <AkunDropdown
-              displayName={pegawai?.nama || currentUser?.username || 'Akun'}
+              displayName={(pegawai?.nama || currentUser?.username || 'Akun').split(' ')[0]}
               subtitle={pegawai?.nip || currentUser?.username || ''}
               roleLabel={userRole === 'admin' ? 'Admin' : 'User'}
               photoUrl={pegawai?.foto ? `/api/proxy-image?path=${encodeURIComponent(pegawai.foto)}` : null}
@@ -477,20 +477,19 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                   icon: <Settings className="w-4 h-4 text-blue-500" />,
                   onClick: () => { setSettingsInitial({ tab: 'pengaturan', section: 'none' }); setIsPinModalOpen(true); },
                 },
-                {
-                  id: 'informasi-kredensial',
-                  label: 'Informasi Kredensial',
-                  hint: 'Lihat dan kelola kredensial akun',
-                  icon: <Shield className="w-4 h-4 text-violet-500" />,
-                  onClick: () => { setSettingsInitial({ tab: 'pengaturan', section: 'username' }); setIsPinModalOpen(true); },
-                },
-                {
-                  id: 'ubah-password',
+                ...(pegawai ? [{
+                  id: 'ubah-password-server',
                   label: 'Ubah Password',
-                  hint: 'Perbarui password akun Anda',
+                  hint: 'Ubah password server presensi',
                   icon: <KeyRound className="w-4 h-4 text-amber-500" />,
-                  onClick: () => { setSettingsInitial({ tab: 'pengaturan', section: 'password' }); setIsPinModalOpen(true); },
-                },
+                  onClick: () => window.dispatchEvent(new CustomEvent('jadhuman:open-server-password')),
+                }, {
+                  id: 'ubah-foto-profil',
+                  label: 'Ubah Foto Profil',
+                  hint: 'Perbarui foto profil server',
+                  icon: <Camera className="w-4 h-4 text-violet-500" />,
+                  onClick: () => window.dispatchEvent(new CustomEvent('jadhuman:open-profile-photo')),
+                }] : []),
                 ...(userRole === 'admin' ? [{
                   id: 'manajemen-pengguna',
                   label: 'Manajemen Pengguna',
@@ -498,6 +497,13 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                   icon: <Shield className="w-4 h-4 text-emerald-500" />,
                   onClick: () => { setSettingsInitial({ tab: 'pengguna', section: 'none' }); setIsPinModalOpen(true); },
                 }] : []),
+                {
+                  id: 'theme-toggle',
+                  label: isDarkMode ? 'Mode Terang' : 'Mode Gelap',
+                  hint: isDarkMode ? 'Beralih ke tampilan terang' : 'Beralih ke tampilan gelap',
+                  icon: isDarkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-slate-500" />,
+                  onClick: toggleDarkMode,
+                },
                 {
                   id: 'dev-inspector',
                   label: 'Developer Inspector',
