@@ -243,35 +243,70 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const canSubmit = !isLocked && !isAuthing && sanitizeUsername(state.username).length > 0 && sanitizePassword(state.pin).length > 0;
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 font-sans bg-slate-100 dark:bg-[#0B1120] overflow-hidden">
-      {/* Grid background */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-        <div className="login-grid-mask absolute inset-0 bg-[linear-gradient(to_right,#94a3b824_1px,transparent_1px),linear-gradient(to_bottom,#94a3b824_1px,transparent_1px)] bg-[size:28px_28px] dark:bg-[linear-gradient(to_right,#94a3b814_1px,transparent_1px),linear-gradient(to_bottom,#94a3b814_1px,transparent_1px)]" />
+    <div className="login-sky relative min-h-screen flex flex-col justify-between overflow-x-hidden font-sans antialiased">
+      <div className="login-sky-glow" aria-hidden="true" />
+      <div className="login-orbitals" aria-hidden="true">
+        <div className="login-orbital-ring login-orbital-ring-1" />
+        <div className="login-orbital-ring login-orbital-ring-2" />
+        <div className="login-orbital-ring login-orbital-ring-3" />
       </div>
 
-      {/* Theme Toggle */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
+      <div className="login-clouds" aria-hidden="true">
+        <div className="login-cloud-layer login-cloud-back">
+          <div className="login-cloud-puff" style={{ width: 480, height: 280, left: '2%', bottom: 60 }} />
+          <div className="login-cloud-puff" style={{ width: 560, height: 320, left: '22%', bottom: 40 }} />
+          <div className="login-cloud-puff" style={{ width: 520, height: 300, left: '52%', bottom: 55 }} />
+          <div className="login-cloud-puff" style={{ width: 540, height: 310, right: '2%', bottom: 45 }} />
+        </div>
+        <div className="login-cloud-layer login-cloud-mid">
+          <div className="login-cloud-puff" style={{ width: 440, height: 260, left: '-3%', bottom: 15 }} />
+          <div className="login-cloud-puff" style={{ width: 500, height: 290, left: '18%', bottom: -10 }} />
+          <div className="login-cloud-puff" style={{ width: 470, height: 270, left: '45%', bottom: 10 }} />
+          <div className="login-cloud-puff" style={{ width: 520, height: 300, left: '68%', bottom: -5 }} />
+          <div className="login-cloud-puff" style={{ width: 420, height: 250, right: '-4%', bottom: 20 }} />
+        </div>
+        <div className="login-cloud-layer login-cloud-front">
+          <div className="login-cloud-puff" style={{ width: 650, height: 260, left: '-5%', bottom: -40 }} />
+          <div className="login-cloud-puff" style={{ width: 720, height: 290, left: '25%', bottom: -50 }} />
+          <div className="login-cloud-puff" style={{ width: 700, height: 280, right: '-5%', bottom: -45 }} />
+        </div>
+      </div>
+
+      <header className="relative z-20 w-full px-6 pt-6 sm:px-10 sm:pt-8 flex items-center justify-between">
+        <div className="inline-flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-[12px] bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center shadow-md shadow-slate-900/15 dark:shadow-black/20">
+            <AppLogo className="w-6 h-6" />
+          </div>
+          <span className="font-display font-bold text-[19px] tracking-tight text-slate-900 dark:text-slate-100">JADHUMAN</span>
+        </div>
         <button
           onClick={toggleDarkMode}
-          className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm transition-colors"
+          className="p-2.5 rounded-xl bg-white/70 dark:bg-slate-800/80 border border-white/80 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-sm transition-colors shadow-sm"
           aria-label={isDarkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
         >
           {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </button>
-      </div>
+      </header>
 
-      <div className="relative z-10 w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-600 rounded-2xl shadow-lg shadow-slate-200/60 dark:shadow-black/30">
-        <div className="px-6 sm:px-8 pt-8 pb-6 text-center border-b border-slate-200 dark:border-slate-700">
-          <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100">
-            <AppLogo className="w-10 h-10" />
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8 sm:px-6">
+        <section className="login-card relative w-full max-w-[420px] px-7 py-9 sm:px-9 sm:py-10" aria-labelledby="login-heading">
+          <div className="flex justify-center mb-6">
+            <div className="login-badge-icon flex items-center justify-center text-slate-800 dark:text-slate-100">
+              <AppLogo className="w-7 h-7" />
+            </div>
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">JADHUMAN</h1>
-          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1.5 tracking-[0.2em] uppercase">Ayo Jadhum Rek</p>
-        </div>
 
-        <div className="px-6 sm:px-8 py-7 relative">
+          <div className="text-center mb-7">
+            <h1 id="login-heading" className="font-display font-bold text-[23px] sm:text-[25px] tracking-tight text-slate-900 dark:text-slate-100 mb-2">
+              Masuk ke JADHUMAN
+            </h1>
+            <p className="text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400 max-w-[300px] mx-auto">
+              Masuk dengan akun Anda untuk mengelola presensi dan produktivitas.
+            </p>
+          </div>
+
           {state.status === 'SUCCESS' && (
-            <div className="absolute inset-0 z-30 bg-white dark:bg-slate-900 flex flex-col justify-center items-center rounded-b-2xl">
+            <div className="absolute inset-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm flex flex-col justify-center items-center rounded-[28px]">
               <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-500/10 rounded-full flex items-center justify-center mb-4 border border-emerald-200 dark:border-emerald-500/30">
                 <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
               </div>
@@ -280,111 +315,97 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
             </div>
           )}
 
-          <form onSubmit={handleAuthentication} className="space-y-5" autoComplete="off">
+          <form onSubmit={handleAuthentication} className="space-y-3.5 relative" autoComplete="off">
             {state.errorMessage && (
               <div className={`flex items-start gap-3 p-3.5 rounded-xl text-sm border ${
                 isLocked
-                  ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300'
-                  : 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300'
+                  ? 'bg-red-50/90 border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300'
+                  : 'bg-amber-50/90 border-amber-200 text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300'
               }`}>
                 {isLocked ? <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" /> : <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />}
                 <span className="leading-relaxed">{state.errorMessage}</span>
               </div>
             )}
 
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label htmlFor="login-username" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                  ID Pengguna
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                    <User className="h-[18px] w-[18px]" />
-                  </div>
-                  <input
-                    id="login-username"
-                    type="text"
-                    value={state.username}
-                    disabled={isLocked || isAuthing}
-                    onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })}
-                    className="block w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800/60"
-                    placeholder="Masukkan ID pengguna"
-                    autoComplete="username"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex justify-between items-center">
-                  <label htmlFor="login-password" className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                    Kata Sandi
-                  </label>
-                  {isLocked && (
-                    <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" /> {fmtTime(timeLeft)}
-                    </span>
-                  )}
-                </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                    <Lock className="h-[18px] w-[18px]" />
-                  </div>
-                  <input
-                    id="login-password"
-                    type={showPin ? 'text' : 'password'}
-                    value={state.pin}
-                    disabled={isLocked || isAuthing}
-                    onChange={e => dispatch({ type: 'SET_PIN', payload: e.target.value })}
-                    className="block w-full pl-10 pr-11 py-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800/60"
-                    placeholder={isLocked ? 'Terkunci' : 'Masukkan kata sandi'}
-                    autoComplete="current-password"
-                  />
-                  <div className="absolute inset-y-0 right-1.5 flex items-center">
-                    <button
-                      type="button"
-                      onClick={() => setShowPin(!showPin)}
-                      disabled={isLocked || isAuthing}
-                      className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors focus:outline-none disabled:opacity-50"
-                      aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                    >
-                      {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
+            <div>
+              <label htmlFor="login-username" className="sr-only">ID Pengguna</label>
+              <div className="login-input-wrap flex items-center px-3.5 h-[46px]">
+                <User className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 shrink-0 mr-2.5" />
+                <input
+                  id="login-username"
+                  type="text"
+                  value={state.username}
+                  disabled={isLocked || isAuthing}
+                  onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })}
+                  className="w-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:opacity-50"
+                  placeholder="ID Pengguna"
+                  autoComplete="username"
+                />
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={!canSubmit}
-              className={`w-full flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold transition-colors ${
-                isAuthing
-                  ? 'bg-blue-500 text-white cursor-wait'
-                  : !canSubmit || isLocked
-                  ? 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed border border-slate-300 dark:border-slate-600'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 hover:border-blue-700'
-              }`}
-            >
-              {isAuthing ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Memverifikasi...</span>
-                </>
-              ) : isLocked ? (
-                <>
-                  <Lock className="w-4 h-4" />
-                  <span>Akses Tertutup</span>
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-4 h-4" />
-                  <span>Masuk</span>
-                </>
-              )}
-            </button>
+            <div>
+              <div className="flex justify-between items-center mb-1">
+                <label htmlFor="login-password" className="sr-only">Kata Sandi</label>
+                {isLocked && (
+                  <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 ml-auto">
+                    <Clock className="w-3.5 h-3.5" /> {fmtTime(timeLeft)}
+                  </span>
+                )}
+              </div>
+              <div className="login-input-wrap flex items-center px-3.5 h-[46px]">
+                <Lock className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 shrink-0 mr-2.5" />
+                <input
+                  id="login-password"
+                  type={showPin ? 'text' : 'password'}
+                  value={state.pin}
+                  disabled={isLocked || isAuthing}
+                  onChange={e => dispatch({ type: 'SET_PIN', payload: e.target.value })}
+                  className="w-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:opacity-50"
+                  placeholder={isLocked ? 'Terkunci' : 'Kata Sandi'}
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPin(!showPin)}
+                  disabled={isLocked || isAuthing}
+                  className="ml-2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-md transition-colors disabled:opacity-50"
+                  aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                >
+                  {showPin ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                className="login-btn-primary w-full h-[46px] rounded-[13px] text-white font-semibold text-[14.5px] flex items-center justify-center gap-2"
+              >
+                {isAuthing ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>Memverifikasi...</span>
+                  </>
+                ) : isLocked ? (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    <span>Akses Tertutup</span>
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4" />
+                    <span>Masuk</span>
+                  </>
+                )}
+              </button>
+            </div>
           </form>
-        </div>
-      </div>
+        </section>
+      </main>
+
+      <div className="h-6 sm:h-10 relative z-10" aria-hidden="true" />
     </div>
   );
 }
