@@ -433,16 +433,16 @@ function UserManagement() {
                             },
                           }))
                         }
-                        className={`w-full flex justify-between items-center px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                        className={`w-full flex justify-between items-center gap-3 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all text-left ${
                           isMandatory
-                            ? 'bg-blue-50/70 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/60 text-blue-700 dark:text-blue-300'
+                            ? 'bg-blue-50/70 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/60 text-blue-700 dark:text-blue-300 cursor-default'
                             : isEnabled
                             ? 'bg-emerald-50/80 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'
+                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700/60'
                         }`}
                       >
-                        <span>{TAB_PERMISSION_LABELS[key]}</span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/10">
+                        <span className="flex-1 min-w-0 break-words leading-snug">{TAB_PERMISSION_LABELS[key]}</span>
+                        <span className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${isMandatory ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' : 'bg-black/5 dark:bg-white/10'}`}>
                           {isMandatory ? 'WAJIB' : isEnabled ? 'ON' : 'OFF'}
                         </span>
                       </button>
@@ -763,7 +763,7 @@ export default function SettingAkunModal({ onClose }: SettingAkunModalProps) {
             'min(100%, calc(100vw - var(--dev-panel-right-offset, 0px) - 2rem))',
           maxWidth: '28rem',
         }}
-        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl shadow-slate-950/20 h-auto min-h-[min(640px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col will-change-transform"
+        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl shadow-slate-950/20 h-auto min-h-0 sm:min-h-[min(560px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col will-change-transform"
       >
         {/* Header Modal */}
         <div className="flex justify-between items-center p-4 sm:p-5 border-b border-slate-100 dark:border-slate-700/80 shrink-0 bg-white/80 dark:bg-slate-800/80 backdrop-blur">
