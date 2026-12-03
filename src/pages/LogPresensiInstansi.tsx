@@ -225,8 +225,8 @@ export default function LogPresensiInstansi() {
   return (
     <div className="space-y-6">
       {/* Filter and Query Form Card */}
-      <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/60 pb-3">
+      <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
           <h3 className="min-w-0 text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
             <Settings className="w-4 h-4 text-slate-500" /><span>Konfigurasi Filter Pencarian</span>
           </h3>
@@ -447,13 +447,13 @@ export default function LogPresensiInstansi() {
       )}
 
       {loading && logs.length === 0 ? (
-        <div className="p-20 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col items-center justify-center text-center">
+        <div className="p-20 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center justify-center text-center">
           <RefreshCw className="w-10 h-10 text-blue-600 dark:text-blue-400 animate-spin mb-4" />
           <p className="text-slate-600 dark:text-slate-300 font-bold text-sm">Menghubungi server instansi...</p>
           <p className="text-slate-400 dark:text-slate-500 text-xs mt-1">Mengunduh data log kehadiran.</p>
         </div>
       ) : (!unorCode.trim() && !searchQuery.trim()) ? (
-        <div className="p-16 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col items-center justify-center text-center">
+        <div className="p-16 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center justify-center text-center">
           <div className="w-14 h-14 bg-blue-50 dark:bg-blue-900/20 rounded-2xl flex items-center justify-center mb-4 text-blue-500">
             <Search className="w-7 h-7" />
           </div>
@@ -463,7 +463,7 @@ export default function LogPresensiInstansi() {
           </p>
         </div>
       ) : filteredLogs.length === 0 ? (
-        <div className="p-16 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col items-center justify-center text-center">
+        <div className="p-16 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center justify-center text-center">
           <div className="w-14 h-14 bg-slate-50 dark:bg-slate-900 rounded-2xl flex items-center justify-center mb-4 text-slate-400">
             <FileText className="w-7 h-7" />
           </div>
@@ -485,7 +485,7 @@ export default function LogPresensiInstansi() {
           </div>
 
           {/* Table Container */}
-          <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm overflow-hidden">
+          <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full min-w-[760px] table-fixed text-left border-collapse">
                 <thead>
@@ -578,7 +578,7 @@ export default function LogPresensiInstansi() {
 
           {/* Pagination Component */}
           {totalPages > 1 && (
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
+            <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
               <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold text-center sm:text-left">
                 Halaman <span className="font-bold text-slate-800 dark:text-white">{currentPage}</span> dari <span className="font-bold text-slate-800 dark:text-white">{totalPages}</span> ({totalElements} data)
               </div>

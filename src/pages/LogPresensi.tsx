@@ -292,7 +292,7 @@ export default function LogPresensi() {
   }
 
   return (
-    <div className="w-full min-w-0 mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col relative z-20">
+    <div className="w-full min-w-0 mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col relative z-20">
       {/* Tab Navigation */}
       <div className="flex border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 relative z-10 rounded-t-3xl">
         {canTerkini && (

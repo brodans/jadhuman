@@ -30,10 +30,10 @@ export default function Modal({ open, onClose, title, subtitle, children, maxWid
           <motion.div
             initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className={`relative w-full ${maxWidth} max-h-[90vh] overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800 shadow-2xl flex flex-col`}
+            className={`relative w-full ${maxWidth} max-h-[90vh] overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xl flex flex-col`}
           >
             {(title || subtitle) && (
-              <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-100 dark:border-slate-700/60">
+              <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-100 dark:border-slate-700">
                 <div className="min-w-0">
                   {title && <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">{title}</h3>}
                   {subtitle && <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
@@ -44,7 +44,7 @@ export default function Modal({ open, onClose, title, subtitle, children, maxWid
               </div>
             )}
             <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-            {footer && <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-700/60 bg-slate-50/60 dark:bg-slate-900/20">{footer}</div>}
+            {footer && <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/20">{footer}</div>}
           </motion.div>
         </div>
       )}
