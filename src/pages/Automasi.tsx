@@ -9,6 +9,8 @@ import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
 import Modal from '../components/ui/Modal';
 import Select from '../components/ui/Select';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import DatePicker from '../components/ui/DatePicker';
+import TimePicker from '../components/ui/TimePicker';
 import {
   listAutomationAccounts, saveAutomationAccount, deleteAutomationAccount,
   listAutomationPresets, saveAutomationPreset, deleteAutomationPreset,
@@ -605,12 +607,8 @@ export default function Automasi() {
                 <Field label="Akun Sumber">
                   <Select value={copySourceId} onChange={setCopySourceId} placeholder="Pilih akun sumber..." options={accountOptions} searchable />
                 </Field>
-                <Field label="Dari Tanggal">
-                  <TextInput type="date" value={copyDateFrom} onChange={e => setCopyDateFrom(e.target.value)} />
-                </Field>
-                <Field label="Sampai Tanggal">
-                  <TextInput type="date" value={copyDateTo} onChange={e => setCopyDateTo(e.target.value)} />
-                </Field>
+                <Field label="Dari Tanggal"><DatePicker value={copyDateFrom} onChange={setCopyDateFrom} /></Field>
+                <Field label="Sampai Tanggal"><DatePicker value={copyDateTo} onChange={setCopyDateTo} /></Field>
                 <Field label="Target">
                   <Select value={copyTargets} onChange={v => setCopyTargets(v as any)} options={[{ value: 'active', label: 'Akun aktif (kecuali sumber)' }, { value: 'all', label: 'Semua akun (kecuali sumber)' }]} />
                 </Field>
@@ -715,12 +713,7 @@ export default function Automasi() {
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white">{acc.label || acc.nama}</h3>
                         <Badge tone={acc.enabled ? 'emerald' : 'slate'}>{acc.enabled ? 'Aktif' : 'Nonaktif'}</Badge>
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{acc.nama} • NIP {acc.nip} • ID {acc.idPegawai}</p>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[11px] text-slate-400">
-                        <span>Device: {acc.deviceId || '-'}</span>
-                        <span>Koord: {acc.latitude || '-'}, {acc.longitude || '-'}</span>
-                        <span>Unor: {acc.kodeUnor || '-'}</span>
-                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">{acc.nama}{acc.nip ? ` • ${acc.nip}` : ''}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <Btn variant={acc.enabled ? 'warning' : 'success'} onClick={() => void toggleAccount(acc)} disabled={busy === `toggle-acc-${acc.id}`}>{acc.enabled ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}{acc.enabled ? 'Nonaktifkan' : 'Aktifkan'}</Btn>
@@ -940,8 +933,8 @@ export default function Automasi() {
 
             <Field label="Rentang Tanggal" hint="Maksimal 31 hari">
               <div className="grid grid-cols-2 gap-2">
-                <TextInput type="date" value={importDateFrom} onChange={e => setImportDateFrom(e.target.value)} />
-                <TextInput type="date" value={importDateTo} onChange={e => setImportDateTo(e.target.value)} />
+                <DatePicker value={importDateFrom} onChange={setImportDateFrom} />
+                <DatePicker value={importDateTo} onChange={setImportDateTo} />
               </div>
             </Field>
           </div>
@@ -1082,8 +1075,8 @@ export default function Automasi() {
               )}
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Jam Mulai"><TextInput type="time" value={presetForm.jamMulai} onChange={e => setPresetForm((f: any) => ({ ...f, jamMulai: e.target.value }))} /></Field>
-              <Field label="Jam Selesai"><TextInput type="time" value={presetForm.jamSelesai} onChange={e => setPresetForm((f: any) => ({ ...f, jamSelesai: e.target.value }))} /></Field>
+              <Field label="Jam Mulai"><TimePicker value={presetForm.jamMulai} onChange={v => setPresetForm((f: any) => ({ ...f, jamMulai: v }))} /></Field>
+              <Field label="Jam Selesai"><TimePicker value={presetForm.jamSelesai} onChange={v => setPresetForm((f: any) => ({ ...f, jamSelesai: v }))} /></Field>
             </div>
           </div>
 
