@@ -89,9 +89,11 @@ export default function Automasi() {
   const [showCopyPanel, setShowCopyPanel] = useState(false);
   const [copySourceId, setCopySourceId] = useState('');
   const [copyTargets, setCopyTargets] = useState<'active' | 'all'>('active');
-  const [copyOptPhotos, setCopyOptPhotos] = useState(true);
-  const [copyOptProdPresets, setCopyOptProdPresets] = useState(true);
-  const [copyOptAutoProd, setCopyOptAutoProd] = useState(true);
+  const [copyDateFrom, setCopyDateFrom] = useState('');
+  const [copyDateTo, setCopyDateTo] = useState('');
+  const [copySelectedPhotoIds, setCopySelectedPhotoIds] = useState<string[]>([]);
+  const [copySelectedProdPresetIds, setCopySelectedProdPresetIds] = useState<string[]>([]);
+  const [copyIncludeAutoProd, setCopyIncludeAutoProd] = useState(true);
   const [copyBusy, setCopyBusy] = useState(false);
 
   // Account form
@@ -452,55 +454,60 @@ export default function Automasi() {
     if (!source) { setError('Akun sumber tidak ditemukan.'); return; }
     const targets = accounts.filter(a => a.id !== copySourceId && (copyTargets === 'all' ? true : a.enabled));
     if (targets.length === 0) { setError('Tidak ada akun target aktif.'); return; }
+    if (copySelectedPhotoIds.length === 0 && copySelectedProdPresetIds.length === 0 && !copyIncludeAutoProd) {
+      setError('Pilih minimal satu foto, preset produktivitas, atau aktifkan auto-produktifitas untuk disalin.'); return;
+    }
     setCopyBusy(true); setError(''); setSuccess('');
     try {
       const sourcePresets = presets.filter(p => p.accountId === copySourceId);
       const sourcePresensi = sourcePresets.filter(p => p.kind === 'presensi');
       const sourceProd = sourcePresets.filter(p => p.kind === 'produktifitas');
+      const selectedPhotoIds = copySelectedPhotoIds.filter(id => photos.some(p => p.id === id));
+      const selectedProd = sourceProd.filter(p => copySelectedProdPresetIds.includes(p.id));
       let created = 0, updated = 0;
 
       for (const tgt of targets) {
-        const tgtPresets = presets.filter(p => p.accountId === tgt.id);
+        const tgtPresetsNow = presets.filter(p => p.accountId === tgt.id);
 
-        // 1) Salin foto stok ke preset presensi target (atau buat preset presensi jika belum ada)
-        if (copyOptPhotos) {
-          const srcPhotoIds = Array.from(new Set(sourcePresensi.flatMap(p => p.presensi?.stockFotoIds || [])));
-          const tgtPresensi = tgtPresets.filter(p => p.kind === 'presensi');
-          if (srcPhotoIds.length > 0) {
-            if (tgtPresensi.length > 0) {
-              for (const tp of tgtPresensi) {
-                const merged = Array.from(new Set([...(tp.presensi?.stockFotoIds || []), ...srcPhotoIds]));
-                await saveAutomationPreset({ ...tp, presensi: { lokasiIds: tp.presensi?.lokasiIds || [], stockFotoIds: merged, autoProduktifitas: tp.presensi?.autoProduktifitas || [] } });
-                updated++;
-              }
-            } else if (sourcePresensi.length > 0) {
-              // clone presensi presets from source
-              for (const sp of sourcePresensi) {
-                await saveAutomationPreset({
-                  id: makeId('preset'),
-                  accountId: tgt.id,
-                  kind: 'presensi',
-                  nama: `${sp.nama} (dari ${source.label || source.nama})`,
-                  tipe: sp.tipe as any,
-                  jamMulai: sp.jamMulai, jamSelesai: sp.jamSelesai, hariAktif: [...sp.hariAktif], aktif: sp.aktif,
-                  presensi: { lokasiIds: [...(sp.presensi?.lokasiIds || [])], stockFotoIds: [...(sp.presensi?.stockFotoIds || [])], autoProduktifitas: (sp.presensi?.autoProduktifitas || []).map((a: any) => ({ ...a })) },
-                });
-                created++;
-              }
+        // 1) Terapkan foto terpilih ke preset presensi target (atau clone preset presensi sumber jika target belum punya)
+        if (selectedPhotoIds.length > 0) {
+          const tgtPresensi = tgtPresetsNow.filter(p => p.kind === 'presensi');
+          if (tgtPresensi.length > 0) {
+            for (const tp of tgtPresensi) {
+              const merged = Array.from(new Set([...(tp.presensi?.stockFotoIds || []), ...selectedPhotoIds]));
+              await saveAutomationPreset({ ...tp, presensi: { lokasiIds: tp.presensi?.lokasiIds || [], stockFotoIds: merged, autoProduktifitas: tp.presensi?.autoProduktifitas || [] } });
+              updated++;
+            }
+          } else if (sourcePresensi.length > 0) {
+            for (const sp of sourcePresensi) {
+              await saveAutomationPreset({
+                id: makeId('preset'),
+                accountId: tgt.id,
+                kind: 'presensi',
+                nama: `${sp.nama} (dari ${source.label || source.nama})`,
+                tipe: sp.tipe as any,
+                jamMulai: sp.jamMulai, jamSelesai: sp.jamSelesai, hariAktif: [...sp.hariAktif], aktif: sp.aktif,
+                presensi: {
+                  lokasiIds: [...(sp.presensi?.lokasiIds || [])],
+                  stockFotoIds: Array.from(new Set([...(sp.presensi?.stockFotoIds || []).filter((id: string) => selectedPhotoIds.includes(id)), ...selectedPhotoIds])),
+                  autoProduktifitas: (sp.presensi?.autoProduktifitas || []).map((a: any) => ({ ...a })),
+                },
+              });
+              created++;
             }
           }
         }
 
-        // 2) Salin preset produktivitas dari sumber ke target
-        if (copyOptProdPresets && sourceProd.length > 0) {
-          for (const sp of sourceProd) {
-            const exists = tgtPresets.some(tp => tp.kind === 'produktifitas' && tp.tipe === sp.tipe && (tp.produktifitas?.idTupoksi || '') === (sp.produktifitas?.idTupoksi || '') && (tp.produktifitas?.tugas || '') === (sp.produktifitas?.tugas || ''));
+        // 2) Salin preset produktivitas terpilih
+        if (selectedProd.length > 0) {
+          for (const sp of selectedProd) {
+            const exists = tgtPresetsNow.some(tp => tp.kind === 'produktifitas' && tp.tipe === sp.tipe && (tp.produktifitas?.idTupoksi || '') === (sp.produktifitas?.idTupoksi || '') && (tp.produktifitas?.tugas || '') === (sp.produktifitas?.tugas || '') && tp.nama === sp.nama);
             if (exists) continue;
             await saveAutomationPreset({
               id: makeId('preset'),
               accountId: tgt.id,
               kind: 'produktifitas',
-              nama: `${sp.nama} (dari ${source.label || source.nama})`,
+              nama: sp.nama,
               tipe: sp.tipe as any,
               jamMulai: sp.jamMulai, jamSelesai: sp.jamSelesai, hariAktif: [...sp.hariAktif], aktif: sp.aktif,
               produktifitas: { ...(sp.produktifitas || { tipe: sp.tipe }) } as any,
@@ -509,27 +516,22 @@ export default function Automasi() {
           }
         }
 
-        // 3) Salin auto-produktifitas setelah presensi ke preset presensi target
-        if (copyOptAutoProd) {
+        // 3) Salin auto-produktifitas setelah presensi dari sumber
+        if (copyIncludeAutoProd) {
           const srcAuto = sourcePresensi.flatMap(p => p.presensi?.autoProduktifitas || []).slice(0, 3);
           if (srcAuto.length > 0) {
-            const tgtPresensi = presets.filter(p => p.accountId === tgt.id && p.kind === 'presensi');
-            // if we just created presensi presets above, refresh local view from created list is hard; just refetch later
-            // handle both existing and newly-created by re-reading: we'll do another pass using a simple approach
-            const targetPresensiNow = tgtPresensi;
-            if (targetPresensiNow.length > 0) {
-              for (const tp of targetPresensiNow) {
-                const existing = tp.presensi?.autoProduktifitas || [];
-                const merged = [...existing];
-                for (const a of srcAuto) {
-                  if (merged.length >= 3) break;
-                  const dup = merged.some(m => m.tipe === a.tipe && (m.idTupoksi || '') === (a.idTupoksi || '') && (m.tugas || '') === (a.tugas || ''));
-                  if (!dup) merged.push({ ...a });
-                }
-                if (merged.length !== existing.length) {
-                  await saveAutomationPreset({ ...tp, presensi: { lokasiIds: tp.presensi?.lokasiIds || [], stockFotoIds: tp.presensi?.stockFotoIds || [], autoProduktifitas: merged } });
-                  updated++;
-                }
+            const tgtPresensi = (await listAutomationPresets(tgt.id)).filter(p => p.kind === 'presensi');
+            for (const tp of tgtPresensi) {
+              const existing = tp.presensi?.autoProduktifitas || [];
+              const merged = [...existing];
+              for (const a of srcAuto) {
+                if (merged.length >= 3) break;
+                const dup = merged.some(m => m.tipe === a.tipe && (m.idTupoksi || '') === (a.idTupoksi || '') && (m.tugas || '') === (a.tugas || ''));
+                if (!dup) merged.push({ ...a });
+              }
+              if (merged.length !== existing.length) {
+                await saveAutomationPreset({ ...tp, presensi: { lokasiIds: tp.presensi?.lokasiIds || [], stockFotoIds: tp.presensi?.stockFotoIds || [], autoProduktifitas: merged } });
+                updated++;
               }
             }
           }
@@ -546,6 +548,25 @@ export default function Automasi() {
 
   const presensiPresets = presets.filter(p => p.kind === 'presensi');
   const produktifitasPresets = presets.filter(p => p.kind === 'produktifitas');
+
+  const copySourcePresensi = useMemo(() => presets.filter(p => p.accountId === copySourceId && p.kind === 'presensi'), [presets, copySourceId]);
+  const copySourceProd = useMemo(() => presets.filter(p => p.accountId === copySourceId && p.kind === 'produktifitas'), [presets, copySourceId]);
+  const copySourcePhotoIds = useMemo(() => Array.from(new Set(copySourcePresensi.flatMap(p => p.presensi?.stockFotoIds || []))), [copySourcePresensi]);
+  const copySourcePhotos = useMemo(() => copySourcePhotoIds.map(id => photos.find(p => p.id === id)).filter(Boolean) as AutomationStockPhoto[], [copySourcePhotoIds, photos]);
+  const copySourceLogs = useMemo(() => {
+    return logs.filter(l => {
+      if (l.accountId !== copySourceId) return false;
+      if (copyDateFrom && l.tanggal < copyDateFrom) return false;
+      if (copyDateTo && l.tanggal > copyDateTo) return false;
+      return true;
+    }).slice(0, 20);
+  }, [logs, copySourceId, copyDateFrom, copyDateTo]);
+
+  useEffect(() => {
+    // auto-select all when source changes
+    setCopySelectedPhotoIds(copySourcePhotoIds);
+    setCopySelectedProdPresetIds(copySourceProd.map(p => p.id));
+  }, [copySourceId, copySourcePhotoIds.join('|'), copySourceProd.map(p => p.id).join('|')]);
 
   const tabBtn = (k: TabKey, label: string, count?: number) => (
     <button key={k} type="button" onClick={() => setTab(k)}
@@ -652,16 +673,27 @@ export default function Automasi() {
           </div>
 
           {showCopyPanel && (
-            <div className="mb-5 rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/30 dark:bg-blue-500/5 p-4 space-y-3">
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">Terapkan Konfigurasi dari Akun Sumber</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Ambil foto & jenis/konfigurasi produktivitas dari akun sumber, lalu terapkan ke akun aktif lain.</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+            <div className="mb-5 rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/30 dark:bg-blue-500/5 p-4 space-y-4">
+              <div>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">Terapkan Konfigurasi dari Akun Sumber</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Pilih akun sumber, rentang tanggal referensi, foto stok, dan preset produktivitas yang akan diterapkan ke akun aktif.</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="sm:col-span-2 lg:col-span-1">
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Akun Sumber</label>
                   <select value={copySourceId} onChange={e => setCopySourceId(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
                     <option value="">Pilih akun sumber...</option>
                     {accounts.map(a => <option key={a.id} value={a.id}>{a.label || a.nama} ({a.nip})</option>)}
                   </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Dari Tanggal</label>
+                  <input type="date" value={copyDateFrom} onChange={e => setCopyDateFrom(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Sampai Tanggal</label>
+                  <input type="date" value={copyDateTo} onChange={e => setCopyDateTo(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Target</label>
@@ -671,11 +703,80 @@ export default function Automasi() {
                   </select>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-4 text-xs text-slate-700 dark:text-slate-200">
-                <label className="flex items-center gap-2"><input type="checkbox" checked={copyOptPhotos} onChange={e => setCopyOptPhotos(e.target.checked)} />Salin foto stok ke preset presensi</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={copyOptProdPresets} onChange={e => setCopyOptProdPresets(e.target.checked)} />Salin preset produktivitas</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={copyOptAutoProd} onChange={e => setCopyOptAutoProd(e.target.checked)} />Salin auto-produktifitas setelah presensi</label>
-              </div>
+
+              {copySourceId && (
+                <>
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Foto Stok dari Akun Sumber ({copySelectedPhotoIds.length}/{copySourcePhotos.length} dipilih)</p>
+                      <div className="flex gap-2">
+                        <button type="button" className="text-[11px] font-semibold text-blue-600" onClick={() => setCopySelectedPhotoIds(copySourcePhotos.map(p => p.id))}>Pilih Semua</button>
+                        <button type="button" className="text-[11px] font-semibold text-slate-500" onClick={() => setCopySelectedPhotoIds([])}>Kosongkan</button>
+                      </div>
+                    </div>
+                    {copySourcePhotos.length === 0 ? <p className="text-xs text-slate-400">Akun sumber belum punya foto di preset presensi.</p> : (
+                      <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2 max-h-52 overflow-auto pr-1">
+                        {copySourcePhotos.map(ph => {
+                          const sel = copySelectedPhotoIds.includes(ph.id);
+                          return (
+                            <button key={ph.id} type="button" onClick={() => setCopySelectedPhotoIds(prev => sel ? prev.filter(x => x !== ph.id) : [...prev, ph.id])}
+                              className={`relative rounded-lg overflow-hidden border-2 aspect-square ${sel ? 'border-blue-500 ring-2 ring-blue-200 dark:ring-blue-500/30' : 'border-slate-200 dark:border-slate-700'}`} title={ph.nama}>
+                              <img src={ph.dataUrl} alt={ph.nama} className="w-full h-full object-cover" />
+                              {sel && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] flex items-center justify-center">✓</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Preset Produktivitas Sumber ({copySelectedProdPresetIds.length}/{copySourceProd.length} dipilih)</p>
+                      <div className="flex gap-2">
+                        <button type="button" className="text-[11px] font-semibold text-blue-600" onClick={() => setCopySelectedProdPresetIds(copySourceProd.map(p => p.id))}>Pilih Semua</button>
+                        <button type="button" className="text-[11px] font-semibold text-slate-500" onClick={() => setCopySelectedProdPresetIds([])}>Kosongkan</button>
+                      </div>
+                    </div>
+                    {copySourceProd.length === 0 ? <p className="text-xs text-slate-400">Akun sumber belum punya preset produktivitas.</p> : (
+                      <div className="space-y-1 max-h-44 overflow-auto pr-1">
+                        {copySourceProd.map(p => {
+                          const sel = copySelectedProdPresetIds.includes(p.id);
+                          return (
+                            <label key={p.id} className="flex items-start gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer text-xs">
+                              <input type="checkbox" checked={sel} onChange={() => setCopySelectedProdPresetIds(prev => sel ? prev.filter(x => x !== p.id) : [...prev, p.id])} className="mt-0.5" />
+                              <div className="min-w-0">
+                                <p className="font-semibold text-slate-700 dark:text-slate-200 truncate">{p.nama} <span className="text-slate-400">({tipeLabel('produktifitas', p.tipe)})</span></p>
+                                <p className="text-[11px] text-slate-400 truncate">{p.jamMulai}-{p.jamSelesai} • {formatHariAktif(p.hariAktif)}</p>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
+                    <input type="checkbox" checked={copyIncludeAutoProd} onChange={e => setCopyIncludeAutoProd(e.target.checked)} />
+                    Salin auto-produktifitas setelah presensi dari akun sumber
+                  </label>
+
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800 p-3">
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">Log Referensi Akun Sumber {copyDateFrom || copyDateTo ? `(${copyDateFrom || '...'} s/d ${copyDateTo || '...'})` : '(semua tanggal)'}</p>
+                    {copySourceLogs.length === 0 ? <p className="text-xs text-slate-400">Tidak ada log pada rentang ini.</p> : (
+                      <div className="space-y-1 max-h-36 overflow-auto pr-1">
+                        {copySourceLogs.map(l => (
+                          <div key={l.id} className="text-[11px] text-slate-500 dark:text-slate-400 flex justify-between gap-2">
+                            <span className="truncate">{l.tanggal} • {l.presetNama} • {l.status}</span>
+                            <span className="shrink-0">{new Date(l.executedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
               <div className="flex gap-2 justify-end">
                 <SmallBtn variant="ghost" onClick={() => setShowCopyPanel(false)}>Batal</SmallBtn>
                 <SmallBtn variant="primary" onClick={() => void applyCopyFromAccount()} disabled={copyBusy}>{copyBusy ? 'Menerapkan...' : 'Terapkan ke Akun Aktif'}</SmallBtn>
