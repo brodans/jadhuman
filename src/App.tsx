@@ -482,13 +482,13 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                   label: 'Ubah Password',
                   hint: 'Ubah password server presensi',
                   icon: <KeyRound className="w-4 h-4 text-amber-500" />,
-                  onClick: () => window.dispatchEvent(new CustomEvent('jadhuman:open-server-password')),
+                  onClick: () => { setActivePage('tabLogin'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('jadhuman:open-server-password')), 60); },
                 }, {
                   id: 'ubah-foto-profil',
                   label: 'Ubah Foto Profil',
                   hint: 'Perbarui foto profil server',
                   icon: <Camera className="w-4 h-4 text-violet-500" />,
-                  onClick: () => window.dispatchEvent(new CustomEvent('jadhuman:open-profile-photo')),
+                  onClick: () => { setActivePage('tabLogin'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('jadhuman:open-profile-photo')), 60); },
                 }] : []),
                 ...(userRole === 'admin' ? [{
                   id: 'manajemen-pengguna',
@@ -504,13 +504,13 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                   icon: isDarkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-slate-500" />,
                   onClick: toggleDarkMode,
                 },
-                {
+                ...(userRole === 'admin' ? [{
                   id: 'dev-inspector',
                   label: 'Developer Inspector',
                   hint: developerMode ? 'Matikan panel inspeksi jaringan' : 'Buka panel inspeksi jaringan',
                   icon: <Code2 className="w-4 h-4 text-sky-500" />,
                   onClick: () => setDeveloperMode(!developerMode),
-                },
+                }] : []),
                 {
                   id: 'logout',
                   label: 'Keluar',

@@ -299,6 +299,12 @@ export default function Automasi() {
     try {
       const found: Array<{ key: string; src: string; previewSrc: string; tanggal: string; label: string; selected: boolean }> = [];
       const seen = new Set<string>();
+      const fmtLocal = (dt: Date) => {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const day = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      };
 
       const pushImg = (raw: any, tanggal: string, label: string) => {
         let lamp = raw;
@@ -317,12 +323,12 @@ export default function Automasi() {
 
       if (importSource === 'presensi') {
         for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
-          const tanggal = d.toISOString().slice(0, 10);
+          const tanggal = fmtLocal(d);
           try {
             const res = await sendRequest('/logActivity/log_detail', { id_pegawai: idPegawai, tanggal });
             const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
             for (const item of rows) pushImg(item?.lampiran || item?.foto, tanggal, `Presensi ${tanggal}`);
-          } catch {}
+          } catch { /* skip hari gagal */ }
         }
       } else {
         const res = await sendRequest('/Tupoksi/ambilDataAktivitas', { id_pegawai: idPegawai, tgl_mulai: importDateFrom, tgl_akhir: importDateTo });
@@ -345,17 +351,19 @@ export default function Automasi() {
     if (selected.length === 0) { setError('Pilih minimal satu foto untuk diimport.'); return; }
     setImportBusy(true); setError(''); setSuccess('');
     try {
-      let ok = 0;
+      let ok = 0; let fail = 0;
       for (const item of selected) {
-        const dataUrl = item.dataUrl || await toDataUrlFromSrc(item.src);
-        if (!dataUrl) continue;
-        const nama = `riwayat-${item.tanggal}-${ok + 1}.jpg`;
-        await saveAutomationPhoto({ nama, dataUrl });
-        ok++;
+        try {
+          const dataUrl = item.dataUrl || await toDataUrlFromSrc(item.src);
+          if (!dataUrl) { fail++; continue; }
+          const nama = `riwayat-${item.tanggal}-${ok + 1}.jpg`;
+          await saveAutomationPhoto({ nama, dataUrl });
+          ok++;
+        } catch { fail++; }
       }
-      setSuccess(`${ok} foto berhasil diimport dari riwayat.`);
-      setShowImportPhoto(false);
-      setImportResults([]);
+      if (ok > 0) setSuccess(`${ok} foto berhasil diimport dari riwayat.${fail ? ` (${fail} gagal)` : ''}`);
+      else setError('Gagal mengimport foto terpilih.');
+      if (ok > 0) { setShowImportPhoto(false); setImportResults([]); }
       await refreshAll();
     } catch (e: any) { setError(e?.message || 'Gagal import foto.'); }
     finally { setImportBusy(false); }
