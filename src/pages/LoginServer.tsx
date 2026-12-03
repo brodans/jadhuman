@@ -149,6 +149,17 @@ export default function LoginServer() {
     return false;
   }, !!modalImg || isProfilePhotoViewerOpen || isCropperOpen || isUpdateImeiOpen || isUbahPasswordOpen);
 
+  useEffect(() => {
+    const openPwd = () => { if (canEdit && pegawai) setIsUbahPasswordOpen(true); };
+    const openFoto = () => { if (pegawai) setIsProfilePhotoViewerOpen(true); };
+    window.addEventListener('jadhuman:open-server-password', openPwd as EventListener);
+    window.addEventListener('jadhuman:open-profile-photo', openFoto as EventListener);
+    return () => {
+      window.removeEventListener('jadhuman:open-server-password', openPwd as EventListener);
+      window.removeEventListener('jadhuman:open-profile-photo', openFoto as EventListener);
+    };
+  }, [canEdit, pegawai]);
+
   const loadPegawaiIndex = async () => {
     if (!pegawaiIndexRef.current) pegawaiIndexRef.current = await loadPegawaiSearchList();
     return pegawaiIndexRef.current;
@@ -538,30 +549,6 @@ export default function LoginServer() {
                     )}
                   </AnimatePresence>
 
-                  {canEdit && (
-                    <button type="button" onClick={() => setIsUbahPasswordOpen(v => !v)} className="w-full flex justify-between items-center text-left px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors border border-slate-200/50 dark:border-slate-700/50">
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Ubah Password</span>
-                      {isUbahPasswordOpen ? <ChevronUp className="w-4 h-4 opacity-70" /> : <ChevronDown className="w-4 h-4 opacity-70" />}
-                    </button>
-                  )}
-                  <AnimatePresence initial={false}>
-                    {isUbahPasswordOpen && canEdit && (
-                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                        <div className="space-y-3 pt-1">
-                          <div className="relative">
-                            <input type={showPwdNow ? 'text' : 'password'} value={pwdNow} onChange={e => setPwdNow(e.target.value)} placeholder="Password sekarang" className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm outline-none focus:border-blue-500" />
-                            <button type="button" onClick={() => setShowPwdNow(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showPwdNow ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
-                          </div>
-                          <div className="relative">
-                            <input type={showPwdNew ? 'text' : 'password'} value={pwdNew} onChange={e => setPwdNew(e.target.value)} placeholder="Password baru" className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm outline-none focus:border-blue-500" />
-                            <button type="button" onClick={() => setShowPwdNew(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showPwdNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
-                          </div>
-                          <button onClick={() => void handleChangePwd()} disabled={loading} className="w-full px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-bold">{loading ? 'Memproses...' : 'Simpan Password Baru'}</button>
-                          {changePwdOutput && <div className={`p-3 rounded-xl text-xs border ${changePwdOutput.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/20'}`}>{changePwdOutput.text}</div>}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
 
                   <div className="flex gap-2 pt-1">
                     <button onClick={() => { setPegawai(null); setLoginOutput(null); }} className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold transition-colors">Putuskan Sesi</button>
@@ -665,6 +652,39 @@ export default function LoginServer() {
                 <div className="flex justify-end gap-2">
                   <button onClick={() => setIsUpdateImeiOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">Batal</button>
                   <button onClick={() => void handleUpdateImei()} disabled={imeiLoading} className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50">{imeiLoading ? 'Menyimpan...' : 'Simpan'}</button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Ubah Password Server Modal */}
+      <AnimatePresence>
+        {isUbahPasswordOpen && (
+          <div className="fixed inset-0 z-[160] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsUbahPasswordOpen(false)} className="absolute inset-0 bg-slate-950/70" />
+            <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }} className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 z-10">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Ubah Password Server</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Perbarui password akun presensi server.</p>
+                </div>
+                <button onClick={() => setIsUbahPasswordOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400"><X className="w-4 h-4" /></button>
+              </div>
+              <div className="space-y-3">
+                <div className="relative">
+                  <input type={showPwdNow ? 'text' : 'password'} value={pwdNow} onChange={e => setPwdNow(e.target.value)} placeholder="Password sekarang" className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
+                  <button type="button" onClick={() => setShowPwdNow(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showPwdNow ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+                </div>
+                <div className="relative">
+                  <input type={showPwdNew ? 'text' : 'password'} value={pwdNew} onChange={e => setPwdNew(e.target.value)} placeholder="Password baru" className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
+                  <button type="button" onClick={() => setShowPwdNew(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showPwdNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+                </div>
+                {changePwdOutput && <div className={`p-3 rounded-xl text-xs border ${changePwdOutput.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/20'}`}>{changePwdOutput.text}</div>}
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setIsUbahPasswordOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">Batal</button>
+                  <button onClick={() => void handleChangePwd()} disabled={loading || !canEdit} className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50">{loading ? 'Menyimpan...' : 'Simpan Password'}</button>
                 </div>
               </div>
             </motion.div>
