@@ -24,7 +24,7 @@ export default function Modal({ open, onClose, title, subtitle, children, maxWid
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="modal-layer fixed inset-0 z-[100] flex items-center justify-center p-4">
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="absolute inset-0 bg-slate-900/45 backdrop-blur-sm" onClick={onClose} />
           <motion.div

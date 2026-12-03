@@ -579,7 +579,7 @@ export default function LoginServer() {
       {/* Profile Photo Viewer */}
       <AnimatePresence>
         {isProfilePhotoViewerOpen && (
-          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+          <div className="modal-layer fixed inset-0 z-[150] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsProfilePhotoViewerOpen(false)} className="absolute inset-0 bg-slate-950/80" />
             <motion.div initial={{ opacity: 0, scale: 0.95, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }} className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 flex flex-col items-center text-center z-10">
               <div className="w-full flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-5">
@@ -608,7 +608,7 @@ export default function LoginServer() {
       {/* Cropper */}
       <AnimatePresence>
         {isCropperOpen && (
-          <div className="fixed inset-0 z-[160] flex items-center justify-center p-4">
+          <div className="modal-layer fixed inset-0 z-[160] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-950/80" />
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 z-10">
               <div className="flex items-center justify-between mb-4">
@@ -635,7 +635,7 @@ export default function LoginServer() {
       {/* IMEI Modal */}
       <AnimatePresence>
         {isUpdateImeiOpen && (
-          <div className="fixed inset-0 z-[160] flex items-center justify-center p-4">
+          <div className="modal-layer fixed inset-0 z-[160] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsUpdateImeiOpen(false)} className="absolute inset-0 bg-slate-950/70" />
             <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }} className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 z-10">
               <div className="flex items-center justify-between mb-4">
@@ -661,7 +661,7 @@ export default function LoginServer() {
       {/* Ubah Password Server Modal */}
       <AnimatePresence>
         {isUbahPasswordOpen && (
-          <div className="fixed inset-0 z-[160] flex items-center justify-center p-4">
+          <div className="modal-layer fixed inset-0 z-[160] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsUbahPasswordOpen(false)} className="absolute inset-0 bg-slate-950/70" />
             <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }} className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 z-10">
               <div className="flex items-center justify-between mb-4">
