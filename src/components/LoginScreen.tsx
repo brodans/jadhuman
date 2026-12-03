@@ -403,7 +403,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                   : !canSubmit 
                   ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
-                  : 'bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 shadow-[0_8px_20px_rgb(79,70,229,0.25)] dark:shadow-[0_8px_20px_rgb(79,70,229,0.15)] hover:-translate-y-0.5 active:translate-y-0 group'
+                  : 'bg-blue-600 hover:bg-blue-700 shadow-sm active:scale-[0.99] group'
               }`}
             >
               {isAuthing ? (

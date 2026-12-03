@@ -365,7 +365,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
               </span>
             </div>
           </div>
-          <button onClick={() => setIsMobileMenuOpen(false)} className={`lg:hidden text-slate-400 hover:text-white flex-shrink-0 transition-colors p-1.5 rounded-lg hover:bg-slate-800 ${isExpanded ? '' : 'hidden'}`}>
+          <button onClick={() => setIsMobileMenuOpen(false)} aria-label="Tutup menu" className={`lg:hidden text-slate-400 hover:text-white flex-shrink-0 transition-colors p-1.5 rounded-lg hover:bg-slate-800 ${isExpanded ? '' : 'hidden'}`}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -373,6 +373,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {/* Desktop Toggle Button */}
         <button 
           onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
+          aria-label={isSidebarExpanded ? "Kecilkan sidebar" : "Perbesar sidebar"}
           className="hidden lg:flex absolute top-[84px] -right-3.5 w-7 h-7 bg-[#1E293B] dark:bg-[#0F172A] border border-slate-700/80 rounded-full items-center justify-center text-slate-400 hover:text-white shadow-lg transition-transform hover:scale-110 z-50 focus:outline-none"
         >
           {isSidebarExpanded ? <ChevronLeft className="w-4 h-4 ml-0.5" /> : <ChevronRight className="w-4 h-4 ml-0.5" />}
@@ -401,7 +402,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
               >
                 {/* Active Indicator Line */}
                 {isActive && (
-                  <motion.div layoutId="activeNav" className="absolute left-0 top-2 bottom-2 w-1 bg-blue-500 rounded-r-full shadow-[0_0_10px_rgba(59,130,246,0.5)]" />
+                  <motion.div layoutId="activeNav" className="absolute left-0 top-2 bottom-2 w-1 bg-blue-500 rounded-r-full" />
                 )}
                 
                 <Icon className={`w-5 h-5 shrink-0 transition-colors ${isActive ? 'text-blue-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
@@ -442,7 +443,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {/* Glassmorphism Header */}
         <header className="h-[72px] bg-slate-100/80 dark:bg-[#0B1120]/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between px-4 sm:px-8 transition-colors duration-300 shrink-0 z-20 shadow-sm dark:shadow-slate-900/50">
           <div className="flex items-center gap-3">
-            <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden p-2 -ml-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors active:scale-95">
+            <button onClick={() => setIsMobileMenuOpen(true)} aria-label="Buka menu" className="lg:hidden p-2 -ml-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors active:scale-95">
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex flex-col">
@@ -508,6 +509,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
             {/* Dark Mode Toggle */}
             <button 
               onClick={toggleDarkMode} 
+              aria-label={isDarkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
               className="p-2 sm:p-2.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 flex-shrink-0 active:scale-95 border border-transparent dark:hover:border-slate-700"
             >
               {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
