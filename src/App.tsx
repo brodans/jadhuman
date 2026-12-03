@@ -1,7 +1,7 @@
 import React, { Suspense, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { 
-  LogIn, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
+  Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
   Menu, Moon, Sun, UserCircle, ChevronLeft, ChevronRight, LogOut, X, 
   Edit3, BarChart3, Building2, Network, Bot
 } from 'lucide-react';
@@ -67,7 +67,7 @@ import { getServerLoginCache } from './lib/cacheManager';
 import { loadSession, touchSession, clearAllSessions } from './lib/sessionManager';
 
 const PAGES = [
-  { id: 'tabLogin', icon: LogIn, label: 'Login Info', component: LoginServer, path: '/login-info' },
+  { id: 'tabLogin', icon: Home, label: 'Beranda', component: LoginServer, path: '/beranda' },
   { id: 'tabAbsen', icon: Camera, label: 'Submit Presensi', component: Presensi, path: '/submit-presensi' },
   { id: 'tabLog', icon: FileText, label: 'History Presensi', component: LogPresensi, path: '/history-presensi' },
   { id: 'tabInputAktivitas', icon: Edit3, label: 'Produktivitas Harian', component: Produktivitas, path: '/produktivitas-harian' },
