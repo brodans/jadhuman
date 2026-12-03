@@ -31,18 +31,25 @@ function extractJam(dt: any): string | null {
 }
 
 function StatTile({ label, value, hint, tone = 'slate', icon }: { label: string; value: string; hint: string; tone?: 'slate'|'emerald'; icon: React.ReactNode }) {
-  const tones: Record<string, string> = {
-    slate: 'bg-white dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700',
-    emerald: 'bg-white dark:bg-slate-800/60 text-emerald-600 dark:text-emerald-400 border-slate-200 dark:border-slate-700',
-  };
+  const isEmerald = tone === 'emerald';
   return (
-    <div className={`rounded-2xl border p-4 shadow-sm ${tones[tone]}`}>
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
-        <span className={tone === 'emerald' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}>{icon}</span>
+    <div className={`relative overflow-hidden rounded-2xl border p-4 shadow-sm transition-colors ${
+      isEmerald
+        ? 'border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white to-white dark:border-emerald-500/25 dark:from-emerald-500/10 dark:via-slate-800/70 dark:to-slate-800/40'
+        : 'border-slate-200 bg-gradient-to-br from-white via-white to-slate-50/80 dark:border-slate-700 dark:from-slate-800/80 dark:via-slate-800/60 dark:to-slate-800/30'
+    }`}>
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
+        <span className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
+          isEmerald
+            ? 'border-emerald-200/70 bg-emerald-100/70 text-emerald-600 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300'
+            : 'border-slate-200/80 bg-slate-100/80 text-slate-500 dark:border-slate-700 dark:bg-slate-700/50 dark:text-slate-300'
+        }`}>
+          {icon}
+        </span>
       </div>
       <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{value}</div>
-      <div className="text-[11px] mt-1 text-slate-500 dark:text-slate-400 truncate" title={hint}>{hint}</div>
+      <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate" title={hint}>{hint}</div>
     </div>
   );
 }
