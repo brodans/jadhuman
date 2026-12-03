@@ -414,8 +414,8 @@ export default function Automasi() {
                   <p className="text-xs text-blue-100 font-semibold">Scheduler Global</p>
                   <p className="text-sm font-bold">{meta.schedulerEnabled ? 'Aktif' : 'Nonaktif'}</p>
                 </div>
-                <button onClick={() => void toggleScheduler()} disabled={busy === 'toggle-scheduler'} className={`relative w-14 h-8 rounded-full transition-colors ${meta.schedulerEnabled ? 'bg-emerald-400' : 'bg-white/30'}`}>
-                  <span className={`absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-transform ${meta.schedulerEnabled ? 'translate-x-7' : 'translate-x-1'}`} />
+                <button type="button" role="switch" aria-checked={meta.schedulerEnabled} onClick={() => void toggleScheduler()} disabled={busy === 'toggle-scheduler'} className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-60 ${meta.schedulerEnabled ? 'bg-emerald-500' : 'bg-white/30'}`}>
+                  <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${meta.schedulerEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
               </div>
               <div className="text-[11px] text-blue-100/90 space-y-0.5">
