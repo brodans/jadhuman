@@ -184,8 +184,6 @@ export async function runAutomation() {
   log(`Loaded: ${accounts.length} accounts, ${presets.length} presets, ${locations.length} locations, ${photos.length} photos`);
 
   const accById = new Map(accounts.map(a => [a.id, a]));
-  const photoById = new Map(photos.map(p => [p.id, p]));
-  const locById = new Map(locations.map(l => [l.id, l]));
 
   let executed = 0, skipped = 0, failed = 0;
   const summary: string[] = [];
