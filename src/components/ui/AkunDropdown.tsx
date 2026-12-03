@@ -74,7 +74,7 @@ export default function AkunDropdown({ displayName, subtitle, roleLabel, photoUr
   const avatar = (size: 'sm' | 'md') => {
     const cls = size === 'sm' ? 'w-8 h-8 text-[11px]' : 'w-10 h-10 text-xs';
     if (photoUrl) return <img src={photoUrl} alt={displayName} className={`${cls} rounded-full object-cover border border-slate-200 dark:border-slate-600 shrink-0`} />;
-    return <div className={`${cls} rounded-full flex items-center justify-center shrink-0 border bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30 font-bold`}>{initials || <UserCircle className="w-4 h-4" />}</div>;
+    return <div className={`${cls} rounded-full flex items-center justify-center shrink-0 border bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 font-bold`}>{initials || <UserCircle className="w-4 h-4" />}</div>;
   };
 
   const menu = open ? createPortal(
@@ -89,7 +89,7 @@ export default function AkunDropdown({ displayName, subtitle, roleLabel, photoUr
               <p className="text-sm font-bold text-slate-800 dark:text-slate-100 break-words leading-snug">{displayName}</p>
               {(subtitle || roleLabel) && (
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  {roleLabel && <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300">{roleLabel}</span>}
+                  {roleLabel && <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">{roleLabel}</span>}
                   {subtitle && <span className="text-[11px] text-slate-500 dark:text-slate-400 break-words">{subtitle}</span>}
                 </div>
               )}
