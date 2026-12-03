@@ -309,12 +309,20 @@ input[type="file"].custom-file-input:hover::before {
 .login-input-wrap input {
   appearance: none; -webkit-appearance: none;
   background: transparent !important;
-  border-radius: inherit;
+  border-radius: 0;
   font-family: inherit;
   font-size: 14px;
   color-scheme: light;
 }
 .dark .login-input-wrap input { color-scheme: dark; }
+.login-input-wrap input::selection {
+  background: rgba(59,130,246,0.28);
+  color: inherit;
+}
+.dark .login-input-wrap input::selection {
+  background: rgba(96,165,250,0.32);
+  color: inherit;
+}
 /* Autofill: gunakan trik transisi agar background bawaan browser tidak tampil
    (tanpa box-shadow inset yang membuat kotak di dalam pill). */
 .login-input-wrap input:-webkit-autofill,
