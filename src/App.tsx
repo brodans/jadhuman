@@ -160,12 +160,17 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
 
   // Filter pages berdasarkan permissions
-  const visiblePages = PAGES.filter(page => {
+  const visiblePages = React.useMemo(() => PAGES.filter(page => {
     if (userRole === 'admin') return true;
-    if (page.id === 'tabLogin') return true;
-    if (page.id === 'tabReview') return true;
+    if (page.id === 'tabLogin') return true; // Beranda selalu aktif
     return (tabPermissions as any)[page.id] === true;
-  });
+  }), [userRole, tabPermissions]);
+
+  React.useEffect(() => {
+    if (visiblePages.length === 0) return;
+    const allowed = visiblePages.some(p => p.id === activePage);
+    if (!allowed) setActivePage(visiblePages[0].id);
+  }, [activePage, visiblePages, setActivePage]);
 
   React.useEffect(() => {
     if (!pegawai && !currentUser && activePage !== 'tabLogin') {
