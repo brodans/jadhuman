@@ -340,6 +340,9 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   className="w-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:opacity-50"
                   placeholder="ID Pengguna"
                   autoComplete="username"
+                  spellCheck={false}
+                  autoCorrect="off"
+                  autoCapitalize="none"
                 />
               </div>
             </div>
@@ -364,6 +367,9 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   className="w-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:opacity-50"
                   placeholder={isLocked ? 'Terkunci' : 'Kata Sandi'}
                   autoComplete="current-password"
+                  spellCheck={false}
+                  autoCorrect="off"
+                  autoCapitalize="none"
                 />
                 <button
                   type="button"
