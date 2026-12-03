@@ -76,6 +76,17 @@ function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea {...props} className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all ${props.className || ''}`} />;
 }
 
+
+function photoDisplaySrc(photo: { dataUrl?: string; url?: string } | null | undefined): string {
+  const src = String(photo?.dataUrl || (photo as any)?.url || '').trim();
+  if (!src) return '';
+  if (src.startsWith('data:image/')) return src;
+  if (/^https?:\/\//i.test(src)) return src;
+  if (/^[A-Za-z0-9+/=\s]+$/.test(src) && src.length > 100 && !src.startsWith('/')) return `data:image/jpeg;base64,${src.replace(/\s/g, '')}`;
+  // relative path - proxy through app
+  const path = src.startsWith('/') ? src : `/${src}`;
+  return `/api/proxy-image?path=${encodeURIComponent(path)}`;
+}
 export default function Automasi() {
   const { config } = useAppContext();
   const [tab, setTab] = useState<TabKey>('akun');
@@ -367,10 +378,23 @@ export default function Automasi() {
       let ok = 0; let fail = 0;
       for (const item of selected) {
         try {
-          const dataUrl = item.dataUrl || await toDataUrlFromSrc(item.src);
-          if (!dataUrl) { fail++; continue; }
+          let ref = String(item.src || '').trim();
+          // Prefer link/path reference (sesuai permintaan: pakai linknya)
+          if (ref.startsWith('data:image/')) {
+            // already data url - keep
+          } else if (/^https?:\/\//i.test(ref) || ref.startsWith('/')) {
+            // keep URL/path as-is
+          } else if (/^[A-Za-z0-9+/=\s]+$/.test(ref) && ref.length > 100) {
+            ref = `data:image/jpeg;base64,${ref.replace(/\s/g, '')}`;
+          } else if (ref) {
+            // relative path like "uploads/..." - keep as path
+            ref = ref.startsWith('/') ? ref : `/${ref}`;
+          } else {
+            ref = item.dataUrl || await toDataUrlFromSrc(item.src) || '';
+          }
+          if (!ref) { fail++; continue; }
           const nama = `riwayat-${item.tanggal}-${ok + 1}.jpg`;
-          await saveAutomationPhoto({ nama, dataUrl });
+          await saveAutomationPhoto({ nama, dataUrl: ref });
           ok++;
         } catch { fail++; }
       }
@@ -631,7 +655,7 @@ export default function Automasi() {
                           return (
                             <button key={ph.id} type="button" onClick={() => setCopySelectedPhotoIds(prev => sel ? prev.filter(x => x !== ph.id) : [...prev, ph.id])}
                               className={`relative rounded-xl overflow-hidden border-2 aspect-square transition-all ${sel ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200 dark:border-slate-700 opacity-70 hover:opacity-100'}`} title={ph.nama}>
-                              <img src={ph.dataUrl} alt={ph.nama} className="w-full h-full object-cover" />
+                              <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
                               {sel && <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center">✓</span>}
                             </button>
                           );
@@ -843,7 +867,7 @@ export default function Automasi() {
               {photos.map(ph => (
                 <div key={ph.id} className="group rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden bg-slate-50 dark:bg-slate-900/30">
                   <div className="aspect-square bg-slate-100 dark:bg-slate-800">
-                    <img src={ph.dataUrl} alt={ph.nama} className="w-full h-full object-cover" />
+                    <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
                   </div>
                   <div className="p-3 flex items-center justify-between gap-2">
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate" title={ph.nama}>{ph.nama}</p>
@@ -1120,9 +1144,18 @@ export default function Automasi() {
           {presetKind === 'presensi' && (
             <>
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Foto Stok (wajib, pilih minimal 1)</p>
-                  <span className="text-[11px] text-slate-400">{presetForm.stockFotoIds.length} dipilih</span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Foto Stok (wajib, pilih minimal 1)</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{presetForm.stockFotoIds.length} dari {photos.length} foto dipilih</p>
+                  </div>
+                  {photos.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: photos.map(p => p.id) }))} className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline">Pilih Semua</button>
+                      <span className="text-slate-300 dark:text-slate-600">|</span>
+                      <button type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: [] }))} className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:underline">Hapus Semua</button>
+                    </div>
+                  )}
                 </div>
                 {photos.length === 0 ? <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/20 p-3 text-xs text-amber-700 dark:text-amber-300">Belum ada foto stok. Upload di tab Foto Stok.</div> : (
                   <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
@@ -1131,7 +1164,7 @@ export default function Automasi() {
                       return (
                         <button key={ph.id} type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: sel ? f.stockFotoIds.filter((x: string) => x !== ph.id) : [...f.stockFotoIds, ph.id] }))}
                           className={`relative rounded-xl overflow-hidden border-2 aspect-square transition-all ${sel ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200 dark:border-slate-700 opacity-70 hover:opacity-100'}`} title={ph.nama}>
-                          <img src={ph.dataUrl} alt={ph.nama} className="w-full h-full object-cover" />
+                          <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
                           {sel && <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center">✓</span>}
                         </button>
                       );
