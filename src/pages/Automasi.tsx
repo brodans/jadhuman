@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bot, Plus, Trash2, Pencil, Power, PowerOff, Image as ImageIcon,
-  RefreshCw, CheckCircle2, XCircle, Save, X, Camera, Info, Play, Download, Copy, CalendarDays, Clock, Users,
+  RefreshCw, CheckCircle2, XCircle, Save, X, Camera, Info, Play, Download, Copy, CalendarDays, Clock, Users, Search,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
@@ -139,12 +139,15 @@ export default function Automasi() {
   // Import foto dari riwayat
   const [showImportPhoto, setShowImportPhoto] = useState(false);
   const [importSource, setImportSource] = useState<'presensi'|'produktifitas'>('presensi');
-  const [importAccountId, setImportAccountId] = useState('');
+  const [importPegawai, setImportPegawai] = useState<any | null>(null);
+  const [importPegawaiSearch, setImportPegawaiSearch] = useState('');
+  const [showImportPegawaiOptions, setShowImportPegawaiOptions] = useState(false);
   const [importDateFrom, setImportDateFrom] = useState('');
   const [importDateTo, setImportDateTo] = useState('');
   const [importLoading, setImportLoading] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
   const [importResults, setImportResults] = useState<Array<{ key: string; src: string; previewSrc: string; dataUrl?: string; tanggal: string; label: string; selected: boolean }>>([]);
+  const importPegawaiPickerRef = useRef<HTMLDivElement>(null);
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
@@ -159,7 +162,10 @@ export default function Automasi() {
   useEffect(() => { void refreshAll(); }, [refreshAll]);
 
   useEffect(() => {
-    const onDoc = (e: MouseEvent) => { if (pegawaiPickerRef.current && !pegawaiPickerRef.current.contains(e.target as Node)) setShowPegawaiOptions(false); };
+    const onDoc = (e: MouseEvent) => {
+      if (pegawaiPickerRef.current && !pegawaiPickerRef.current.contains(e.target as Node)) setShowPegawaiOptions(false);
+      if (importPegawaiPickerRef.current && !importPegawaiPickerRef.current.contains(e.target as Node)) setShowImportPegawaiOptions(false);
+    };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
@@ -169,6 +175,12 @@ export default function Automasi() {
     if (!q) return pegawaiOptions.slice(0, 30);
     return pegawaiOptions.filter((p: any) => String(p.nama || '').toLowerCase().includes(q) || String(p.nip || '').toLowerCase().includes(q)).slice(0, 30);
   }, [pegawaiSearch, pegawaiOptions]);
+
+  const filteredImportPegawaiOptions = useMemo(() => {
+    const q = importPegawaiSearch.trim().toLowerCase();
+    if (!q) return pegawaiOptions.slice(0, 30);
+    return pegawaiOptions.filter((p: any) => String(p.nama || '').toLowerCase().includes(q) || String(p.nip || '').toLowerCase().includes(q)).slice(0, 30);
+  }, [importPegawaiSearch, pegawaiOptions]);
 
   const askConfirm = (title: string, message: string, action: () => Promise<void>, tone: 'danger'|'primary' = 'danger') => {
     setConfirm({ open: true, title, message, action, tone });
@@ -284,16 +296,15 @@ export default function Automasi() {
   };
 
   const fetchHistoryPhotos = async () => {
-    if (!importAccountId) { setError('Pilih akun sumber riwayat.'); return; }
+    if (!importPegawai?.id && !importPegawai?.idPegawai) { setError('Pilih pegawai sumber dari database terlebih dahulu.'); return; }
     if (!importDateFrom || !importDateTo) { setError('Pilih rentang tanggal.'); return; }
     if (importDateFrom > importDateTo) { setError('Tanggal awal tidak boleh melebihi tanggal akhir.'); return; }
     const from = new Date(importDateFrom + 'T00:00:00');
     const to = new Date(importDateTo + 'T00:00:00');
     const diffDays = Math.floor((to.getTime() - from.getTime()) / 86400000) + 1;
     if (diffDays > 31) { setError('Rentang tanggal maksimal 31 hari.'); return; }
-    const acc = accounts.find(a => a.id === importAccountId);
-    const idPegawai = acc?.idPegawai;
-    if (!idPegawai) { setError('Akun tidak memiliki ID Pegawai.'); return; }
+    const idPegawai = String(importPegawai.idPegawai || importPegawai.id || '').trim();
+    if (!idPegawai) { setError('ID Pegawai tidak valid.'); return; }
 
     setImportLoading(true); setError(''); setSuccess(''); setImportResults([]);
     try {
@@ -822,7 +833,9 @@ export default function Automasi() {
               <Btn variant="ghost" onClick={() => { 
                 const to = new Date(); const from = new Date(); from.setDate(to.getDate() - 6);
                 setImportDateFrom(from.toISOString().slice(0,10)); setImportDateTo(to.toISOString().slice(0,10));
-                setImportResults([]); setImportAccountId(accounts[0]?.id || ''); setShowImportPhoto(true); 
+                setImportResults([]); setImportPegawai(null); setImportPegawaiSearch(''); setShowImportPegawaiOptions(false);
+                setShowImportPhoto(true);
+                if (pegawaiOptions.length === 0) { loadPegawaiDatabase().then(raw => { pegawaiFullDbRef.current = raw; setPegawaiOptions(toPegawaiSearchList(raw)); }).catch(() => {}); }
               }}><Download className="w-4 h-4" />Ambil dari Riwayat</Btn>
               <Btn variant="primary" onClick={() => photoInputRef.current?.click()} disabled={busy === 'upload-photo'}><Camera className="w-4 h-4" />{busy === 'upload-photo' ? 'Mengupload...' : 'Upload Foto'}</Btn>
             </div>
@@ -902,26 +915,83 @@ export default function Automasi() {
       <ConfirmDialog open={confirm.open} onClose={() => setConfirm(c => ({ ...c, open: false }))} onConfirm={() => void runConfirm()} title={confirm.title} message={confirm.message} tone={confirm.tone} busy={confirmBusy} />
 
       {/* IMPORT FOTO DARI RIWAYAT */}
-      <Modal open={showImportPhoto} onClose={() => setShowImportPhoto(false)} title="Ambil Foto dari Riwayat" subtitle="Ambil foto dari riwayat presensi/produktifitas akun tertentu pada rentang tanggal." maxWidth="max-w-4xl"
+      <Modal open={showImportPhoto} onClose={() => setShowImportPhoto(false)} title="Ambil Foto dari Riwayat" subtitle="Ambil foto dari riwayat presensi/produktifitas pegawai langsung dari database." maxWidth="max-w-4xl"
         footer={
-          <div className="flex justify-end gap-2">
-            <Btn variant="ghost" onClick={() => setShowImportPhoto(false)}>Tutup</Btn>
-            <Btn variant="primary" onClick={() => void importSelectedPhotos()} disabled={importBusy || importResults.filter(r=>r.selected).length===0}>{importBusy ? <><RefreshCw className="w-4 h-4 animate-spin" />Mengimport...</> : `Import Terpilih (${importResults.filter(r=>r.selected).length})`}</Btn>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-slate-400">{importResults.length > 0 ? `${importResults.filter(r=>r.selected).length} dari ${importResults.length} foto dipilih` : 'Pilih pegawai & rentang tanggal, lalu cari foto.'}</p>
+            <div className="flex justify-end gap-2">
+              <Btn variant="ghost" onClick={() => setShowImportPhoto(false)}>Tutup</Btn>
+              <Btn variant="primary" onClick={() => void importSelectedPhotos()} disabled={importBusy || importResults.filter(r=>r.selected).length===0}>{importBusy ? <><RefreshCw className="w-4 h-4 animate-spin" />Mengimport...</> : <><Download className="w-4 h-4" />Import Terpilih</>}</Btn>
+            </div>
           </div>
         }>
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Field label="Sumber Riwayat">
-              <Select value={importSource} onChange={v => setImportSource(v as any)} options={[{ value: 'presensi', label: 'Riwayat Presensi' }, { value: 'produktifitas', label: 'Riwayat Produktivitas' }]} />
+              <div className="grid grid-cols-2 gap-2">
+                {([['presensi','Riwayat Presensi'],['produktifitas','Riwayat Produktivitas']] as const).map(([val, label]) => (
+                  <button key={val} type="button" onClick={() => setImportSource(val)}
+                    className={`px-3 py-2.5 rounded-xl text-xs font-bold border transition-all ${importSource===val ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
             </Field>
-            <Field label="Akun Sumber">
-              <Select value={importAccountId} onChange={setImportAccountId} placeholder="Pilih akun..." options={accounts.map(a => ({ value: a.id, label: `${a.label || a.nama} (${a.nip})` }))} searchable />
+
+            <Field label="Rentang Tanggal" hint="Maksimal 31 hari">
+              <div className="grid grid-cols-2 gap-2">
+                <TextInput type="date" value={importDateFrom} onChange={e => setImportDateFrom(e.target.value)} />
+                <TextInput type="date" value={importDateTo} onChange={e => setImportDateTo(e.target.value)} />
+              </div>
             </Field>
-            <Field label="Dari Tanggal"><TextInput type="date" value={importDateFrom} onChange={e => setImportDateFrom(e.target.value)} /></Field>
-            <Field label="Sampai Tanggal"><TextInput type="date" value={importDateTo} onChange={e => setImportDateTo(e.target.value)} /></Field>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Btn variant="primary" onClick={() => void fetchHistoryPhotos()} disabled={importLoading}>{importLoading ? <><RefreshCw className="w-4 h-4 animate-spin" />Memuat...</> : 'Cari Foto'}</Btn>
+
+          <Field label="Pegawai Sumber (Database)" hint="Cari langsung dari database pegawai, tanpa perlu membuat akun automasi.">
+            <div className="relative" ref={importPegawaiPickerRef}>
+              <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={importPegawaiSearch}
+                  onChange={e => { setImportPegawaiSearch(e.target.value); setShowImportPegawaiOptions(true); if (importPegawai) setImportPegawai(null); }}
+                  onFocus={() => { setShowImportPegawaiOptions(true); if (pegawaiOptions.length === 0) { loadPegawaiDatabase().then(raw => { pegawaiFullDbRef.current = raw; setPegawaiOptions(toPegawaiSearchList(raw)); }).catch(() => {}); } }}
+                  placeholder="Ketik nama atau NIP pegawai..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                />
+              </div>
+
+              {importPegawai && (
+                <div className="mt-2 flex items-center gap-3 p-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20">
+                  <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0">{String(importPegawai.nama||'?').split(' ').filter(Boolean).slice(0,2).map((p:string)=>p[0]).join('').toUpperCase()}</div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{importPegawai.nama}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">NIP {importPegawai.nip || '-'} • ID {importPegawai.id || importPegawai.idPegawai || '-'}</p>
+                  </div>
+                  <button type="button" onClick={() => { setImportPegawai(null); setImportPegawaiSearch(''); }} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"><X className="w-4 h-4" /></button>
+                </div>
+              )}
+
+              {showImportPegawaiOptions && !importPegawai && (
+                <div className="absolute z-30 mt-2 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl max-h-64 overflow-auto p-1.5">
+                  {filteredImportPegawaiOptions.length === 0 ? (
+                    <div className="px-3 py-4 text-xs text-slate-400 text-center">{pegawaiOptions.length === 0 ? 'Memuat database pegawai...' : 'Pegawai tidak ditemukan.'}</div>
+                  ) : filteredImportPegawaiOptions.map((p: any) => (
+                    <button key={`${p.id}-${p.nip}`} type="button" onClick={() => { setImportPegawai(p); setImportPegawaiSearch(`${p.nama} (${p.nip || '-'})`); setShowImportPegawaiOptions(false); }}
+                      className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0">{String(p.nama||'?').split(' ').filter(Boolean).slice(0,2).map((s:string)=>s[0]).join('').toUpperCase()}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{p.nama}</div>
+                        <div className="text-[11px] text-slate-400 truncate">{p.nip || '-'} • {p.unor || p.nama_unor || '-'}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Field>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Btn variant="primary" onClick={() => void fetchHistoryPhotos()} disabled={importLoading || !importPegawai}>{importLoading ? <><RefreshCw className="w-4 h-4 animate-spin" />Mencari Foto...</> : <><Search className="w-4 h-4" />Cari Foto</>}</Btn>
             <span className="text-xs text-slate-400">Maks. 31 hari, hingga 60 foto.</span>
           </div>
 
