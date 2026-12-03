@@ -215,8 +215,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const getPageFromPath = (path: string): string => {
+    const normalized = path === '/login-info' ? '/beranda' : path;
     for (const [tabId, p] of Object.entries(PATH_MAP)) {
-      if (path === p) return tabId;
+      if (normalized === p) return tabId;
     }
     return 'tabLogin';
   };

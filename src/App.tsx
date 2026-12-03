@@ -290,7 +290,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       const handlers = (window as any).customBackHandlers || [];
       if (handlers.length > 0) {
         const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
-        const path = currentPage.path || '/login-info';
+        const path = currentPage.path || '/beranda';
         window.history.pushState(null, '', path);
         const lastHandler = handlers[handlers.length - 1];
         lastHandler();
@@ -300,14 +300,14 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       if (isPinModalOpen) {
         setIsPinModalOpen(false);
         const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
-        window.history.pushState(null, '', currentPage.path || '/login-info');
+        window.history.pushState(null, '', currentPage.path || '/beranda');
         return;
       }
 
       if (isMobileMenuOpen) {
         setIsMobileMenuOpen(false);
         const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
-        window.history.pushState(null, '', currentPage.path || '/login-info');
+        window.history.pushState(null, '', currentPage.path || '/beranda');
         return;
       }
     };
@@ -568,7 +568,7 @@ export default function App() {
 
   const redirectPath = React.useMemo(() => {
     if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
+      const path = window.location.pathname === '/login-info' ? '/beranda' : window.location.pathname;
       if (path !== '/' && path !== '/login') {
         return path;
       }
@@ -596,7 +596,7 @@ export default function App() {
       }
     } else {
       if (window.location.pathname === '/login' || window.location.pathname === '/') {
-        const target = redirectPath || '/login-info';
+        const target = redirectPath || '/beranda';
         window.history.replaceState(null, '', target);
         window.dispatchEvent(new Event('popstate'));
       }

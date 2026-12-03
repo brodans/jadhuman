@@ -51,7 +51,7 @@ export interface TabPermissions {
   allowSearchLaporan: boolean;
   /** Izinkan user mencari nama pegawai & mengganti instansi di History Presensi Instansi */
   allowSearchInstansi: boolean;
-  /** Izinkan user edit NIP & password di Login Info (jika false = view-only mode) */
+  /** Izinkan user edit NIP & password di Beranda (jika false = view-only mode) */
   allowEditLoginCredentials: boolean;
 }
 
