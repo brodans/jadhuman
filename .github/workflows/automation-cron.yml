@@ -1,0 +1,59 @@
+name: JADHUMAN Automation Cron
+
+on:
+  schedule:
+    # Setiap 5 menit. Catatan: GitHub Actions cron bisa delay beberapa menit.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (tidak kirim ke server / tidak tulis log eksekusi)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      force:
+        description: "Force (abaikan gate waktu acak, tetap hormati dedup harian)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+concurrency:
+  group: jadhuman-automation-cron
+  cancel-in-progress: false
+
+jobs:
+  run-automation:
+    name: Run automation presets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automation runner
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          AUTOMATION_DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
+          AUTOMATION_FORCE: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
+        run: npx tsx scripts/automation-runner.ts
