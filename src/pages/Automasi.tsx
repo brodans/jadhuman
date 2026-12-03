@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus, Trash2, Pencil, Power, PowerOff, Image as ImageIcon,
-  RefreshCw, CheckCircle2, XCircle, Save, X, Camera, Info, Play, Download, Copy, CalendarDays, Clock, Users, Search,
+  RefreshCw, CheckCircle2, Check, XCircle, Save, X, Camera, Info, Play, Download, Copy, CalendarDays, Clock, Users, Search,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
@@ -652,7 +652,7 @@ export default function Automasi() {
                             <button key={ph.id} type="button" onClick={() => setCopySelectedPhotoIds(prev => sel ? prev.filter(x => x !== ph.id) : [...prev, ph.id])}
                               className={`relative rounded-xl overflow-hidden border-2 aspect-square transition-all ${sel ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200 dark:border-slate-700 opacity-70 hover:opacity-100'}`} title={ph.nama}>
                               <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
-                              {sel && <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center">✓</span>}
+                              {sel && <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>}
                             </button>
                           );
                         })}
@@ -1057,7 +1057,7 @@ export default function Automasi() {
                       <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">{r.tanggal}</p>
                       <p className="text-[10px] text-slate-400 truncate">{r.label}</p>
                     </div>
-                    {r.selected && <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center shadow">✓</span>}
+                    {r.selected && <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow"><Check className="w-3 h-3" /></span>}
                   </button>
                 ))}
               </div>
@@ -1161,7 +1161,7 @@ export default function Automasi() {
                         <button key={ph.id} type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: sel ? f.stockFotoIds.filter((x: string) => x !== ph.id) : [...f.stockFotoIds, ph.id] }))}
                           className={`relative rounded-xl overflow-hidden border-2 aspect-square transition-all ${sel ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200 dark:border-slate-700 opacity-70 hover:opacity-100'}`} title={ph.nama}>
                           <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
-                          {sel && <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center">✓</span>}
+                          {sel && <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>}
                         </button>
                       );
                     })}

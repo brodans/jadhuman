@@ -13,7 +13,7 @@ import { decryptAppCredential } from './encryption';
 export type UserRole = 'admin' | 'user';
 
 export interface TabPermissions {
-  tabLogin: boolean;  // ⚠️ Always true for all users (enforced in code)
+  tabLogin: boolean;  // Always true for all users (enforced in code)
   tabAbsen: boolean;
   tabLog: boolean;
   tabInputAktivitas: boolean;
@@ -51,7 +51,7 @@ export interface TabPermissions {
   allowSearchLaporan: boolean;
   /** Izinkan user mencari nama pegawai & mengganti instansi di History Presensi Instansi */
   allowSearchInstansi: boolean;
-  /** ✨ NEW: Izinkan user edit NIP & password di Login Info (jika false = view-only mode) */
+  /** Izinkan user edit NIP & password di Login Info (jika false = view-only mode) */
   allowEditLoginCredentials: boolean;
 }
 

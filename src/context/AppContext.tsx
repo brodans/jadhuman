@@ -91,19 +91,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const currentUserRef = React.useRef<UserAccountSafe | null>(currentUser);
 
-  // ⚠️ SECURITY: default WAJIB UNAUTHENTICATED_PERMISSIONS (semua false),
+  // SECURITY: default WAJIB UNAUTHENTICATED_PERMISSIONS (semua false),
   // bukan DEFAULT_ADMIN_PERMISSIONS. Saat belum login = tidak ada hak akses.
   const [tabPermissions, setTabPermissionsState] = useState<TabPermissions>(() => {
     if (!initialSession) return UNAUTHENTICATED_PERMISSIONS;
     return normalizeUserPermissions(initialSession.tabPermissions as unknown as Record<string, unknown>);
   });
 
-  // ⚠️ SECURITY: autoLoginTrigger dimulai 0.
+  // SECURITY: autoLoginTrigger dimulai 0.
   // runAutoLogin di App.tsx HANYA jalan saat trigger > 0 (login baru).
   // Saat restore session (refresh), trigger tetap 0 → tidak jalan.
   const [autoLoginTrigger, setAutoLoginTrigger] = useState(0);
 
-  // ⚠️ SECURITY: userRole HARUS 'user' saat currentUser null (belum login).
+  // SECURITY: userRole HARUS 'user' saat currentUser null (belum login).
   // Sebelumnya 'admin' — ini sumber utama bug privilege escalation.
   const userRole: UserRole = currentUser?.role ?? 'user';
 
@@ -159,7 +159,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         idLokasi: '', kodeInstansi: '', kodeUnor: '', workMode: '1', versi: '2.0.0'
       });
       setCurrentUserState(null);
-      // ⚠️ Reset ke UNAUTHENTICATED — bukan DEFAULT_ADMIN_PERMISSIONS!
+      // Reset ke UNAUTHENTICATED — bukan DEFAULT_ADMIN_PERMISSIONS!
       setTabPermissionsState(UNAUTHENTICATED_PERMISSIONS);
       return;
     }

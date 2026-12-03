@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FileText, Search, RefreshCw, ChevronLeft, ChevronRight, AlertCircle, Building2, ExternalLink, Image as ImageIcon, ChevronDown } from 'lucide-react';
+import { FileText, Search, RefreshCw, ChevronLeft, ChevronRight, AlertCircle, Building2, ExternalLink, Image as ImageIcon, ChevronDown, Settings } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import DatePicker from '../components/ui/DatePicker';
 import ImageLightbox from '../components/ui/ImageLightbox';
@@ -228,7 +228,7 @@ export default function LogPresensiInstansi() {
       <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/60 pb-3">
           <h3 className="min-w-0 text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-            <span>⚙️ Konfigurasi Filter Pencarian</span>
+            <Settings className="w-4 h-4 text-slate-500" /><span>Konfigurasi Filter Pencarian</span>
           </h3>
           <button
             onClick={() => fetchLogs(currentPage)}
