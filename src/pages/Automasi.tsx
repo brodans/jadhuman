@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bot, Plus, Trash2, Pencil, Power, PowerOff, Image as ImageIcon,
+  Plus, Trash2, Pencil, Power, PowerOff, Image as ImageIcon,
   RefreshCw, CheckCircle2, XCircle, Save, X, Camera, Info, Play, Download, Copy, CalendarDays, Clock, Users, Search,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
@@ -552,40 +552,36 @@ export default function Automasi() {
   return (
     <div className="space-y-6 pb-8">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 p-6 sm:p-8 text-white shadow-xl shadow-blue-600/20">
-        <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-16 -left-10 w-44 h-44 rounded-full bg-indigo-400/20 blur-2xl" />
-        <div className="relative flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider"><Bot className="w-4 h-4" /> Automasi JADHUMAN</div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Automasi Presensi & Produktivitas</h1>
-            <p className="text-blue-100 text-sm max-w-2xl">Kelola presensi & produktivitas otomatis multi-akun dengan preset, foto stok, dan cron GitHub Actions.</p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold">{accounts.filter(a => a.enabled).length}/{accounts.length} akun aktif</span>
-              <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold">{presets.filter(p => p.aktif).length}/{presets.length} preset aktif</span>
-              <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold">{photos.length} foto stok</span>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Automasi</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Presensi & produktivitas otomatis multi-akun.</p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-3 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className={`w-2.5 h-2.5 rounded-full ${meta.schedulerEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
+              <div>
+                <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Scheduler {meta.schedulerEnabled ? 'Aktif' : 'Nonaktif'}</p>
+                <p className="text-[11px] text-slate-400 truncate max-w-[180px] sm:max-w-[220px]" title={meta.lastRunSummary || ''}>{meta.lastRunAt ? `Terakhir: ${fmtTime(meta.lastRunAt)}` : 'Belum pernah berjalan'}</p>
+              </div>
             </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={meta.schedulerEnabled}
+              onClick={() => void toggleScheduler()}
+              disabled={busy === 'toggle-scheduler'}
+              className={`relative inline-flex h-7 w-12 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:opacity-60 ${meta.schedulerEnabled ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600'}`}
+            >
+              <span className={`pointer-events-none inline-block h-6 w-6 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${meta.schedulerEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
           </div>
-          <div className="flex flex-col gap-3 w-full lg:w-auto lg:min-w-[280px]">
-            <div className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs text-blue-100 font-semibold">Scheduler Global</p>
-                  <p className="text-sm font-bold">{meta.schedulerEnabled ? 'Aktif' : 'Nonaktif'}</p>
-                </div>
-                <button type="button" role="switch" aria-checked={meta.schedulerEnabled} onClick={() => void toggleScheduler()} disabled={busy === 'toggle-scheduler'} className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-60 ${meta.schedulerEnabled ? 'bg-emerald-500' : 'bg-white/30'}`}>
-                  <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${meta.schedulerEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-                </button>
-              </div>
-              <div className="text-[11px] text-blue-100/90 space-y-0.5">
-                <p>Last run: {fmtTime(meta.lastRunAt)}</p>
-                <p className="truncate" title={meta.lastRunSummary || ''}>{meta.lastRunSummary || 'Belum ada ringkasan'}</p>
-              </div>
-              <div className="flex gap-2">
-                <Btn variant="ghost" onClick={() => setShowRunNow(true)}><Play className="w-4 h-4" />Run Now</Btn>
-                <Btn variant="ghost" onClick={() => void refreshAll()}><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Btn>
-              </div>
-            </div>
+
+          <div className="flex gap-2">
+            <Btn variant="ghost" className="flex-1 sm:flex-none" onClick={() => setShowRunNow(true)}><Play className="w-4 h-4" />Run Now</Btn>
+            <Btn variant="ghost" className="flex-1 sm:flex-none" onClick={() => void refreshAll()}><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Btn>
           </div>
         </div>
       </div>
