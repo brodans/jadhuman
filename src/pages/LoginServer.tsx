@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowRight, Building2, CalendarClock, CheckCircle2, Fingerprint, MapPin, RefreshCw,
-  Sparkles, XCircle, FileCheck, FileText, Activity, Briefcase, CreditCard, Clock,
+  XCircle, FileCheck, FileText, Activity, Briefcase, CreditCard, Clock,
   UserCheck, ChevronDown, ChevronUp, Copy, Check, Camera, Trash2, X, Smartphone,
   AlertTriangle, Eye, EyeOff, LogIn as LogInIcon, User, Lock,
 } from 'lucide-react';
@@ -65,11 +65,11 @@ function CardShell({ title, children, action }: { title: string; children: React
 
 function FieldRow({ icon, label, value, extra }: { icon: React.ReactNode; label: string; value: string; extra?: string }) {
   return (
-    <div className="bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 rounded-xl flex items-center gap-2.5 border border-slate-100 dark:border-slate-800/80">
-      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 border border-slate-100 dark:border-slate-700/60">{icon}</div>
+    <div className="bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 rounded-xl flex items-start gap-2.5 border border-slate-100 dark:border-slate-800/80">
+      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 border border-slate-100 dark:border-slate-700/60 mt-0.5">{icon}</div>
       <div className="flex-1 min-w-0">
         <p className="text-[10px] leading-tight text-slate-500 dark:text-slate-400 font-medium">{label}{extra ? ` ${extra}` : ''}</p>
-        <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-slate-200 leading-snug truncate" title={value || 'Tidak tersedia'}>{value || 'Tidak tersedia'}</p>
+        <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-slate-200 leading-snug break-words whitespace-normal" title={value || 'Tidak tersedia'}>{value || 'Tidak tersedia'}</p>
       </div>
     </div>
   );
@@ -410,7 +410,6 @@ export default function LoginServer() {
   const jamPulangAktif = hasAbsenPulang ? extractJam(jamKerja?.absen_pulang) : null;
   const lokasiLabel = String((pegawai as any)?.nama_lokasi || (pegawai as any)?.nama_instansi || (pegawai as any)?.instansi || (config?.idLokasi ? 'Lokasi terdaftar' : ''));
   const lokasiTerdaftar = !!(config?.idLokasi || (pegawai as any)?.id_lokasi || lokasiLabel);
-  const namaDepan = useMemo(() => String(pegawai?.nama || loginForm?.username || 'Pengguna').split(' ')[0], [pegawai?.nama, loginForm?.username]);
 
   const fotoRaw = pegawai?.foto ? String(pegawai.foto) : '';
   const resolvedFotoUrl = fotoRaw
@@ -426,25 +425,6 @@ export default function LoginServer() {
   return (
     <>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 p-6 sm:p-8 text-white shadow-xl shadow-blue-600/20">
-          <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-white/10 blur-2xl" />
-          <div className="absolute -bottom-16 -left-10 w-44 h-44 rounded-full bg-indigo-400/20 blur-2xl" />
-          <div className="relative flex flex-col lg:flex-row lg:items-start justify-between gap-5">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider"><Sparkles className="w-4 h-4" /> Beranda</div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Halo, {namaDepan}</h1>
-              <p className="text-blue-100 text-sm">{pegawai?.nama_instansi || pegawai?.nama_lokasi || pegawai?.unor || pegawai?.nama_unit_kerja || 'JADHUMAN – Sistem Presensi & Produktivitas'}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button onClick={() => void loadDashboard()} disabled={loading} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/20 border border-white/15 text-sm font-semibold transition-all disabled:opacity-60">
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">Muat Ulang</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
         {loadError && <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300 text-sm"><AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />{loadError}</div>}
         {isAutoLoginRunning && <div className="flex items-center gap-3 p-4 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 text-blue-700 dark:text-blue-300 text-sm"><RefreshCw className="w-4 h-4 animate-spin" />Menghubungkan ke server...</div>}
 
