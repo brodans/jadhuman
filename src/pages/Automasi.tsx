@@ -46,7 +46,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
   return <div className={`bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm p-6 sm:p-8 ${className}`}>{children}</div>;
 }
 
-function Btn({ children, onClick, variant = 'ghost', disabled, type = 'button' }: { children: React.ReactNode; onClick?: () => void; variant?: 'ghost'|'primary'|'danger'|'success'|'warning'; disabled?: boolean; type?: 'button'|'submit' }) {
+function Btn({ children, onClick, variant = 'ghost', disabled, type = 'button', className = '' }: { children: React.ReactNode; onClick?: () => void; variant?: 'ghost'|'primary'|'danger'|'success'|'warning'; disabled?: boolean; type?: 'button'|'submit'; className?: string }) {
   const base = 'inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none';
   const cls: Record<string,string> = {
     ghost: 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700',
@@ -55,7 +55,7 @@ function Btn({ children, onClick, variant = 'ghost', disabled, type = 'button' }
     success: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20',
     warning: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-500/20',
   };
-  return <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${cls[variant]}`}>{children}</button>;
+  return <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${cls[variant]} ${className}`.trim()}>{children}</button>;
 }
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
@@ -840,21 +840,21 @@ export default function Automasi() {
       {/* FOTO */}
       {tab === 'foto' && (
         <Card>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+            <div className="min-w-0">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Foto Stok</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">Foto dipilih acak saat presensi otomatis. Upload manual atau ambil dari riwayat.</p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2 w-full sm:w-auto shrink-0">
               <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden" onChange={e => void onUploadPhotos(e.target.files)} />
-              <Btn variant="ghost" onClick={() => { 
+              <Btn variant="ghost" className="flex-1 sm:flex-none" onClick={() => { 
                 const to = new Date(); const from = new Date(); from.setDate(to.getDate() - 6);
                 setImportDateFrom(from.toISOString().slice(0,10)); setImportDateTo(to.toISOString().slice(0,10));
                 setImportResults([]); setImportPegawai(null); setImportPegawaiSearch(''); setShowImportPegawaiOptions(false);
                 setShowImportPhoto(true);
                 if (pegawaiOptions.length === 0) { loadPegawaiDatabase().then(raw => { pegawaiFullDbRef.current = raw; setPegawaiOptions(toPegawaiSearchList(raw)); }).catch(() => {}); }
-              }}><Download className="w-4 h-4" />Ambil dari Riwayat</Btn>
-              <Btn variant="primary" onClick={() => photoInputRef.current?.click()} disabled={busy === 'upload-photo'}><Camera className="w-4 h-4" />{busy === 'upload-photo' ? 'Mengupload...' : 'Upload Foto'}</Btn>
+              }}><Download className="w-4 h-4" />Ambil Riwayat</Btn>
+              <Btn variant="primary" className="flex-1 sm:flex-none" onClick={() => photoInputRef.current?.click()} disabled={busy === 'upload-photo'}><Camera className="w-4 h-4" />{busy === 'upload-photo' ? 'Mengupload...' : 'Upload Foto'}</Btn>
             </div>
           </div>
           {photos.length === 0 ? (
