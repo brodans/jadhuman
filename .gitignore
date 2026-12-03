@@ -36,3 +36,6 @@ metadata.json
 analisis.md
 endpoint.md
 DCM-QTASH.md
+
+# TS incremental build artifacts
+*.tsbuildinfo

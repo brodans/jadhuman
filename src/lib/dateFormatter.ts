@@ -114,22 +114,3 @@ export function getTodayWIBWithOffset(monthsOffset: number): string {
   }
 }
 
-/**
- * Mendapatkan tanggal WIB (YYYY-MM-DD) dengan offset hari tertentu (misal -7 untuk seminggu yang lalu).
- */
-export function getTodayWIBWithDaysOffset(daysOffset: number): string {
-  try {
-    const todayStr = getTodayWIB(); // "YYYY-MM-DD"
-    const [year, month, day] = todayStr.split('-').map(Number);
-    const targetDate = new Date(year, month - 1, day + daysOffset);
-    const y = targetDate.getFullYear();
-    const m = String(targetDate.getMonth() + 1).padStart(2, '0');
-    const d = String(targetDate.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  } catch (e) {
-    const d = new Date();
-    const offset = 7 * 60; // WIB is UTC+7
-    const wibTime = new Date(d.getTime() + (offset + d.getTimezoneOffset()) * 60000 + daysOffset * 24 * 60 * 60 * 1000);
-    return wibTime.toISOString().split('T')[0];
-  }
-}

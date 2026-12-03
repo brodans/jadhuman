@@ -272,7 +272,10 @@ const ActiveTaskCard = memo(function ActiveTaskCard({
       setTimeout(() => {
         if (videoRef.current) { videoRef.current.srcObject = mediaStream; videoRef.current.play().catch(console.error); }
       }, 100);
-    } catch { alert('Tidak dapat mengakses kamera. Pastikan izin kamera telah diberikan.'); }
+    } catch (err) {
+      onSetPhoto(photo, 'Tidak dapat mengakses kamera. Pastikan izin kamera telah diberikan.');
+      console.error(err);
+    }
   };
 
   const stopCamera = () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowRight, Building2, CalendarClock, CheckCircle2, Fingerprint, MapPin, RefreshCw,
@@ -9,6 +9,7 @@ import {
 import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
 import ImageLightbox from '../components/ui/ImageLightbox';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { db } from '../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useBackButton } from '../hooks/useBackButton';
@@ -137,19 +138,21 @@ export default function LoginServer() {
   const [isCropDragging, setIsCropDragging] = useState(false);
   const [cropDragStart, setCropDragStart] = useState({ x: 0, y: 0 });
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isDeletePhotoConfirmOpen, setIsDeletePhotoConfirmOpen] = useState(false);
   const [photoActionMessage, setPhotoActionMessage] = useState<{ type: 'success'|'error', text: string } | null>(null);
   const cropperCanvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
 
   useBackButton(() => {
+    if (isDeletePhotoConfirmOpen) { setIsDeletePhotoConfirmOpen(false); return true; }
     if (isUpdateImeiOpen) { setIsUpdateImeiOpen(false); return true; }
     if (isUbahPasswordOpen) { setIsUbahPasswordOpen(false); return true; }
     if (isCropperOpen) { setIsCropperOpen(false); return true; }
     if (isProfilePhotoViewerOpen) { setIsProfilePhotoViewerOpen(false); return true; }
     if (modalImg) { setModalImg(null); return true; }
     return false;
-  }, !!modalImg || isProfilePhotoViewerOpen || isCropperOpen || isUpdateImeiOpen || isUbahPasswordOpen);
+  }, !!modalImg || isProfilePhotoViewerOpen || isCropperOpen || isUpdateImeiOpen || isUbahPasswordOpen || isDeletePhotoConfirmOpen);
 
   useEffect(() => {
     const openPwd = () => { if (canEdit && pegawai) setIsUbahPasswordOpen(true); };
@@ -190,13 +193,39 @@ export default function LoginServer() {
   useEffect(() => {
     const targetId = config?.idPegawai || pegawai?.id || (pegawai as any)?.id_pegawai;
     if (!targetId) { setFullPegawaiInfo(null); return; }
+
+    // Data dari respons login biasanya sudah lengkap. Database pegawai berukuran
+    // besar (4.5MB) jadi hanya dimuat bila ada field yang benar-benar kosong,
+    // dan ditunda sampai browser idle agar Beranda tampil lebih dulu.
+    const needsDatabase = !(pegawai?.unor || (pegawai as any)?.nama_unit_kerja)
+      || !(pegawai as any)?.norekening
+      || !(pegawai as any)?.status_pegawai
+      || !(pegawai as any)?.jam_kerja;
+    if (!needsDatabase) { setFullPegawaiInfo(null); return; }
+
     let cancelled = false;
-    loadPegawaiDatabase().then((dataPegawai) => {
-      if (cancelled) return;
-      const list = Array.isArray(dataPegawai) ? dataPegawai : [];
-      setFullPegawaiInfo(list.find((p: any) => String(p.id) === String(targetId) || (pegawai?.nip && String(p.nip) === String(pegawai.nip))) || null);
-    }).catch(() => {});
-    return () => { cancelled = true; };
+    let idleHandle: number | null = null;
+    const load = () => {
+      loadPegawaiDatabase().then((dataPegawai) => {
+        if (cancelled) return;
+        const list = Array.isArray(dataPegawai) ? dataPegawai : [];
+        setFullPegawaiInfo(list.find((p: any) => String(p.id) === String(targetId) || (pegawai?.nip && String(p.nip) === String(pegawai.nip))) || null);
+      }).catch(() => {});
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      idleHandle = window.requestIdleCallback(load, { timeout: 5000 });
+    } else {
+      idleHandle = window.setTimeout(load, 1500);
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleHandle !== null) {
+        if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleHandle);
+        else window.clearTimeout(idleHandle);
+      }
+    };
   }, [pegawai, config?.idPegawai]);
 
   const handleNipChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -400,8 +429,9 @@ export default function LoginServer() {
     finally { setIsUploadingPhoto(false); }
   };
 
-  const handleDeletePhoto = async () => {
-    if (!window.confirm('Apakah Anda yakin ingin menghapus foto profil?')) return;
+  const handleDeletePhoto = () => setIsDeletePhotoConfirmOpen(true);
+
+  const performDeletePhoto = async () => {
     setIsUploadingPhoto(true); setPhotoActionMessage(null);
     try {
       const response = await sendRequest('/login/do_Simpan_Ubah_Foto', { id_pegawai: config?.idPegawai || pegawai?.id || (pegawai as any)?.id_pegawai, foto: 'null' });
@@ -413,7 +443,7 @@ export default function LoginServer() {
         setTimeout(() => setIsProfilePhotoViewerOpen(false), 1200);
       } else setPhotoActionMessage({ type: 'error', text: response?.message || 'Gagal menghapus foto profil.' });
     } catch (err: any) { setPhotoActionMessage({ type: 'error', text: err?.message || 'Terjadi kesalahan sistem.' }); }
-    finally { setIsUploadingPhoto(false); }
+    finally { setIsUploadingPhoto(false); setIsDeletePhotoConfirmOpen(false); }
   };
 
   // Computed
@@ -624,7 +654,7 @@ export default function LoginServer() {
               </div>
               <div className="mt-4 space-y-3">
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">Zoom
-                  <input type="range" min="1" max="3" step="0.01" value={cropZoom} onChange={e => setCropZoom(Number(e.target.value))} className="w-full mt-1" />
+                  <input type="range" min="1" max="3" step="0.01" value={cropZoom} onChange={e => setCropZoom(Number(e.target.value))} className="range-custom w-full mt-2" style={{ '--range-progress': `${((cropZoom - 1) / 2) * 100}%` } as CSSProperties} />
                 </label>
                 <div className="flex gap-2 justify-end">
                   <button onClick={() => setIsCropperOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">Batal</button>
@@ -694,6 +724,16 @@ export default function LoginServer() {
           </div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={isDeletePhotoConfirmOpen}
+        onClose={() => setIsDeletePhotoConfirmOpen(false)}
+        onConfirm={() => void performDeletePhoto()}
+        title="Hapus Foto Profil"
+        message="Apakah Anda yakin ingin menghapus foto profil? Tindakan ini tidak dapat dibatalkan."
+        confirmLabel="Ya, Hapus"
+        busy={isUploadingPhoto}
+      />
     </>
   );
 }

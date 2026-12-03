@@ -9,6 +9,7 @@ import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
 import Modal from '../components/ui/Modal';
 import Select from '../components/ui/Select';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import Checkbox from '../components/ui/Checkbox';
 import DatePicker from '../components/ui/DatePicker';
 import TimePicker from '../components/ui/TimePicker';
 import {
@@ -674,7 +675,7 @@ export default function Automasi() {
                           const sel = copySelectedProdPresetIds.includes(p.id);
                           return (
                             <label key={p.id} className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${sel ? 'border-blue-200 bg-blue-50/50 dark:border-blue-500/30 dark:bg-blue-500/5' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/30'}`}>
-                              <input type="checkbox" checked={sel} onChange={() => setCopySelectedProdPresetIds(prev => sel ? prev.filter(x => x !== p.id) : [...prev, p.id])} className="mt-0.5 accent-blue-600" />
+                              <Checkbox checked={sel} onChange={() => setCopySelectedProdPresetIds(prev => sel ? prev.filter(x => x !== p.id) : [...prev, p.id])} className="mt-0.5" />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap"><span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{p.nama}</span><Badge tone='slate'>{tipeLabel('produktifitas', p.tipe)}</Badge></div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{p.jamMulai}-{p.jamSelesai} WIB • {formatHariAktif(p.hariAktif)}</p>
@@ -687,7 +688,7 @@ export default function Automasi() {
                   </div>
 
                   <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 px-1">
-                    <input type="checkbox" checked={copyIncludeAutoProd} onChange={e => setCopyIncludeAutoProd(e.target.checked)} className="accent-blue-600" />
+                    <Checkbox checked={copyIncludeAutoProd} onChange={setCopyIncludeAutoProd} />
                     Salin auto-produktifitas setelah presensi dari akun sumber
                   </label>
 
@@ -944,8 +945,8 @@ export default function Automasi() {
             <TextInput type="password" value={cronSecret} onChange={e => setCronSecret(e.target.value)} placeholder="Masukkan CRON_SECRET jika endpoint diproteksi" />
           </Field>
           <div className="flex flex-col gap-2">
-            <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={runNowDry} onChange={e => setRunNowDry(e.target.checked)} className="accent-blue-600" />Dry run (simulasi, tidak eksekusi ke Ponorogo)</label>
-            <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={runNowForce} onChange={e => setRunNowForce(e.target.checked)} className="accent-blue-600" />Force (abaikan dedup/waktu, untuk test)</label>
+            <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200"><Checkbox checked={runNowDry} onChange={setRunNowDry} />Dry run (simulasi, tidak eksekusi ke Ponorogo)</label>
+            <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200"><Checkbox checked={runNowForce} onChange={setRunNowForce} />Force (abaikan dedup/waktu, untuk test)</label>
           </div>
           <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 p-3 text-xs text-amber-700 dark:text-amber-300 flex gap-2"><Info className="w-4 h-4 shrink-0 mt-0.5" /><span>Untuk produksi, scheduler utama tetap GitHub Actions cron. Run Now ini untuk uji/manual trigger.</span></div>
         </div>
@@ -1098,7 +1099,7 @@ export default function Automasi() {
             <Field label="Versi App"><TextInput value={accountForm.versi || '2.0.0'} onChange={e => setAccountForm(f => ({ ...f, versi: e.target.value }))} /></Field>
             <Field label="Badge Number"><TextInput value={accountForm.bedgenumber || ''} onChange={e => setAccountForm(f => ({ ...f, bedgenumber: e.target.value }))} /></Field>
           </div>
-          <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={accountForm.enabled !== false} onChange={e => setAccountForm(f => ({ ...f, enabled: e.target.checked }))} className="accent-blue-600" />Akun aktif</label>
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200"><Checkbox checked={accountForm.enabled !== false} onChange={v => setAccountForm(f => ({ ...f, enabled: v }))} />Akun aktif</label>
         </div>
       </Modal>
 
@@ -1237,7 +1238,7 @@ export default function Automasi() {
             </div>
           )}
 
-          <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={!!presetForm.aktif} onChange={e => setPresetForm((f: any) => ({ ...f, aktif: e.target.checked }))} className="accent-blue-600" />Preset aktif</label>
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200"><Checkbox checked={!!presetForm.aktif} onChange={v => setPresetForm((f: any) => ({ ...f, aktif: v }))} />Preset aktif</label>
         </div>
       </Modal>
     </div>

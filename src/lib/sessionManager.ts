@@ -174,10 +174,6 @@ export function clearSessionByRole(role: UserRole): void {
   } catch { /* ignore */ }
 }
 
-/** @deprecated gunakan clearAllSessions() */
-export function clearSession(): void {
-  clearAllSessions();
-}
 
 // ─── Blank permissions untuk state unauthenticated ───────────────────────────
 export const UNAUTHENTICATED_PERMISSIONS: TabPermissions = {
