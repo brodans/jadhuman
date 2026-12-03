@@ -12,13 +12,10 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            // Leaflet hanya dipakai halaman Struktur Organisasi — jangan
+            // dibebankan ke bundle awal.
+            if (id.includes('leaflet')) return 'vendor-leaflet';
             return 'vendor';
-          }
-          if (id.includes('src/data/data_lokasi')) {
-            return 'data-lokasi';
-          }
-          if (id.includes('src/data/data_pegawai')) {
-            return 'data-pegawai';
           }
         }
       }

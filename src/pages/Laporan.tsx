@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FileText, Download, ExternalLink, Users, Building2, AlertTriangle, FileCheck, Loader2, BarChart3, Activity, Coins, Maximize2, X, Settings, FileSpreadsheet } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import DatePicker from '../components/ui/DatePicker';
+import Select from '../components/ui/Select';
 import { getTodayWIB } from '../lib/dateFormatter';
 import { loadOpdList } from '../data/opd';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
@@ -602,17 +603,17 @@ export default function Laporan() {
                   <label className="block text-xs font-bold text-slate-400 dark:text-slate-500 uppercase">
                     Status Filter Rekap
                   </label>
-                  <select
+                  <Select
                     value={statusFilter}
-                    onChange={(e) => {
-                      setStatusFilter(e.target.value);
+                    onChange={(value) => {
+                      setStatusFilter(value);
                       setPdfUrl(null);
                     }}
-                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500"
-                  >
-                    <option value="pns">Pegawai Negeri Sipil (PNS)</option>
-                    <option value="non_pns">Non-PNS (PTT / Kontrak / Lainnya)</option>
-                  </select>
+                    options={[
+                      { value: 'pns', label: 'Pegawai Negeri Sipil (PNS)' },
+                      { value: 'non_pns', label: 'Non-PNS (PTT / Kontrak / Lainnya)' },
+                    ]}
+                  />
                 </div>
               </div>
             )}

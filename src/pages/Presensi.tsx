@@ -319,7 +319,8 @@ export default function Presensi() {
 
   const processFile = (file: File) => {
     if (!file || !file.type.match(/image.*/)) {
-      alert("Pilih file gambar!");
+      setFileInfo('Pilih file gambar (JPG/PNG).');
+      setOutput(null);
       return;
     }
 
@@ -399,7 +400,7 @@ export default function Presensi() {
         }
       }, 100);
     } catch (err) {
-      alert("Tidak dapat mengakses kamera. Pastikan izin kamera telah diberikan.");
+      setFileInfo('Tidak dapat mengakses kamera. Pastikan izin kamera telah diberikan.');
       console.error(err);
     }
   };

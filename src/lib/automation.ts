@@ -35,15 +35,6 @@ export interface AutomationAccount {
   updatedAt: number;
 }
 
-export interface AutomationLocation {
-  id: string;
-  accountId: string; // '' = shared/global
-  nama: string;
-  latitude: number;
-  longitude: number;
-  createdAt: number;
-}
-
 export interface AutomationStockPhoto {
   id: string;
   nama: string;
@@ -106,26 +97,12 @@ export interface AutomationLog {
   trigger: 'cron' | 'manual';
 }
 
-export interface AutomationRuntime {
-  key: string; // `${accountId}__${presetId}__${tanggal}`
-  accountId: string;
-  presetId: string;
-  tanggal: string;
-  randomTime: string; // HH:MM
-  executed: boolean;
-  executedAt?: number;
-  status?: 'success' | 'failed' | 'skipped';
-  message?: string;
-}
-
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 export const COLL_ACCOUNTS = 'automation_accounts';
 export const COLL_PRESETS = 'automation_presets';
-export const COLL_LOCATIONS = 'automation_locations';
 export const COLL_PHOTOS = 'automation_stock_photos';
 export const COLL_LOGS = 'automation_logs';
-export const COLL_RUNTIME = 'automation_runtime';
 export const COLL_META = 'automation_meta';
 
 export const LABEL_HARI: Record<HariKerja, string> = { 0: 'Min', 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab' };
@@ -146,31 +123,12 @@ export function getTodayWIB(): string {
   return wib.toISOString().slice(0, 10);
 }
 
-export function getNowWIBHHMM(): string {
-  const now = new Date();
-  const wib = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  return `${String(wib.getUTCHours()).padStart(2, '0')}:${String(wib.getUTCMinutes()).padStart(2, '0')}`;
-}
-
-export function getWIBDay(): HariKerja {
-  const now = new Date();
-  const wib = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  return wib.getUTCDay() as HariKerja;
-}
-
 function toMenit(hhmm: string): number {
   const m = /^(\d{1,2}):(\d{2})$/.exec((hhmm || '').trim());
   if (!m) return -1;
   const h = Number(m[1]), mm = Number(m[2]);
   if (h < 0 || h > 23 || mm < 0 || mm > 59) return -1;
   return h * 60 + mm;
-}
-
-export function dalamRentang(jamMulai: string, jamSelesai: string, sekarang: string): boolean {
-  const a = toMenit(jamMulai), b = toMenit(jamSelesai), c = toMenit(sekarang);
-  if (a < 0 || b < 0 || c < 0) return false;
-  if (a <= b) return c >= a && c <= b;
-  return c >= a || c <= b;
 }
 
 export function waktuAcakDeterministik(presetId: string, tanggal: string, jamMulai: string, jamSelesai: string): string | null {
@@ -182,16 +140,6 @@ export function waktuAcakDeterministik(presetId: string, tanggal: string, jamMul
   for (let i = 0; i < seed.length; i++) hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619);
   const menit = (a + ((hash >>> 0) % (durasi + 1))) % 1440;
   return `${String(Math.floor(menit / 60)).padStart(2, '0')}:${String(menit % 60).padStart(2, '0')}`;
-}
-
-export function waktuAcakSudahTiba(presetId: string, tanggal: string, jamMulai: string, jamSelesai: string, sekarang: string): boolean {
-  const a = toMenit(jamMulai), b = toMenit(jamSelesai), c = toMenit(sekarang);
-  const target = waktuAcakDeterministik(presetId, tanggal, jamMulai, jamSelesai);
-  if (a < 0 || b < 0 || c < 0 || !target) return false;
-  const durasi = (b - a + 1440) % 1440;
-  const berjalan = (c - a + 1440) % 1440;
-  const targetBerjalan = (toMenit(target) - a + 1440) % 1440;
-  return berjalan <= durasi && berjalan >= targetBerjalan;
 }
 
 // ─── Accounts ────────────────────────────────────────────────────────────────
@@ -236,33 +184,6 @@ export async function deleteAutomationAccount(accountId: string): Promise<void> 
   // best-effort cleanup of presets for this account
   const presets = await listAutomationPresets(accountId);
   await Promise.all(presets.map(p => deleteDoc(doc(db, COLL_PRESETS, p.id))));
-}
-
-// ─── Locations ───────────────────────────────────────────────────────────────
-
-export async function listAutomationLocations(accountId?: string): Promise<AutomationLocation[]> {
-  const snap = await getDocs(collection(db, COLL_LOCATIONS));
-  let items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as AutomationLocation[];
-  if (accountId) items = items.filter(l => !l.accountId || l.accountId === accountId);
-  return items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-}
-
-export async function saveAutomationLocation(data: Omit<AutomationLocation, 'id' | 'createdAt'> & { id?: string }): Promise<AutomationLocation> {
-  const id = data.id ? sanitizeDocId(data.id) : makeId('loc');
-  const payload: AutomationLocation = {
-    id,
-    accountId: String(data.accountId || ''),
-    nama: String(data.nama || '').trim(),
-    latitude: Number(data.latitude),
-    longitude: Number(data.longitude),
-    createdAt: Date.now(),
-  };
-  await setDoc(doc(db, COLL_LOCATIONS, id), { ...payload, _server: serverTimestamp() }, { merge: true });
-  return payload;
-}
-
-export async function deleteAutomationLocation(id: string): Promise<void> {
-  await deleteDoc(doc(db, COLL_LOCATIONS, id));
 }
 
 // ─── Stock Photos ────────────────────────────────────────────────────────────

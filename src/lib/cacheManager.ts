@@ -121,19 +121,3 @@ export function clearServerLoginCache(jadhumanUsername: string): void {
   }
 }
 
-/**
- * Hapus semua cache server login dari sessionStorage.
- * Dipanggil saat logout global / reset aplikasi.
- */
-export function clearAllServerLoginCaches(): void {
-  try {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < sessionStorage.length; i++) {
-      const k = sessionStorage.key(i);
-      if (k && k.startsWith(CACHE_KEY_PREFIX)) keysToRemove.push(k);
-    }
-    keysToRemove.forEach(k => sessionStorage.removeItem(k));
-  } catch (err) {
-    console.warn('[cacheManager] Gagal menghapus semua cache server login:', err);
-  }
-}

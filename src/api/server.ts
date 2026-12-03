@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import compression from "compression";
 import { createServer as createViteServer } from "vite";
 import cors from "cors";
 import https from "https";
@@ -58,6 +59,9 @@ function httpsGetDirect(
 async function startServer() {
   const app = express();
   const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
+
+  app.disable('x-powered-by');
+  app.use(compression());
 
   // CORS — hanya izinkan origin yang terdaftar
   const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://localhost:5173')
@@ -487,8 +491,12 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
+    // Asset ber-hash boleh di-cache lama; index.html tidak boleh.
+    app.use('/assets', express.static(path.join(distPath, 'assets'), { maxAge: '1y', immutable: true }));
+    app.use(express.static(distPath, { index: false, maxAge: '1h' }));
+    // Express 5 / path-to-regexp v6: gunakan regex catch-all, bukan '*'.
+    app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
