@@ -46,11 +46,10 @@ UI Run Now akan mengirim `Authorization: Bearer <CRON_SECRET>`.
 1. Buka menu **Automasi**.
 2. Tambah **Akun Automasi** (pilih pegawai, pastikan ID Pegawai/NIP/device/koordinat/kode terisi).
 3. Upload **Foto Stok** (untuk preset presensi).
-4. Tambah **Lokasi** (opsional, pool acak).
-5. Buat **Preset Presensi** (datang/pulang/custom) atau **Preset Produktivitas** (mulai tupoksi/non-tupoksi).
-6. Pada preset presensi, Anda bisa menambah **1–3 Auto Produktivitas Setelah Presensi** (tupoksi/non-tupoksi) yang langsung dijalankan otomatis setelah presensi sukses.
-7. Gunakan **Salin dari Akun** untuk menarik foto/konfigurasi produktivitas dari akun sumber dan menerapkannya ke akun aktif lain.
-8. Pastikan **Scheduler Global** aktif.
+4. Buat **Preset Presensi** (datang/pulang/custom) atau **Preset Produktivitas** (mulai tupoksi/non-tupoksi).
+5. Pada preset presensi, Anda bisa menambah **1–3 Auto Produktivitas Setelah Presensi** (tupoksi/non-tupoksi) yang langsung dijalankan otomatis setelah presensi sukses.
+6. Gunakan **Salin dari Akun** untuk menarik foto/konfigurasi produktivitas dari akun sumber dan menerapkannya ke akun aktif lain.
+7. Pastikan **Scheduler Global** aktif.
 
 ## Catatan Perilaku
 
