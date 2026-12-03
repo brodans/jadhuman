@@ -410,7 +410,7 @@ export default function Automasi() {
   const removePhoto = (id: string) => askConfirm('Hapus Foto Stok', 'Hapus foto stok ini dari automasi?', async () => { await deleteAutomationPhoto(id); setSuccess('Foto dihapus.'); await refreshAll(); });
 
   // --- Logs ---
-  const doClearLogs = () => askConfirm('Hapus Log', 'Hapus semua log automasi?', async () => { await clearAutomationLogs(); setSuccess('Log dihapus.'); await refreshAll(); });
+  const doClearLogs = () => askConfirm('Bersihkan Log', 'Hapus semua log eksekusi automasi? Tindakan ini tidak dapat dibatalkan.', async () => { await clearAutomationLogs(); setSuccess('Log berhasil dibersihkan.'); await refreshAll(); });
 
   // --- Scheduler ---
   const toggleScheduler = async () => {
@@ -859,32 +859,60 @@ export default function Automasi() {
       {/* LOG */}
       {tab === 'log' && (
         <Card>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Log Eksekusi</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Riwayat eksekusi otomatis presensi dan produktivitas.</p>
+          <div className="flex flex-col gap-4 mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Log Eksekusi</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Riwayat eksekusi otomatis presensi dan produktivitas.</p>
+              </div>
+              {logs.length > 0 && <Btn variant="danger" onClick={doClearLogs}><Trash2 className="w-4 h-4" />Bersihkan Log</Btn>}
             </div>
-            {logs.length > 0 && <Btn variant="danger" onClick={doClearLogs}><Trash2 className="w-4 h-4" />Hapus Log</Btn>}
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold"><Clock className="w-3.5 h-3.5" />Otomatis terhapus setelah 3 hari</span>
+              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">Sukses: {logs.filter(l=>l.status==='success').length}</span>
+              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold">Gagal: {logs.filter(l=>l.status==='failed').length}</span>
+              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold">Dilewati: {logs.filter(l=>l.status==='skipped').length}</span>
+            </div>
           </div>
-          {logs.length === 0 ? <p className="text-sm text-slate-400 py-8 text-center">Belum ada log.</p> : (
+
+          {logs.length === 0 ? (
+            <div className="text-center py-14">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3"><Clock className="w-7 h-7 text-slate-400" /></div>
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Belum ada log eksekusi.</p>
+              <p className="text-xs text-slate-400 mt-1">Log akan muncul saat automasi berjalan.</p>
+            </div>
+          ) : (
             <div className="space-y-2.5 max-h-[65vh] overflow-auto pr-1">
-              {logs.map(l => (
-                <div key={l.id} className="rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 bg-slate-50/40 dark:bg-slate-900/20">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge tone={l.status === 'success' ? 'emerald' : l.status === 'failed' ? 'rose' : l.status === 'skipped' ? 'amber' : 'slate'}>{l.status}</Badge>
-                        <Badge tone={l.kind === 'presensi' ? 'blue' : 'violet'}>{l.kind}</Badge>
-                        <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{l.presetNama}</span>
+              {logs.map(l => {
+                const statusTone = l.status === 'success' ? 'emerald' : l.status === 'failed' ? 'rose' : l.status === 'skipped' ? 'amber' : 'slate';
+                const statusLabel = l.status === 'success' ? 'Sukses' : l.status === 'failed' ? 'Gagal' : l.status === 'skipped' ? 'Dilewati' : l.status;
+                return (
+                  <div key={l.id} className="rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 bg-slate-50/40 dark:bg-slate-900/20">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge tone={statusTone as any}>{statusLabel}</Badge>
+                          <Badge tone={l.kind === 'presensi' ? 'blue' : 'violet'}>{l.kind === 'presensi' ? 'Presensi' : 'Produktivitas'}</Badge>
+                          <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{l.presetNama || 'Preset'}</span>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 break-words">
+                          <span className="font-medium text-slate-600 dark:text-slate-300">{l.accountLabel || '-'}</span>
+                          <span className="mx-1.5 text-slate-300 dark:text-slate-600">•</span>
+                          {tipeLabel(l.kind, l.tipe)}
+                          <span className="mx-1.5 text-slate-300 dark:text-slate-600">•</span>
+                          {l.tanggal || '-'}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 break-words leading-relaxed">{l.message}</p>
+                        {l.detail && <p className="text-[11px] text-slate-400 mt-1.5 break-all leading-relaxed">{l.detail}</p>}
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{l.accountLabel} • {tipeLabel(l.kind, l.tipe)} • {l.tanggal}</p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 break-words">{l.message}</p>
-                      {l.detail && <p className="text-[11px] text-slate-400 mt-1 break-all">{l.detail}</p>}
+                      <div className="text-[11px] text-slate-400 shrink-0 flex items-center gap-1.5 sm:pt-0.5">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{fmtTime(l.executedAt)}</span>
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-400 shrink-0 flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{fmtTime(l.executedAt)}</div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
