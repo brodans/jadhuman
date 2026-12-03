@@ -348,16 +348,24 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       <aside className={`bg-[#0F172A] dark:bg-[#070B14] border-r border-slate-800/50 flex flex-col h-full fixed inset-y-0 left-0 lg:relative lg:inset-y-auto lg:left-auto lg:flex transition-all duration-300 ease-in-out z-40 shadow-2xl lg:shadow-none ${isSidebarExpanded ? 'w-64' : 'w-[84px]'} ${isMobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'}`}>
         
         {/* Sidebar Header */}
-        <div className="h-[72px] flex items-center px-5 border-b border-slate-800/60 justify-between shrink-0">
-          <div className="flex items-center gap-3 overflow-hidden min-w-0">
-            <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 p-0.5">
+        <div className="h-[72px] flex items-center px-4 border-b border-slate-800/60 justify-between shrink-0">
+          <div className={`flex items-center min-w-0 ${isExpanded ? 'gap-3' : 'gap-0 justify-center w-full'}`}>
+            <div className="relative flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 p-0.5">
               <div className="w-full h-full bg-[#0F172A] dark:bg-[#070B14] rounded-full p-0.5 flex items-center justify-center overflow-hidden">
                 <img src="/assets/icon-192.png" alt="Logo" className="w-full h-full scale-110 object-contain" style={{ clipPath: 'circle(50%)' }} />
               </div>
+              {!isExpanded && (
+                <span className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-[#0F172A] dark:border-[#070B14] ${userRole === 'admin' ? 'bg-indigo-500' : 'bg-slate-400'}`} title={userRole === 'admin' ? 'Admin' : 'User'} />
+              )}
             </div>
-            <span className={`overflow-hidden whitespace-nowrap font-bold text-lg tracking-tight text-white font-display transition-[max-width,opacity,margin] duration-300 ${isExpanded ? 'ml-0 max-w-[160px] opacity-100' : 'ml-0 max-w-0 opacity-0'}`}>JADHUMAN</span>
+            <div className={`overflow-hidden transition-[max-width,opacity] duration-300 ${isExpanded ? 'max-w-[150px] opacity-100' : 'max-w-0 opacity-0'}`}>
+              <span className="block whitespace-nowrap font-bold text-lg tracking-tight text-white font-display leading-tight">JADHUMAN</span>
+              <span className={`inline-flex mt-1 items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${userRole === 'admin' ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/20' : 'bg-slate-700/70 text-slate-300 border border-slate-600/50'}`}>
+                {userRole === 'admin' ? 'Admin' : 'User'}
+              </span>
+            </div>
           </div>
-          <button onClick={() => setIsMobileMenuOpen(false)} className="lg:hidden text-slate-400 hover:text-white flex-shrink-0 transition-colors p-1.5 rounded-lg hover:bg-slate-800">
+          <button onClick={() => setIsMobileMenuOpen(false)} className={`lg:hidden text-slate-400 hover:text-white flex-shrink-0 transition-colors p-1.5 rounded-lg hover:bg-slate-800 ${isExpanded ? '' : 'hidden'}`}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -404,26 +412,8 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
           })}
         </div>
         
-        {/* User Info & Logout Footer */}
-        <div className="mt-auto p-3.5 border-t border-slate-800/60 space-y-2.5 bg-gradient-to-b from-transparent to-slate-900/50 shrink-0">
-          {currentUser && (
-            <div className="min-h-[58px] overflow-hidden rounded-xl border border-slate-700/50 bg-[#1E293B]/50 p-3 backdrop-blur-sm transition-colors duration-300 dark:bg-[#0B1120]/50" title={`Sesi: ${currentUser.displayName || currentUser.username} (${currentUser.role})`}>
-              <div className={`flex min-w-0 items-center transition-[gap,justify-content] duration-300 ${isExpanded ? 'justify-start gap-2' : 'justify-center'}`}>
-                <div className={`min-w-0 overflow-hidden transition-[max-width,opacity] duration-300 ${isExpanded ? 'max-w-[150px] flex-1 opacity-100' : 'max-w-0 opacity-0'}`}>
-                  <p className="mb-1.5 truncate text-[10px] font-bold uppercase leading-none tracking-widest text-slate-500">Sesi Login Aktif</p>
-                  <p className="truncate text-sm font-semibold text-slate-200">{currentUser.displayName || currentUser.username}</p>
-                </div>
-                <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider transition-colors duration-300 ${
-                  currentUser.role === 'admin'
-                    ? 'border-indigo-500/20 bg-indigo-500/10 text-indigo-400'
-                    : 'border-amber-500/20 bg-amber-500/10 text-amber-400'
-                }`}>
-                  {isExpanded ? currentUser.role : currentUser.role === 'admin' ? 'ADM' : 'USR'}
-                </span>
-              </div>
-            </div>
-          )}
-
+        {/* Logout Footer */}
+        <div className="mt-auto p-3.5 border-t border-slate-800/60 bg-gradient-to-b from-transparent to-slate-900/50 shrink-0">
           <button
             onClick={handleLogout}
             className="w-full h-11 flex items-center rounded-xl text-left font-medium transition-all duration-200 group text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 px-3.5"
