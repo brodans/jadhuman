@@ -32,7 +32,7 @@ function extractJam(dt: any): string | null {
 
 function StatTile({ label, value, hint, tone = 'slate', icon }: { label: string; value: string; hint: string; tone?: 'slate'|'emerald'|'amber'|'blue'|'violet'; icon: React.ReactNode }) {
   const tones: Record<string, string> = {
-    slate: 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/60',
+    slate: 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
     emerald: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/20',
     amber: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-300 border-amber-200 dark:border-amber-500/20',
     blue: 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-500/20',
@@ -52,7 +52,7 @@ function StatTile({ label, value, hint, tone = 'slate', icon }: { label: string;
 
 function CardShell({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm p-6">
+    <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
       <div className="flex items-center justify-between gap-3 mb-5">
         <h3 className="text-base font-bold text-slate-900 dark:text-white">{title}</h3>
         {action}
@@ -65,7 +65,7 @@ function CardShell({ title, children, action }: { title: string; children: React
 function FieldRow({ icon, label, value, extra }: { icon: React.ReactNode; label: string; value: string; extra?: string }) {
   return (
     <div className="bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 rounded-xl flex items-start gap-2.5 border border-slate-100 dark:border-slate-800/80">
-      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 border border-slate-100 dark:border-slate-700/60 mt-0.5">{icon}</div>
+      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 border border-slate-100 dark:border-slate-700 mt-0.5">{icon}</div>
       <div className="flex-1 min-w-0">
         <p className="text-[10px] leading-tight text-slate-500 dark:text-slate-400 font-medium">{label}{extra ? ` ${extra}` : ''}</p>
         <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-slate-200 leading-snug break-words whitespace-normal" title={value || 'Tidak tersedia'}>{value || 'Tidak tersedia'}</p>

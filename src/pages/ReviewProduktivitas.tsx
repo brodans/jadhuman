@@ -691,7 +691,7 @@ export default function ReviewProduktivitas() {
       </h3>
 
       {/* Input Section */}
-      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 space-y-4">
+      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-4">
         <div className={`space-y-2 relative ${showPegawaiDropdown ? 'z-[60]' : 'z-20'}`} ref={pegawaiDropdownRef}>
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
             <User className="w-4 h-4 text-blue-500" /> {canSearchReview ? 'Cari & Pilih Atasan' : 'Atasan Langsung (Terkunci)'}
@@ -1105,7 +1105,7 @@ export default function ReviewProduktivitas() {
                   return (
                     <div 
                       key={actId || i}
-                      className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 p-5 rounded-2xl hover:border-blue-500/40 dark:hover:border-blue-500/40 transition-all shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"
+                      className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl hover:border-blue-500/40 dark:hover:border-blue-500/40 transition-all shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"
                     >
                       <div className="space-y-3 flex-1">
                         {/* Title and Metadata */}

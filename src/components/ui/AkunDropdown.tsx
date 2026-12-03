@@ -83,7 +83,7 @@ export default function AkunDropdown({ displayName, subtitle, roleLabel, photoUr
         <motion.div ref={menuRef} initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.14, ease: 'easeOut' }} role="menu"
           style={{ width: lebar, position: 'fixed', top: pos.top, left: pos.left }}
           className="z-[1000] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl shadow-slate-950/20 overflow-hidden">
-          <div className="flex items-center gap-3 px-4 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-700/60">
+          <div className="flex items-center gap-3 px-4 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-700">
             {avatar('md')}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-slate-800 dark:text-slate-100 break-words leading-snug">{displayName}</p>

@@ -43,7 +43,7 @@ function Badge({ children, tone = 'slate' }: { children: React.ReactNode; tone?:
 }
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm p-6 sm:p-8 ${className}`}>{children}</div>;
+  return <div className={`bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8 ${className}`}>{children}</div>;
 }
 
 function Btn({ children, onClick, variant = 'ghost', disabled, type = 'button', className = '' }: { children: React.ReactNode; onClick?: () => void; variant?: 'ghost'|'primary'|'danger'|'success'|'warning'; disabled?: boolean; type?: 'button'|'submit'; className?: string }) {
@@ -591,7 +591,7 @@ export default function Automasi() {
       {success && <div className="flex items-start gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-sm"><CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" /><div className="flex-1">{success}</div><button onClick={() => setSuccess('')} className="p-1 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 rounded-lg"><X className="w-4 h-4" /></button></div>}
 
       {/* Tabs */}
-      <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto">
+      <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
         {tabs.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)} className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${tab === t.key ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}>
             {t.label}
@@ -636,7 +636,7 @@ export default function Automasi() {
 
               {copySourceId && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800 p-4 space-y-3">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Foto Stok Sumber ({copySelectedPhotoIds.length}/{copySourcePhotos.length})</p>
                       <div className="flex gap-3 text-[11px] font-semibold">
@@ -660,7 +660,7 @@ export default function Automasi() {
                     )}
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800 p-4 space-y-3">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Preset Produktivitas Sumber ({copySelectedProdPresetIds.length}/{copySourceProd.length})</p>
                       <div className="flex gap-3 text-[11px] font-semibold">
@@ -691,7 +691,7 @@ export default function Automasi() {
                     Salin auto-produktifitas setelah presensi dari akun sumber
                   </label>
 
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800 p-4">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
                     <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-2 flex items-center gap-2"><CalendarDays className="w-4 h-4" />Log Referensi {copyDateFrom || copyDateTo ? `(${copyDateFrom || '...'} s/d ${copyDateTo || '...'})` : '(terbaru)'}</p>
                     {copySourceLogs.length === 0 ? <p className="text-xs text-slate-400">Tidak ada log pada rentang ini.</p> : (
                       <div className="space-y-1.5 max-h-40 overflow-auto pr-1">
@@ -726,7 +726,7 @@ export default function Automasi() {
           ) : (
             <div className="space-y-3">
               {accounts.map(acc => (
-                <div key={acc.id} className="group rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-slate-50/40 dark:bg-slate-900/20 p-4 sm:p-5 hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+                <div key={acc.id} className="group rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-900/20 p-4 sm:p-5 hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
                   <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -765,7 +765,7 @@ export default function Automasi() {
                   const acc = accounts.find(a => a.id === p.accountId);
                   const auto = p.presensi?.autoProduktifitas || [];
                   return (
-                    <div key={p.id} className="rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 bg-slate-50/40 dark:bg-slate-900/20">
+                    <div key={p.id} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 bg-slate-50/40 dark:bg-slate-900/20">
                       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -807,7 +807,7 @@ export default function Automasi() {
                 {produktifitasPresets.map(p => {
                   const acc = accounts.find(a => a.id === p.accountId);
                   return (
-                    <div key={p.id} className="rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 bg-slate-50/40 dark:bg-slate-900/20">
+                    <div key={p.id} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 bg-slate-50/40 dark:bg-slate-900/20">
                       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -861,7 +861,7 @@ export default function Automasi() {
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-4">
               {photos.map(ph => (
-                <div key={ph.id} className="group rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden bg-slate-50 dark:bg-slate-900/30">
+                <div key={ph.id} className="group rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-900/30">
                   <div className="aspect-square bg-slate-100 dark:bg-slate-800">
                     <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
                   </div>
@@ -907,7 +907,7 @@ export default function Automasi() {
                 const statusTone = l.status === 'success' ? 'emerald' : l.status === 'failed' ? 'rose' : l.status === 'skipped' ? 'amber' : 'slate';
                 const statusLabel = l.status === 'success' ? 'Sukses' : l.status === 'failed' ? 'Gagal' : l.status === 'skipped' ? 'Dilewati' : l.status;
                 return (
-                  <div key={l.id} className="rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 bg-slate-50/40 dark:bg-slate-900/20">
+                  <div key={l.id} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/40 dark:bg-slate-900/20">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1053,7 +1053,7 @@ export default function Automasi() {
                       <img src={r.previewSrc} alt={r.label} className="w-full h-full object-cover" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display='none'; (e.currentTarget.nextElementSibling as HTMLElement | null)?.classList.remove('hidden'); }} />
                       <div className="hidden w-full h-full items-center justify-center text-slate-400 text-[10px] p-2"><div className="text-center"><ImageIcon className="w-6 h-6 mx-auto mb-1 opacity-50" /><div className="line-clamp-2">{r.label}</div></div></div>
                     </div>
-                    <div className="p-2 border-t border-slate-100 dark:border-slate-700/60">
+                    <div className="p-2 border-t border-slate-100 dark:border-slate-700">
                       <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">{r.tanggal}</p>
                       <p className="text-[10px] text-slate-400 truncate">{r.label}</p>
                     </div>
@@ -1183,7 +1183,7 @@ export default function Automasi() {
                 {(presetForm.autoProduktifitas || []).length === 0 ? <p className="text-xs text-slate-400 italic">Belum ada auto produktivitas. Tambahkan hingga 3 item.</p> : (
                   <div className="space-y-3">
                     {(presetForm.autoProduktifitas || []).map((ap: any, idx: number) => (
-                      <div key={idx} className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800 p-4 space-y-3">
+                      <div key={idx} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Produktivitas #{idx + 1}</span>
                           <button type="button" className="text-rose-500 text-xs font-semibold hover:underline" onClick={() => setPresetForm((f: any) => ({ ...f, autoProduktifitas: f.autoProduktifitas.filter((_: any, i: number) => i !== idx) }))}>Hapus</button>
@@ -1219,7 +1219,7 @@ export default function Automasi() {
           )}
 
           {presetKind === 'produktifitas' && (
-            <div className="space-y-4 rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-slate-50/40 dark:bg-slate-900/20 p-4">
+            <div className="space-y-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-900/20 p-4">
               {presetForm.prodTipe === 'mulai_tupoksi' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Field label="Muat Tupoksi dari Akun">

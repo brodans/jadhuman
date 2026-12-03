@@ -525,7 +525,7 @@ export default function Presensi() {
 
   return (
     <>
-      <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700/60 relative z-20">
+      <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
       
       <div className="flex items-center gap-3 mb-6 relative z-10">
         <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400">
@@ -539,7 +539,7 @@ export default function Presensi() {
 
       {/* Pegawai Search Section - hanya tampil jika canSearchPegawai */}
       {canSearchPegawai ? (
-      <div className="bg-slate-50 dark:bg-slate-900/40 p-5 rounded-2xl border border-slate-100 dark:border-slate-700/60 mb-4 space-y-4 relative z-40">
+      <div className="bg-slate-50 dark:bg-slate-900/40 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 mb-4 space-y-4 relative z-40">
         <div className="relative" ref={dropdownRef}>
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
             <User className="w-4 h-4 text-blue-500" /> Cari & Pilih Pegawai (Opsional)
@@ -660,7 +660,7 @@ export default function Presensi() {
       </div>
       ) : (
       /* Info akun login (tampil saat pencarian pegawai disembunyikan) */
-      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 mb-4">
+      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 mb-4">
         <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/20 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-blue-500 animate-pulse shrink-0"></span>
           Presensi untuk: <strong className="text-slate-700 dark:text-slate-300">{pegawai?.nama}</strong>
@@ -1014,7 +1014,7 @@ export default function Presensi() {
 
         {/* ── Detail Response Presensi ───────────────────────────────────── */}
         {presensiDetail && output?.type === 'success' && (
-          <div className="mt-3 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/60 rounded-xl space-y-2 animate-fade-in">
+          <div className="mt-3 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2 animate-fade-in">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
               <Info className="w-3.5 h-3.5" /> Detail Presensi
             </p>

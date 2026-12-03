@@ -906,7 +906,7 @@ export default function Produktivitas() {
         }
       `}</style>
 
-      <div className="w-full mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm overflow-hidden flex flex-col p-6 sm:p-8 relative">
+      <div className="w-full mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col p-6 sm:p-8 relative">
 
         {/* ── Header ── */}
         <div className="flex items-center justify-between gap-3 mb-6">
@@ -947,7 +947,7 @@ export default function Produktivitas() {
 
           {/* ── Cari & Pilih Pegawai ── */}
           {canSearchPegawai ? (
-            <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 space-y-3 relative z-40">
+            <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3 relative z-40">
               <div className="relative" ref={dropdownRef}>
                 <label className="flex items-center gap-1.5 text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">
                   <User className="w-4 h-4 text-emerald-500" />
@@ -1017,7 +1017,7 @@ export default function Produktivitas() {
               )}
             </div>
           ) : (
-            <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+            <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700">
               <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/20 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                 Aktivitas untuk: <strong className="text-slate-700 dark:text-slate-300">{pegawai?.nama}</strong>
@@ -1088,7 +1088,7 @@ export default function Produktivitas() {
               NEW ACTIVITY FORM — always visible once checked
           ════════════════════════════════════════════════════════ */}
           {hasChecked && (
-            <div className={`rounded-2xl border transition-colors duration-200 ${hasActiveTasks ? 'border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/40 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-700/60 bg-slate-50/50 dark:bg-slate-900/20'}`}>
+            <div className={`rounded-2xl border transition-colors duration-200 ${hasActiveTasks ? 'border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/40 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/20'}`}>
 
               {/* Header form */}
               <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">

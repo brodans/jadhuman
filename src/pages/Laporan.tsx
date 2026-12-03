@@ -281,7 +281,7 @@ export default function Laporan() {
     <div className="space-y-6 pb-12">
       <div className="grid grid-cols-1 gap-6">
         <div className="space-y-6">
-          <form onSubmit={handleGenerateReport} className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm space-y-5">
+          <form onSubmit={handleGenerateReport} className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
             <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 border-b border-slate-100 dark:border-slate-700 pb-3 flex items-center gap-2">
               <Settings className="w-4 h-4 text-slate-500" /> Konfigurasi Parameter Laporan
             </h3>
@@ -665,7 +665,7 @@ export default function Laporan() {
           </form>
 
           {pdfUrl && reportFormat === 'xls' && (
-            <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col items-center justify-center text-center gap-5 animate-in fade-in zoom-in-95 duration-200 min-h-[200px]">
+            <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center justify-center text-center gap-5 animate-in fade-in zoom-in-95 duration-200 min-h-[200px]">
               <div className="w-20 h-20 rounded-3xl bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-100 dark:border-emerald-900 shadow-inner">
                 <Download className="w-10 h-10 animate-bounce" />
               </div>
@@ -718,7 +718,7 @@ export default function Laporan() {
         >
           <div
             ref={reportModalRef}
-            className={`relative w-full ${reportModalFullscreen ? 'h-full max-w-none rounded-none' : 'max-w-6xl h-[88vh] rounded-3xl'} border border-slate-200/60 dark:border-slate-700/60 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden`}
+            className={`relative w-full ${reportModalFullscreen ? 'h-full max-w-none rounded-none' : 'max-w-6xl h-[88vh] rounded-3xl'} border border-slate-200/60 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden`}
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-3">
               <div className="flex items-center gap-2 min-w-0">
