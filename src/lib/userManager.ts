@@ -134,7 +134,7 @@ export function normalizeUserPermissions(raw?: Record<string, unknown>): TabPerm
 }
 
 export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
-  tabLogin: 'Login Info (Selalu Aktif)',
+  tabLogin: 'Beranda (Selalu Aktif)',
   tabAbsen: 'Submit Presensi',
   tabLog: 'History Presensi',
   tabInputAktivitas: 'Produktivitas Harian',
@@ -163,7 +163,7 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   allowSearchIzin: 'Cari Nama Pegawai di History Izin',
   allowSearchLaporan: 'Cari Pegawai & Instansi di Menu Laporan',
   allowSearchInstansi: 'Cari Nama & Ganti Instansi di Presensi Instansi',
-  allowEditLoginCredentials: 'Edit NIP & Password di Login Info',
+  allowEditLoginCredentials: 'Edit NIP & Password di Beranda',
 };
 
 export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] }[] = [
@@ -188,7 +188,7 @@ export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] 
     keys: ['allowSearchPegawai','allowSearchDatabase','allowSearchUnor','allowSearchPresensi','allowSearchProduktivitas','allowSearchReview','allowSearchIzin','allowSearchInstansi','allowSearchLaporan'],
   },
   {
-    label: 'Pengaturan Login Info',
+    label: 'Pengaturan Beranda',
     keys: ['allowEditLoginCredentials'],
   },
 ];

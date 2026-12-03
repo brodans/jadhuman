@@ -869,7 +869,7 @@ export default function ReviewProduktivitas() {
                   <button
                     onClick={() => setLocalKodeInstansi(config.kodeInstansi || '')}
                     className="text-[10px] text-blue-500 hover:underline hover:text-blue-600 shrink-0 font-medium"
-                    title="Reset ke Default Login Info"
+                    title="Reset ke Default Beranda"
                   >
                     Reset
                   </button>
@@ -927,7 +927,7 @@ export default function ReviewProduktivitas() {
                       void handleFetchReview(idPegawai, localKodeInstansi, defaultNomor);
                     }}
                     className="text-[10px] text-blue-500 hover:underline hover:text-blue-600 shrink-0 font-medium"
-                    title="Reset ke Default Login Info"
+                    title="Reset ke Default Beranda"
                   >
                     Reset
                   </button>

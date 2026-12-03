@@ -200,7 +200,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const PATH_MAP: Record<string, string> = {
-    'tabLogin': '/login-info',
+    'tabLogin': '/beranda',
     'tabAbsen': '/submit-presensi',
     'tabLog': '/history-presensi',
     'tabInputAktivitas': '/produktivitas-harian',
@@ -231,7 +231,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setActivePage = (pageId: string) => {
     setActivePageState(pageId);
     if (typeof window !== 'undefined') {
-      const path = PATH_MAP[pageId] || '/login-info';
+      const path = PATH_MAP[pageId] || '/beranda';
       if (window.location.pathname !== path) {
         window.history.pushState(null, '', path);
       }
