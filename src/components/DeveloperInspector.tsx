@@ -209,7 +209,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
               dragRef.current.moved = false;
             }}
             style={{ top: `${fabY}px` }}
-            className="developer-inspector-layer fixed right-4 z-[2147483000] flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xl ring-1 ring-slate-700/80 touch-none select-none active:scale-95 transition-transform"
+            className="developer-inspector-layer fixed right-4 z-[500] flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xl ring-1 ring-slate-700/80 touch-none select-none active:scale-95 transition-transform"
             onMouseDown={(event) => {
               dragRef.current = {
                 active: true,
@@ -239,11 +239,11 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
             <button
               type="button"
               aria-label="Tutup panel developer"
-              className="developer-inspector-layer fixed inset-0 z-[2147482999] bg-slate-950/60 backdrop-blur-sm animate-fade-in"
+              className="developer-inspector-layer fixed inset-0 z-[499] bg-slate-950/60 backdrop-blur-sm animate-fade-in"
               onClick={() => setMobileOpen(false)}
             />
 
-            <aside className="developer-inspector-layer fixed inset-0 z-[2147483000] flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-950 text-slate-200 font-sans shadow-2xl animate-pop-in">
+            <aside className="developer-inspector-layer fixed inset-0 z-[500] flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-950 text-slate-200 font-sans shadow-2xl animate-pop-in">
               {/* Header */}
               <div className="flex items-center justify-between gap-3 border-b border-slate-800/80 px-4 py-3 shrink-0 bg-slate-900/50">
                 <div className="flex items-center gap-2 min-w-0">
@@ -405,7 +405,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
   // ─── TAMPILAN DESKTOP (≥ 1024px Sidebar) ──────────────────────────────────
   return (
     <aside
-      className="developer-inspector-layer relative z-[2147483000] h-full shrink-0 border-l border-slate-800 bg-slate-950 text-slate-200 font-sans shadow-2xl transition-all duration-150 select-none"
+      className="developer-inspector-layer relative z-30 h-full shrink-0 border-l border-slate-800 bg-slate-950 text-slate-200 font-sans shadow-2xl transition-all duration-150 select-none"
       style={{ width: `${panelWidth}px`, maxWidth: 'min(68vw, 680px)' }}
     >
       <div className="flex h-full flex-col overflow-hidden">
