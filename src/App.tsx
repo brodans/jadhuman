@@ -182,8 +182,9 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   }, [pegawai, currentUser, activePage, setActivePage]);
 
   const handleLogout = () => {
-    setCurrentUser(null);
     onLogout();
+    // Bersihkan state context setelah animasi keluar selesai agar sidebar tetap stabil
+    setTimeout(() => setCurrentUser(null), 450);
   };
 
   const lastHandledAutoLogin = React.useRef(0);
