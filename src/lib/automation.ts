@@ -350,8 +350,12 @@ export async function deleteAutomationPreset(id: string): Promise<void> {
 export async function listAutomationLogs(max = 100): Promise<AutomationLog[]> {
   // Avoid composite index requirement: fetch and sort client-side
   const snap = await getDocs(collection(db, COLL_LOGS));
+  const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
   const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as AutomationLog[];
-  return items.sort((a, b) => (b.executedAt || 0) - (a.executedAt || 0)).slice(0, max);
+  return items
+    .filter(l => !l.executedAt || l.executedAt >= cutoff)
+    .sort((a, b) => (b.executedAt || 0) - (a.executedAt || 0))
+    .slice(0, max);
 }
 
 export async function clearAutomationLogs(): Promise<void> {

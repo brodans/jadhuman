@@ -327,10 +327,10 @@ export async function runAutomation() {
     }
   }
 
-  // best-effort log retention: keep newest 500 logs, delete older than 30 days
+  // best-effort log retention: keep newest 500 logs, delete older than 3 days
   if (!isDryRun()) {
     try {
-      const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
       const logSnap = await db.collection(COLL_LOGS).get();
       const allLogs = logSnap.docs.map(d => ({ id: d.id, t: Number((d.data() as any).executedAt || 0) }))
         .sort((a,b) => b.t - a.t);
