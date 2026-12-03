@@ -47,6 +47,8 @@ import {
 // ─── Types & Constants ──────────────────────────────────────────────
 interface SettingAkunModalProps {
   onClose: () => void;
+  initialTab?: ModalTab;
+  initialSection?: CredSection;
 }
 
 type ModalTab = 'pengaturan' | 'pengguna';
@@ -553,7 +555,7 @@ function UserManagement() {
 }
 
 // ─── Main Component: SettingAkunModal ────────────────────────────────
-export default function SettingAkunModal({ onClose }: SettingAkunModalProps) {
+export default function SettingAkunModal({ onClose, initialTab = 'pengaturan', initialSection = 'none' }: SettingAkunModalProps) {
   const {
     developerMode,
     setDeveloperMode,
@@ -563,8 +565,8 @@ export default function SettingAkunModal({ onClose }: SettingAkunModalProps) {
     currentUser,
   } = useAppContext();
 
-  const [activeTab, setActiveTab] = useState<ModalTab>('pengaturan');
-  const [openSection, setOpenSection] = useState<CredSection>('none');
+  const [activeTab, setActiveTab] = useState<ModalTab>(initialTab);
+  const [openSection, setOpenSection] = useState<CredSection>(initialSection);
 
   useBackButton(() => {
     if (openSection !== 'none') {
@@ -751,7 +753,7 @@ export default function SettingAkunModal({ onClose }: SettingAkunModalProps) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="modal-layer fixed inset-0 bg-slate-950/60 z-[90] flex items-center justify-center p-4"
+      className="modal-layer fixed inset-0 bg-slate-950/60 z-[200] flex items-center justify-center p-4"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}

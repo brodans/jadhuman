@@ -2,8 +2,8 @@ import React, { Suspense, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
-  Menu, Moon, Sun, UserCircle, ChevronLeft, ChevronRight, LogOut, X, 
-  Edit3, BarChart3, Building2, Network, Bot
+  Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X, 
+  Edit3, BarChart3, Building2, Network, Bot, Settings, KeyRound, Code2, Shield
 } from 'lucide-react';
 import { useDarkMode } from './hooks/useDarkMode';
 import { AppProvider, useAppContext } from './context/AppContext';
@@ -59,6 +59,7 @@ const Automasi = lazyPage('tabAutomasi');
 
 import LoginScreen from './components/LoginScreen';
 import DeveloperInspector from './components/DeveloperInspector';
+import AkunDropdown, { type AkunDropdownItem } from './components/ui/AkunDropdown';
 import { db } from './lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { sendRequest } from './api';
@@ -158,6 +159,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+  const [settingsInitial, setSettingsInitial] = useState<{tab:'pengaturan'|'pengguna'; section:'none'|'username'|'password'}>({ tab: 'pengaturan', section: 'none' });
 
   // Filter pages berdasarkan permissions
   const visiblePages = React.useMemo(() => PAGES.filter(page => {
@@ -347,8 +349,8 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         
         {/* Sidebar Header */}
         <div className="h-[72px] flex items-center px-5 border-b border-slate-800/60 justify-between shrink-0">
-          <div className="flex items-center gap-3 overflow-hidden group cursor-pointer" onClick={() => setIsPinModalOpen(true)} title="Pengaturan Password Jadhuman">
-            <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 p-0.5 shadow-lg shadow-blue-500/20 transition-all duration-300 group-hover:scale-105 group-hover:shadow-blue-500/40">
+          <div className="flex items-center gap-3 overflow-hidden min-w-0">
+            <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 p-0.5 shadow-lg shadow-blue-500/20">
               <div className="w-full h-full bg-[#0F172A] dark:bg-[#070B14] rounded-full p-0.5 flex items-center justify-center overflow-hidden">
                 <img src="/assets/icon-192.png" alt="Logo" className="w-full h-full scale-110 object-contain" style={{ clipPath: 'circle(50%)' }} />
               </div>
@@ -461,28 +463,58 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
           <div className="flex items-center gap-3 sm:gap-4">
             <Clock />
             
-            {/* User Profile Badge */}
-            {pegawai && (
-              <button 
-                onClick={() => setActivePage('tabLogin')} 
-                className="flex items-center gap-2.5 bg-white/50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-700 p-1 sm:pl-2 sm:pr-4 sm:py-1.5 rounded-full border border-slate-200 dark:border-slate-700/80 transition-all shadow-sm hover:shadow-md cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-              >
-                {pegawai.foto ? (
-                  <img 
-                    src={`/api/proxy-image?path=${encodeURIComponent(pegawai.foto)}`}
-                    alt={pegawai.nama} 
-                    className="w-8 h-8 sm:w-7 sm:h-7 rounded-full object-cover aspect-square border border-slate-200 dark:border-slate-600 shrink-0 shadow-inner"
-                  />
-                ) : (
-                  <div className="w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0 border border-slate-300 dark:border-slate-600">
-                    <UserCircle className="w-5 h-5 text-slate-500 dark:text-slate-400" />
-                  </div>
-                )}
-                <span className="hidden sm:block text-sm font-semibold text-slate-700 dark:text-slate-200 max-w-[130px] truncate">
-                  {pegawai.nama?.split(' ')[0] || 'User'}
-                </span>
-              </button>
-            )}
+            {/* Akun Dropdown */}
+            <AkunDropdown
+              displayName={pegawai?.nama || currentUser?.username || 'Akun'}
+              subtitle={pegawai?.nip || currentUser?.username || ''}
+              roleLabel={userRole === 'admin' ? 'Admin' : 'User'}
+              photoUrl={pegawai?.foto ? `/api/proxy-image?path=${encodeURIComponent(pegawai.foto)}` : null}
+              items={[
+                {
+                  id: 'pengaturan-akun',
+                  label: 'Pengaturan Akun',
+                  hint: 'Kelola akun, keamanan, dan preferensi',
+                  icon: <Settings className="w-4 h-4 text-blue-500" />,
+                  onClick: () => { setSettingsInitial({ tab: 'pengaturan', section: 'none' }); setIsPinModalOpen(true); },
+                },
+                {
+                  id: 'informasi-kredensial',
+                  label: 'Informasi Kredensial',
+                  hint: 'Lihat dan kelola kredensial akun',
+                  icon: <Shield className="w-4 h-4 text-violet-500" />,
+                  onClick: () => { setSettingsInitial({ tab: 'pengaturan', section: 'username' }); setIsPinModalOpen(true); },
+                },
+                {
+                  id: 'ubah-password',
+                  label: 'Ubah Password',
+                  hint: 'Perbarui password akun Anda',
+                  icon: <KeyRound className="w-4 h-4 text-amber-500" />,
+                  onClick: () => { setSettingsInitial({ tab: 'pengaturan', section: 'password' }); setIsPinModalOpen(true); },
+                },
+                ...(userRole === 'admin' ? [{
+                  id: 'manajemen-pengguna',
+                  label: 'Manajemen Pengguna',
+                  hint: 'Kelola user dan permission akses',
+                  icon: <Shield className="w-4 h-4 text-emerald-500" />,
+                  onClick: () => { setSettingsInitial({ tab: 'pengguna', section: 'none' }); setIsPinModalOpen(true); },
+                }] : []),
+                {
+                  id: 'dev-inspector',
+                  label: 'Developer Inspector',
+                  hint: developerMode ? 'Matikan panel inspeksi jaringan' : 'Buka panel inspeksi jaringan',
+                  icon: <Code2 className="w-4 h-4 text-sky-500" />,
+                  onClick: () => setDeveloperMode(!developerMode),
+                },
+                {
+                  id: 'logout',
+                  label: 'Keluar',
+                  hint: 'Keluar dari akun JADHUMAN',
+                  icon: <LogOut className="w-4 h-4 text-rose-500" />,
+                  tone: 'danger' as const,
+                  onClick: handleLogout,
+                },
+              ] as AkunDropdownItem[]}
+            />
 
             {/* Dark Mode Toggle */}
             <button 
@@ -519,14 +551,14 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {isPinModalOpen && (
           <Suspense fallback={
             <div
-              className="modal-layer fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60"
+              className="modal-layer fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60"
               role="status"
               aria-label="Memuat pengaturan akun"
             >
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" />
             </div>
           }>
-            <LazySettingAkunModal onClose={() => setIsPinModalOpen(false)} />
+            <LazySettingAkunModal onClose={() => setIsPinModalOpen(false)} initialTab={settingsInitial.tab} initialSection={settingsInitial.section} />
           </Suspense>
         )}
       </AnimatePresence>
