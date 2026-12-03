@@ -497,13 +497,6 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                   icon: <Shield className="w-4 h-4 text-emerald-500" />,
                   onClick: () => { setSettingsInitial({ tab: 'pengguna', section: 'none' }); setIsPinModalOpen(true); },
                 }] : []),
-                {
-                  id: 'theme-toggle',
-                  label: isDarkMode ? 'Mode Terang' : 'Mode Gelap',
-                  hint: isDarkMode ? 'Beralih ke tampilan terang' : 'Beralih ke tampilan gelap',
-                  icon: isDarkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-slate-500" />,
-                  onClick: toggleDarkMode,
-                },
                 ...(userRole === 'admin' ? [{
                   id: 'dev-inspector',
                   label: 'Developer Inspector',
