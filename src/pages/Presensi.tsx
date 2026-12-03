@@ -539,7 +539,7 @@ export default function Presensi() {
 
       {/* Pegawai Search Section - hanya tampil jika canSearchPegawai */}
       {canSearchPegawai ? (
-      <div className="bg-slate-50 dark:bg-slate-900/40 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 mb-4 space-y-4 relative z-40">
+      <div className="bg-slate-50 dark:bg-slate-900/40 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 mb-4 space-y-4 relative z-40">
         <div className="relative" ref={dropdownRef}>
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
             <User className="w-4 h-4 text-blue-500" /> Cari & Pilih Pegawai (Opsional)
@@ -660,7 +660,7 @@ export default function Presensi() {
       </div>
       ) : (
       /* Info akun login (tampil saat pencarian pegawai disembunyikan) */
-      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 mb-4">
+      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 mb-4">
         <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/20 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-blue-500 animate-pulse shrink-0"></span>
           Presensi untuk: <strong className="text-slate-700 dark:text-slate-300">{pegawai?.nama}</strong>
@@ -893,7 +893,7 @@ export default function Presensi() {
             onDrop={onDrop}
           >
             <div className="mb-6 flex flex-col items-center justify-center gap-3">
-              <div className="w-16 h-16 rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-center text-slate-400 group-hover:text-blue-500 group-hover:scale-110 transition-all">
+              <div className="w-16 h-16 rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 group-hover:text-blue-500 group-hover:scale-110 transition-all">
                 <UploadCloud className="w-8 h-8" />
               </div>
               <div>
@@ -1085,7 +1085,7 @@ export default function Presensi() {
             transition={{ type: "spring", duration: 0.3 }}
             className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 overflow-hidden flex flex-col z-10 animate-in fade-in zoom-in-95 duration-200"
           >
-            <div className="w-full flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-5">
+            <div className="w-full flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3 mb-5">
               <span className="font-bold text-slate-800 dark:text-white text-sm">Konfirmasi Kirim Presensi</span>
               <button 
                 onClick={() => setIsConfirmOpen(false)} 
@@ -1103,7 +1103,7 @@ export default function Presensi() {
             </div>
 
             {/* Info Table / Details */}
-            <div className="space-y-3.5 bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800/80 mb-6">
+            <div className="space-y-3.5 bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 mb-6">
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nama Pegawai</span>
                 <span className="text-sm font-bold text-slate-800 dark:text-white">{(selectedTargetPegawai || pegawai)?.nama || 'Tidak Tersedia'}</span>

@@ -696,7 +696,7 @@ export default function Automasi() {
                     {copySourceLogs.length === 0 ? <p className="text-xs text-slate-400">Tidak ada log pada rentang ini.</p> : (
                       <div className="space-y-1.5 max-h-40 overflow-auto pr-1">
                         {copySourceLogs.map(l => (
-                          <div key={l.id} className="flex items-center justify-between gap-3 text-[11px] py-1.5 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
+                          <div key={l.id} className="flex items-center justify-between gap-3 text-[11px] py-1.5 border-b border-slate-200 dark:border-slate-700 last:border-0">
                             <div className="flex items-center gap-2 min-w-0">
                               <Badge tone={l.status === 'success' ? 'emerald' : l.status === 'failed' ? 'rose' : 'slate'}>{l.status}</Badge>
                               <span className="text-slate-600 dark:text-slate-300 truncate">{l.tanggal} • {l.presetNama}</span>
@@ -1053,7 +1053,7 @@ export default function Automasi() {
                       <img src={r.previewSrc} alt={r.label} className="w-full h-full object-cover" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display='none'; (e.currentTarget.nextElementSibling as HTMLElement | null)?.classList.remove('hidden'); }} />
                       <div className="hidden w-full h-full items-center justify-center text-slate-400 text-[10px] p-2"><div className="text-center"><ImageIcon className="w-6 h-6 mx-auto mb-1 opacity-50" /><div className="line-clamp-2">{r.label}</div></div></div>
                     </div>
-                    <div className="p-2 border-t border-slate-100 dark:border-slate-700">
+                    <div className="p-2 border-t border-slate-200 dark:border-slate-700">
                       <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">{r.tanggal}</p>
                       <p className="text-[10px] text-slate-400 truncate">{r.label}</p>
                     </div>

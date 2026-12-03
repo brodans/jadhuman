@@ -494,7 +494,7 @@ function LokasiPanel() {
       {selectedMap && (
         <div className="modal-layer fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-4 z-50">
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 shrink-0">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400">
                   <MapPin className="w-5 h-5 animate-bounce" />
@@ -511,7 +511,7 @@ function LokasiPanel() {
             <div className="p-4 bg-slate-50 dark:bg-slate-900 flex-1 flex flex-col min-h-0 overflow-y-auto">
               <MapView latitude={selectedMap.latitude} longitude={selectedMap.longitude} radius={selectedMap.radius} nama={selectedMap.nama} alamat={selectedMap.alamat} />
             </div>
-            <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/40 shrink-0 text-xs text-slate-600 dark:text-slate-400">
+            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/40 shrink-0 text-xs text-slate-600 dark:text-slate-400">
               <div>
                 <p className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[400px]">Alamat: {selectedMap.alamat || '-'}</p>
                 {selectedMap.kota && <p className="text-slate-500">{selectedMap.kota.nama}, {selectedMap.kota.propinsi?.nama || 'JAWA TIMUR'}</p>}
@@ -571,7 +571,7 @@ function TreeRow({
   return (
     <>
       <div
-        className={`flex items-center gap-2 px-3 py-2.5 cursor-pointer transition-all text-sm border-b border-slate-100 dark:border-slate-700/50 group ${rowBg}`}
+        className={`flex items-center gap-2 px-3 py-2.5 cursor-pointer transition-all text-sm border-b border-slate-200 dark:border-slate-700 group ${rowBg}`}
         style={{ paddingLeft: `${indent + 12}px` }}
         onClick={() => !isSynth && onSelect(node)}
       >
@@ -693,7 +693,7 @@ function DetailPanel({ node }: { node: TreeNode }) {
 
       {/* Unit Kerja */}
       <div className="bg-white dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/30">
+        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/30">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-blue-500" />
             <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100">Unit Kerja</h4>
@@ -710,7 +710,7 @@ function DetailPanel({ node }: { node: TreeNode }) {
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/40 text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700">
+                <tr className="bg-slate-50 dark:bg-slate-900/40 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
                   <th className="px-4 py-2.5 text-left font-semibold w-12">No</th>
                   <th className="px-4 py-2.5 text-left font-semibold whitespace-nowrap">Kode</th>
                   <th className="px-4 py-2.5 text-left font-semibold">Nama Unit</th>
@@ -758,7 +758,7 @@ function DetailPanel({ node }: { node: TreeNode }) {
       {mapModal && (
         <div className="modal-layer fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-4 z-[60]">
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 shrink-0">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400">
                   <MapPin className="w-4 h-4 animate-bounce" />
@@ -775,7 +775,7 @@ function DetailPanel({ node }: { node: TreeNode }) {
             <div className="p-4 bg-slate-50 dark:bg-slate-900 flex-1 flex flex-col min-h-0 overflow-y-auto">
               <MapView latitude={mapModal.latitude} longitude={mapModal.longitude} radius={mapModal.radius ?? 50} nama={mapModal.nama} alamat={mapModal.alamat} />
             </div>
-            <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/40 shrink-0 text-xs">
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/40 shrink-0 text-xs">
               <div className="text-slate-600 dark:text-slate-400">
                 {mapModal.alamat && <p className="font-semibold truncate max-w-[320px]">{mapModal.alamat}</p>}
               </div>

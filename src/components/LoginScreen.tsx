@@ -3,7 +3,6 @@ import {
   Lock, LogIn, AlertCircle,
   Eye, EyeOff, Clock, CheckCircle2,
   Sun, Moon, User, ShieldAlert,
-  Hexagon
 } from 'lucide-react';
 import { verifyPinLayered, decryptAppCredential } from '../lib/encryption';
 import { db } from '../lib/firebase';
@@ -12,6 +11,7 @@ import { verifyUserPassword, sanitizeString, DEFAULT_ADMIN_PERMISSIONS } from '.
 import type { UserAccountSafe, TabPermissions } from '../lib/userManager';
 import { useAppContext } from '../context/AppContext';
 import { createAdminUserAccount, clearSessionByRole } from '../lib/sessionManager';
+import AppLogo from './ui/AppLogo';
 
 interface LoginScreenProps {
   onLogin: () => void;
@@ -99,7 +99,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const [timeLeft, setTimeLeft] = useState(0);
   const authInFlight = useRef(false);
 
-  // ── Restore lockout dari localStorage ─────────────────────────
   useEffect(() => {
     const savedAttempts = parseInt(localStorage.getItem(LS_ATTEMPTS) || '0', 10);
     const savedCooldown = parseInt(localStorage.getItem(LS_COOLDOWN) || '0', 10);
@@ -111,7 +110,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     }
   }, []);
 
-  // ── Countdown ─────────────────────────────────────────────────
   useEffect(() => {
     let iv: NodeJS.Timeout;
     if (state.cooldownUntil && state.cooldownUntil > Date.now()) {
@@ -131,7 +129,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const fmtTime = (s: number) =>
     `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-  // ── Auth handler ───────────────────────────────────────────────
   const handleAuthentication = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (authInFlight.current) return;
@@ -169,7 +166,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
 
         const usernameOk = storedAdminUser
           ? uname === storedAdminUser
-          : !uname; 
+          : !uname;
 
         if (usernameOk) {
           if (data.pinEncrypted) {
@@ -245,36 +242,37 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const isAuthing = state.status === 'AUTHENTICATING';
   const canSubmit = !isLocked && !isAuthing && sanitizeUsername(state.username).length > 0 && sanitizePassword(state.pin).length > 0;
 
-  // ─────────────────────────────────────────────────────────────
-  // RENDER
-  // ─────────────────────────────────────────────────────────────
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 font-sans bg-slate-100 dark:bg-[#0B1120]">
+    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 font-sans bg-slate-100 dark:bg-[#0B1120] overflow-hidden">
+      {/* Grid background */}
+      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+        <div className="login-grid-mask absolute inset-0 bg-[linear-gradient(to_right,#94a3b824_1px,transparent_1px),linear-gradient(to_bottom,#94a3b824_1px,transparent_1px)] bg-[size:28px_28px] dark:bg-[linear-gradient(to_right,#94a3b814_1px,transparent_1px),linear-gradient(to_bottom,#94a3b814_1px,transparent_1px)]" />
+      </div>
+
       {/* Theme Toggle */}
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
         <button
           onClick={toggleDarkMode}
-          className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+          className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm transition-colors"
           aria-label={isDarkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
         >
           {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </button>
       </div>
 
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
-        <div className="px-6 sm:px-8 pt-8 pb-6 text-center border-b border-slate-100 dark:border-slate-800">
-          <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-            <img src="/assets/icon-192.png" alt="JADHUMAN" className="w-10 h-10 object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }} />
-            <Hexagon className="hidden w-8 h-8 text-slate-500 dark:text-slate-400" />
+      <div className="relative z-10 w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-600 rounded-2xl shadow-lg shadow-slate-200/60 dark:shadow-black/30">
+        <div className="px-6 sm:px-8 pt-8 pb-6 text-center border-b border-slate-200 dark:border-slate-700">
+          <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100">
+            <AppLogo className="w-10 h-10" />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">JADHUMAN</h1>
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 tracking-[0.18em] uppercase">Ayo Jadhum Rek</p>
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1.5 tracking-[0.2em] uppercase">Ayo Jadhum Rek</p>
         </div>
 
         <div className="px-6 sm:px-8 py-7 relative">
           {state.status === 'SUCCESS' && (
             <div className="absolute inset-0 z-30 bg-white dark:bg-slate-900 flex flex-col justify-center items-center rounded-b-2xl">
-              <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-500/10 rounded-full flex items-center justify-center mb-4 border border-emerald-100 dark:border-emerald-500/20">
+              <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-500/10 rounded-full flex items-center justify-center mb-4 border border-emerald-200 dark:border-emerald-500/30">
                 <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
               </div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">Autentikasi Berhasil</h2>
@@ -300,8 +298,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   ID Pengguna
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <User className="h-4.5 w-4.5" />
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                    <User className="h-[18px] w-[18px]" />
                   </div>
                   <input
                     id="login-username"
@@ -328,8 +326,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   )}
                 </div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <Lock className="h-4.5 w-4.5" />
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                    <Lock className="h-[18px] w-[18px]" />
                   </div>
                   <input
                     id="login-password"
@@ -337,7 +335,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                     value={state.pin}
                     disabled={isLocked || isAuthing}
                     onChange={e => dispatch({ type: 'SET_PIN', payload: e.target.value })}
-                    className="block w-full pl-10 pr-11 py-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-mono tracking-wider text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800/60"
+                    className="block w-full pl-10 pr-11 py-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800/60"
                     placeholder={isLocked ? 'Terkunci' : 'Masukkan kata sandi'}
                     autoComplete="current-password"
                   />
@@ -359,12 +357,12 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
             <button
               type="submit"
               disabled={!canSubmit}
-              className={`w-full flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-sm font-bold transition-colors ${
+              className={`w-full flex justify-center items-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold transition-colors ${
                 isAuthing
                   ? 'bg-blue-500 text-white cursor-wait'
                   : !canSubmit || isLocked
-                  ? 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+                  ? 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed border border-slate-300 dark:border-slate-600'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 hover:border-blue-700'
               }`}
             >
               {isAuthing ? (

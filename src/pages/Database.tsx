@@ -343,7 +343,7 @@ export default function Database() {
         };
         const Section = ({ title, icon: Icon, children }: any) => (
           <div className="bg-white dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-700 flex items-center gap-2 bg-slate-50/80 dark:bg-slate-900/30">
+            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2 bg-slate-50/80 dark:bg-slate-900/30">
               {Icon && <Icon className="w-4 h-4 text-indigo-500" />}
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">{title}</h4>
             </div>
@@ -354,7 +354,7 @@ export default function Database() {
           if (!rows || rows.length === 0) return null;
           return (
             <div className="bg-white dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/30">
+              <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/30">
                 <div className="flex items-center gap-2">
                   {Icon && <Icon className="w-4 h-4 text-indigo-500" />}
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">{title}</h4>
@@ -657,7 +657,7 @@ export default function Database() {
       {isOpdModalOpen && (
         <div className="modal-layer fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-md overflow-hidden transform transition-all animate-scale-up flex flex-col max-h-[75vh]">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 shrink-0">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 shrink-0">
               <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm uppercase tracking-wider">
                 Pilih OPD / Instansi
               </h3>
@@ -673,7 +673,7 @@ export default function Database() {
             </div>
             
             {/* Search Input inside OPD Modal */}
-            <div className="p-4 border-b border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shrink-0">
               <div className="relative">
                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
                   <Search className="w-4 h-4" />

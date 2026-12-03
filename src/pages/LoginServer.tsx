@@ -64,8 +64,8 @@ function CardShell({ title, children, action }: { title: string; children: React
 
 function FieldRow({ icon, label, value, extra }: { icon: React.ReactNode; label: string; value: string; extra?: string }) {
   return (
-    <div className="bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 rounded-xl flex items-start gap-2.5 border border-slate-100 dark:border-slate-800/80">
-      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 border border-slate-100 dark:border-slate-700 mt-0.5">{icon}</div>
+    <div className="bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 rounded-xl flex items-start gap-2.5 border border-slate-200 dark:border-slate-700">
+      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 mt-0.5">{icon}</div>
       <div className="flex-1 min-w-0">
         <p className="text-[10px] leading-tight text-slate-500 dark:text-slate-400 font-medium">{label}{extra ? ` ${extra}` : ''}</p>
         <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-slate-200 leading-snug break-words whitespace-normal" title={value || 'Tidak tersedia'}>{value || 'Tidak tersedia'}</p>
@@ -523,25 +523,25 @@ export default function LoginServer() {
                     {isKredensialOpen && (
                       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                         <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm pt-1">
-                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 col-span-2">
+                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700 col-span-2">
                             <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">ID Pegawai:</span>
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.idPegawai || pegawai?.id || (pegawai as any)?.id_pegawai || 'Tidak tersedia')}</span>
                               {(config?.idPegawai || pegawai?.id || (pegawai as any)?.id_pegawai) && <button onClick={() => handleCopyId(String(config?.idPegawai || pegawai?.id || (pegawai as any)?.id_pegawai))} className="p-1.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 transition-colors shrink-0">{copiedId ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}</button>}
                             </div>
                           </div>
-                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 col-span-2">
+                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700 col-span-2">
                             <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">IMEI / Device ID:</span>
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.deviceId || (pegawai as any)?.emai || (pegawai as any)?.imei || (pegawai as any)?.device_id || 'Tidak tersedia')}</span>
                               <button type="button" onClick={() => { setImeiInput(String(config?.deviceId || (pegawai as any)?.emai || (pegawai as any)?.imei || (pegawai as any)?.device_id || '')); setImeiOutput(null); setIsUpdateImeiOpen(true); }} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800/50 hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold transition-colors shrink-0"><Smartphone className="w-3.5 h-3.5" />Update</button>
                             </div>
                           </div>
-                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Latitude:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.latitude || (pegawai as any)?.lat || (pegawai as any)?.latitude || 'Tidak tersedia')}</span></div>
-                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Longitude:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.longitude || (pegawai as any)?.long || (pegawai as any)?.longitude || 'Tidak tersedia')}</span></div>
-                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">ID Lokasi:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.idLokasi || (pegawai as any)?.id_lokasi || 'Tidak tersedia')}</span></div>
-                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kode Instansi:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.kodeInstansi || (pegawai as any)?.kode_instansi || 'Tidak tersedia')}</span></div>
-                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 col-span-2"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kode Unit:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.kodeUnor || (pegawai as any)?.kode_unor || 'Tidak tersedia')}</span></div>
+                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Latitude:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.latitude || (pegawai as any)?.lat || (pegawai as any)?.latitude || 'Tidak tersedia')}</span></div>
+                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Longitude:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.longitude || (pegawai as any)?.long || (pegawai as any)?.longitude || 'Tidak tersedia')}</span></div>
+                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">ID Lokasi:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.idLokasi || (pegawai as any)?.id_lokasi || 'Tidak tersedia')}</span></div>
+                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kode Instansi:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.kodeInstansi || (pegawai as any)?.kode_instansi || 'Tidak tersedia')}</span></div>
+                          <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700 col-span-2"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kode Unit:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.kodeUnor || (pegawai as any)?.kode_unor || 'Tidak tersedia')}</span></div>
                         </div>
                       </motion.div>
                     )}
@@ -582,11 +582,11 @@ export default function LoginServer() {
           <div className="modal-layer fixed inset-0 z-[150] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsProfilePhotoViewerOpen(false)} className="absolute inset-0 bg-slate-950/80" />
             <motion.div initial={{ opacity: 0, scale: 0.95, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }} className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 flex flex-col items-center text-center z-10">
-              <div className="w-full flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-5">
+              <div className="w-full flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3 mb-5">
                 <span className="font-bold text-slate-800 dark:text-white text-sm">Foto Profil</span>
                 <button onClick={() => setIsProfilePhotoViewerOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80"><X className="w-4.5 h-4.5" /></button>
               </div>
-              <div className="relative w-52 h-52 sm:w-56 sm:h-56 rounded-full border-4 border-slate-100 dark:border-slate-800 overflow-hidden shadow-xl mb-6 group">
+              <div className="relative w-52 h-52 sm:w-56 sm:h-56 rounded-full border-4 border-slate-200 dark:border-slate-700 overflow-hidden shadow-xl mb-6 group">
                 <img src={resolvedFotoUrl} alt="Foto Profil Besar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
               </div>
               <div className="w-full space-y-3">
