@@ -423,7 +423,7 @@ async function executePresensi(acc: Account, preset: Preset, locations: Location
   const tanggal = todayWIB();
   const payload: Record<string, any> = {
     tanggal,
-    keterangan: preset.tipe === 'pulang' ? 'Presensi Pulang Otomatis' : preset.tipe === 'custom' ? 'Presensi Siang Otomatis' : 'Presensi Masuk Otomatis',
+    keterangan: 'Presensi Reguler',
     lampiran: lampiranBase64,
     sim_serial: acc.deviceId,
     lattitude: lat,
@@ -441,7 +441,7 @@ async function executePresensi(acc: Account, preset: Preset, locations: Location
     versi: acc.versi || '2.0.0',
   };
 
-  if (isDryRun()) return { ok: true, message: `[DRY RUN] Presensi ${preset.tipe} siap dikirim`, detail: `lat=${lat},lng=${lng}` };
+  if (isDryRun()) return { ok: true, message: '[DRY RUN] Presensi siap dikirim', detail: `lat=${lat},lng=${lng}` };
 
   const res = await postPonorogo('/login/absen_mobile', payload);
   const ok = isServerAccepted(res);

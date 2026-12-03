@@ -12,7 +12,7 @@ import {
 
 export type HariKerja = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 Minggu
 export type AutomationKind = 'presensi' | 'produktifitas';
-export type PresensiTipe = 'datang' | 'pulang' | 'custom';
+export type PresensiTipe = 'presensi';
 export type ProduktifitasTipe = 'mulai_tupoksi' | 'mulai_non_tupoksi';
 
 export interface AutomationAccount {
@@ -309,7 +309,9 @@ export async function saveAutomationPreset(data: Omit<AutomationPreset, 'id' | '
     accountId: String(data.accountId),
     kind: data.kind,
     nama: String(data.nama || 'Preset').trim(),
-    tipe: data.tipe,
+    // Presensi tidak lagi punya sub-tipe datang/pulang/custom: jenis presensi
+    // ditentukan dari jam server, sedangkan nama & jadwal diatur bebas di preset.
+    tipe: data.kind === 'presensi' ? 'presensi' : data.tipe,
     jamMulai: String(data.jamMulai || '07:00'),
     jamSelesai: String(data.jamSelesai || '09:00'),
     hariAktif: Array.isArray(data.hariAktif) ? data.hariAktif.map(Number) as HariKerja[] : [1,2,3,4,5],
@@ -391,11 +393,7 @@ export function formatHariAktif(hari: HariKerja[]): string {
 }
 
 export function tipeLabel(kind: AutomationKind, tipe: string): string {
-  if (kind === 'presensi') {
-    if (tipe === 'datang') return 'Presensi Datang';
-    if (tipe === 'pulang') return 'Presensi Pulang';
-    return 'Presensi Siang/Custom';
-  }
+  if (kind === 'presensi') return 'Presensi';
   if (tipe === 'mulai_tupoksi') return 'Mulai Tupoksi';
   if (tipe === 'mulai_non_tupoksi') return 'Mulai Non-Tupoksi';
   return tipe;

@@ -19,7 +19,7 @@ import {
   getAutomationMeta, setSchedulerEnabled,
   formatHariAktif, tipeLabel, makeId,
   LABEL_HARI, URUTAN_HARI,
-  type AutomationAccount, type AutomationPreset, type AutomationStockPhoto, type AutomationLog, type HariKerja, type AutomationKind, type PresensiTipe, type ProduktifitasTipe,
+  type AutomationAccount, type AutomationPreset, type AutomationStockPhoto, type AutomationLog, type HariKerja, type AutomationKind, type ProduktifitasTipe,
 } from '../lib/automation';
 
 type TabKey = 'akun' | 'preset' | 'foto' | 'log';
@@ -116,7 +116,7 @@ export default function Automasi() {
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
   const [presetKind, setPresetKind] = useState<AutomationKind>('presensi');
   const [presetForm, setPresetForm] = useState<any>({
-    accountId: '', nama: '', tipe: 'datang', jamMulai: '07:00', jamSelesai: '09:00',
+    accountId: '', nama: '', tipe: 'presensi', jamMulai: '07:00', jamSelesai: '09:00',
     hariAktif: [1,2,3,4,5] as HariKerja[], aktif: true,
     stockFotoIds: [] as string[],
     prodTipe: 'mulai_tupoksi' as ProduktifitasTipe, idTupoksi: '', namaTupoksi: '', tugas: '', keterangan: '',
@@ -241,10 +241,10 @@ export default function Automasi() {
     setError(''); setSuccess(''); setPresetKind(kind);
     if (preset) {
       setEditingPresetId(preset.id);
-      setPresetForm({ accountId: preset.accountId, nama: preset.nama, tipe: preset.kind === 'presensi' ? preset.tipe : 'datang', jamMulai: preset.jamMulai, jamSelesai: preset.jamSelesai, hariAktif: [...preset.hariAktif], aktif: preset.aktif, stockFotoIds: [...(preset.presensi?.stockFotoIds || [])], prodTipe: (preset.produktifitas?.tipe || preset.tipe || 'mulai_tupoksi') as ProduktifitasTipe, idTupoksi: preset.produktifitas?.idTupoksi || '', namaTupoksi: preset.produktifitas?.namaTupoksi || '', tugas: preset.produktifitas?.tugas || '', keterangan: preset.produktifitas?.keterangan || '', autoProduktifitas: Array.isArray(preset.presensi?.autoProduktifitas) ? preset.presensi!.autoProduktifitas.map((a: any) => ({ ...a })) : [] });
+      setPresetForm({ accountId: preset.accountId, nama: preset.nama, tipe: 'presensi', jamMulai: preset.jamMulai, jamSelesai: preset.jamSelesai, hariAktif: [...preset.hariAktif], aktif: preset.aktif, stockFotoIds: [...(preset.presensi?.stockFotoIds || [])], prodTipe: (preset.produktifitas?.tipe || preset.tipe || 'mulai_tupoksi') as ProduktifitasTipe, idTupoksi: preset.produktifitas?.idTupoksi || '', namaTupoksi: preset.produktifitas?.namaTupoksi || '', tugas: preset.produktifitas?.tugas || '', keterangan: preset.produktifitas?.keterangan || '', autoProduktifitas: Array.isArray(preset.presensi?.autoProduktifitas) ? preset.presensi!.autoProduktifitas.map((a: any) => ({ ...a })) : [] });
     } else {
       setEditingPresetId(null);
-      setPresetForm({ accountId: accounts[0]?.id || '', nama: '', tipe: kind === 'presensi' ? 'datang' : 'datang', jamMulai: kind === 'presensi' ? '07:00' : '08:00', jamSelesai: kind === 'presensi' ? '09:00' : '10:00', hariAktif: [1,2,3,4,5] as HariKerja[], aktif: true, stockFotoIds: [], prodTipe: 'mulai_tupoksi' as ProduktifitasTipe, idTupoksi: '', namaTupoksi: '', tugas: '', keterangan: '', autoProduktifitas: [] });
+      setPresetForm({ accountId: accounts[0]?.id || '', nama: '', tipe: 'presensi', jamMulai: kind === 'presensi' ? '07:00' : '08:00', jamSelesai: kind === 'presensi' ? '09:00' : '10:00', hariAktif: [1,2,3,4,5] as HariKerja[], aktif: true, stockFotoIds: [], prodTipe: 'mulai_tupoksi' as ProduktifitasTipe, idTupoksi: '', namaTupoksi: '', tugas: '', keterangan: '', autoProduktifitas: [] });
     }
     setShowPresetModal(true);
   };
@@ -269,7 +269,7 @@ export default function Automasi() {
       if (!presetForm.hariAktif.length) throw new Error('Pilih minimal satu hari aktif.');
       if (presetKind === 'presensi') {
         if (!presetForm.stockFotoIds.length) throw new Error('Pilih minimal satu foto stok untuk preset presensi.');
-        await saveAutomationPreset({ id: editingPresetId || undefined, accountId: presetForm.accountId, kind: 'presensi', nama: presetForm.nama.trim(), tipe: presetForm.tipe as PresensiTipe, jamMulai: presetForm.jamMulai, jamSelesai: presetForm.jamSelesai, hariAktif: presetForm.hariAktif, aktif: !!presetForm.aktif, presensi: { lokasiIds: [], stockFotoIds: presetForm.stockFotoIds, autoProduktifitas: (presetForm.autoProduktifitas || []).slice(0,3) } });
+        await saveAutomationPreset({ id: editingPresetId || undefined, accountId: presetForm.accountId, kind: 'presensi', nama: presetForm.nama.trim(), tipe: 'presensi', jamMulai: presetForm.jamMulai, jamSelesai: presetForm.jamSelesai, hariAktif: presetForm.hariAktif, aktif: !!presetForm.aktif, presensi: { lokasiIds: [], stockFotoIds: presetForm.stockFotoIds, autoProduktifitas: (presetForm.autoProduktifitas || []).slice(0,3) } });
       } else {
         const prodTipe = presetForm.prodTipe as ProduktifitasTipe;
         if (prodTipe === 'mulai_tupoksi' && !presetForm.idTupoksi && !presetForm.namaTupoksi) throw new Error('Isi ID/Nama Tupoksi.');
@@ -755,7 +755,7 @@ export default function Automasi() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">Preset Presensi</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Datang, pulang, atau custom. Bisa otomatis lanjut 1-3 produktivitas setelah presensi sukses.</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Atur nama dan jadwal. Jenis presensi mengikuti waktu/server, dan bisa otomatis lanjut 1-3 produktivitas setelah sukses.</p>
               </div>
               <Btn variant="primary" onClick={() => openPresetModal('presensi')}><Plus className="w-4 h-4" />Preset Presensi</Btn>
             </div>
@@ -770,7 +770,6 @@ export default function Automasi() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{p.nama}</h3>
-                            <Badge tone='slate'>{tipeLabel('presensi', p.tipe)}</Badge>
                             {p.aktif ? <Badge tone="emerald">Aktif</Badge> : <Badge tone="slate">Nonaktif</Badge>}
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{acc?.label || acc?.nama || p.accountId} • {p.jamMulai}-{p.jamSelesai} WIB • {formatHariAktif(p.hariAktif)}</p>
@@ -812,7 +811,7 @@ export default function Automasi() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{p.nama}</h3>
-                            <Badge tone={p.tipe === 'mulai_tupoksi' ? 'blue' : 'violet'}>{tipeLabel('produktifitas', p.tipe)}</Badge>
+                            <Badge tone='slate'>{tipeLabel('produktifitas', p.tipe)}</Badge>
                             {p.aktif ? <Badge tone="emerald">Aktif</Badge> : <Badge tone="slate">Nonaktif</Badge>}
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{acc?.label || acc?.nama || p.accountId} • {p.jamMulai}-{p.jamSelesai} WIB • {formatHariAktif(p.hariAktif)}</p>
@@ -918,8 +917,7 @@ export default function Automasi() {
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 break-words">
                           <span className="font-medium text-slate-600 dark:text-slate-300">{l.accountLabel || '-'}</span>
                           <span className="mx-1.5 text-slate-300 dark:text-slate-600">•</span>
-                          {tipeLabel(l.kind, l.tipe)}
-                          <span className="mx-1.5 text-slate-300 dark:text-slate-600">•</span>
+                          {l.kind === 'produktifitas' ? `${tipeLabel(l.kind, l.tipe)} • ` : ''}
                           {l.tanggal || '-'}
                         </p>
                         <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 break-words leading-relaxed">{l.message}</p>
@@ -1113,16 +1111,14 @@ export default function Automasi() {
               <Select value={presetForm.accountId} onChange={v => setPresetForm((f: any) => ({ ...f, accountId: v }))} placeholder="Pilih akun..." options={accountOptions} searchable />
             </Field>
             <Field label="Nama Preset">
-              <TextInput value={presetForm.nama} onChange={e => setPresetForm((f: any) => ({ ...f, nama: e.target.value }))} placeholder={presetKind === 'presensi' ? 'Contoh: Presensi Datang Pagi' : 'Contoh: Mulai Tupoksi Pagi'} />
+              <TextInput value={presetForm.nama} onChange={e => setPresetForm((f: any) => ({ ...f, nama: e.target.value }))} placeholder={presetKind === 'presensi' ? 'Contoh: Presensi Pagi' : 'Contoh: Mulai Tupoksi Pagi'} />
             </Field>
-            <Field label="Tipe">
-              {presetKind === 'presensi' ? (
-                <Select value={presetForm.tipe} onChange={v => setPresetForm((f: any) => ({ ...f, tipe: v }))} options={[{ value: 'datang', label: 'Datang' }, { value: 'pulang', label: 'Pulang' }, { value: 'custom', label: 'Custom' }]} />
-              ) : (
+            {presetKind === 'produktifitas' && (
+              <Field label="Tipe">
                 <Select value={presetForm.prodTipe} onChange={v => setPresetForm((f: any) => ({ ...f, prodTipe: v }))} options={[{ value: 'mulai_tupoksi', label: 'Mulai Tupoksi' }, { value: 'mulai_non_tupoksi', label: 'Mulai Non-Tupoksi' }]} />
-              )}
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
+              </Field>
+            )}
+            <div className={`grid grid-cols-2 gap-3${presetKind === 'presensi' ? ' md:col-span-2' : ''}`}>
               <Field label="Jam Mulai"><TimePicker value={presetForm.jamMulai} onChange={v => setPresetForm((f: any) => ({ ...f, jamMulai: v }))} /></Field>
               <Field label="Jam Selesai"><TimePicker value={presetForm.jamSelesai} onChange={v => setPresetForm((f: any) => ({ ...f, jamSelesai: v }))} /></Field>
             </div>
