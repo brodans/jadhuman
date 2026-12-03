@@ -307,23 +307,29 @@ input[type="file"].custom-file-input:hover::before {
 .dark .login-input-wrap:hover { border-color: rgba(100,116,139,0.58); }
 .login-input-wrap:focus-within { background-color: var(--input-bg-focus); border-color: var(--input-border-focus); box-shadow: 0 0 0 3.5px var(--input-ring); }
 .login-input-wrap input {
-  appearance: none; -webkit-appearance: none; background: transparent !important;
+  appearance: none; -webkit-appearance: none;
+  background: transparent !important;
+  border-radius: inherit;
+  font-family: inherit;
+  font-size: 14px;
   color-scheme: light;
 }
 .dark .login-input-wrap input { color-scheme: dark; }
+/* Autofill: gunakan trik transisi agar background bawaan browser tidak tampil
+   (tanpa box-shadow inset yang membuat kotak di dalam pill). */
 .login-input-wrap input:-webkit-autofill,
 .login-input-wrap input:-webkit-autofill:hover,
-.login-input-wrap input:-webkit-autofill:focus {
+.login-input-wrap input:-webkit-autofill:focus,
+.login-input-wrap input:-webkit-autofill:active {
   -webkit-text-fill-color: #0f172a;
-  -webkit-box-shadow: 0 0 0px 1000px #eef7ff inset;
-  transition: background-color 9999s ease-out 0s;
   caret-color: #0f172a;
+  transition: background-color 9999s ease-out 0s;
 }
 .dark .login-input-wrap input:-webkit-autofill,
 .dark .login-input-wrap input:-webkit-autofill:hover,
-.dark .login-input-wrap input:-webkit-autofill:focus {
+.dark .login-input-wrap input:-webkit-autofill:focus,
+.dark .login-input-wrap input:-webkit-autofill:active {
   -webkit-text-fill-color: #f1f5f9;
-  -webkit-box-shadow: 0 0 0px 1000px #152033 inset;
   caret-color: #f1f5f9;
 }
 .login-btn-primary {
