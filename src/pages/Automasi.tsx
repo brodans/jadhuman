@@ -559,7 +559,7 @@ export default function Automasi() {
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider"><Bot className="w-4 h-4" /> Automasi JADHUMAN</div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Automasi Presensi & Produktivitas</h1>
-            <p className="text-blue-100 text-sm max-w-2xl">Eksekusi otomatis via GitHub Actions cron (Vercel). Multi-akun, preset presensi, preset produktivitas, dan auto-produktivitas setelah presensi.</p>
+            <p className="text-blue-100 text-sm max-w-2xl">Kelola presensi & produktivitas otomatis multi-akun dengan preset, foto stok, dan cron GitHub Actions.</p>
             <div className="flex flex-wrap gap-2 pt-1">
               <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold">{accounts.filter(a => a.enabled).length}/{accounts.length} akun aktif</span>
               <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold">{presets.filter(p => p.aktif).length}/{presets.length} preset aktif</span>
@@ -843,7 +843,7 @@ export default function Automasi() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Foto Stok</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Foto digunakan secara acak saat eksekusi preset presensi. Bisa upload manual atau ambil dari riwayat presensi/produktifitas.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Foto dipilih acak saat presensi otomatis. Upload manual atau ambil dari riwayat.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden" onChange={e => void onUploadPhotos(e.target.files)} />
@@ -991,7 +991,7 @@ export default function Automasi() {
             </Field>
           </div>
 
-          <Field label="Pegawai Sumber (Database)" hint="Cari langsung dari database pegawai, tanpa perlu membuat akun automasi.">
+          <Field label="Pegawai Sumber (Database)">
             <div className="relative" ref={importPegawaiPickerRef}>
               <div className="relative">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
