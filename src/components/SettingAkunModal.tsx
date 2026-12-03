@@ -17,6 +17,8 @@ import {
   Edit3,
   UserPlus,
   CheckCircle2,
+  Calendar,
+  KeyRound,
 } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
@@ -820,7 +822,7 @@ export default function SettingAkunModal({ onClose, initialTab = 'pengaturan', i
               <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-700/60 rounded-2xl flex items-center justify-between shadow-sm">
                 <div>
                   <span className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                    ⚙️ Mode Developer
+                    <Settings className="w-4 h-4 text-slate-500" /> Mode Developer
                   </span>
                   <span className="text-xs text-slate-400 dark:text-slate-500 block mt-0.5">
                     Aktifkan Fitur DevMode
@@ -845,7 +847,7 @@ export default function SettingAkunModal({ onClose, initialTab = 'pengaturan', i
               <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-700/60 rounded-2xl space-y-3 shadow-sm">
                 <div>
                   <span className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                    📅 Gaya Pemilih Tanggal
+                    <Calendar className="w-4 h-4 text-slate-500" /> Gaya Pemilih Tanggal
                   </span>
                   <span className="text-xs text-slate-400 dark:text-slate-500 block mt-0.5">
                     Pilih tampilan kalender di aplikasi
@@ -874,8 +876,8 @@ export default function SettingAkunModal({ onClose, initialTab = 'pengaturan', i
                 <div className="px-4 py-3 bg-slate-50/80 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-700/60">
                   <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     {userRole === 'admin'
-                      ? '🔑 Akun Administrator'
-                      : '🔑 Akun Saya'}
+                      ? <><KeyRound className="w-3.5 h-3.5" /> Akun Administrator</>
+                      : <><KeyRound className="w-3.5 h-3.5" /> Akun Saya</>}
                   </p>
                   {userRole === 'admin' && currentAdminUsername && (
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">

@@ -154,7 +154,7 @@ function processPhotoFile(
   onError: (msg: string) => void,
 ) {
   if (!file || !file.type.match(/image.*/)) {
-    onError('❌ File bukan gambar.');
+    onError('File bukan gambar.');
     return;
   }
   onStart();
@@ -166,13 +166,13 @@ function processPhotoFile(
     try {
       const srcW = img.naturalWidth || img.width;
       const srcH = img.naturalHeight || img.height;
-      if (!srcW || !srcH) { onError('❌ Gagal memproses foto.'); return; }
+      if (!srcW || !srcH) { onError('Gagal memproses foto.'); return; }
       // APK: re-encode JPEG kualitas 50, resolusi native dipertahankan (tanpa resize)
       const canvas = document.createElement('canvas');
       canvas.width = srcW;
       canvas.height = srcH;
       const ctx = canvas.getContext('2d');
-      if (!ctx) { onError('❌ Gagal memproses foto.'); return; }
+      if (!ctx) { onError('Gagal memproses foto.'); return; }
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, srcW, srcH);
@@ -191,22 +191,22 @@ function processPhotoFile(
         dataUrl = canvas.toDataURL('image/jpeg', quality);
       }
       if (!dataUrl || dataUrl.length < 100) {
-        onError('❌ Gagal memproses foto. Coba gambar lain.');
+        onError('Gagal memproses foto. Coba gambar lain.');
         return;
       }
       const size = Math.round((dataUrl.length * 3) / 4);
       const sizeLabel = size >= 1024 * 1024
         ? `${(size / (1024 * 1024)).toFixed(2)} MB`
         : `${(size / 1024).toFixed(1)} KB`;
-      onDone(dataUrl, `✅ ${canvas.width}×${canvas.height} px · ${sizeLabel}`);
+      onDone(dataUrl, `${canvas.width}×${canvas.height} px · ${sizeLabel}`);
     } catch (err) {
       console.error('Gagal memproses foto:', err);
-      onError('❌ Gagal memproses foto. Coba pilih ulang gambar.');
+      onError('Gagal memproses foto. Coba pilih ulang gambar.');
     }
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
-    onError('❌ Foto tidak bisa dibaca. Coba pilih foto JPG/PNG dari galeri.');
+    onError('Foto tidak bisa dibaca. Coba pilih foto JPG/PNG dari galeri.');
   };
   img.src = url;
 }

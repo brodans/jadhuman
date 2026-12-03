@@ -323,7 +323,7 @@ export default function Presensi() {
       return;
     }
 
-    setFileInfo("🔄 Memproses & kompresi foto...");
+    setFileInfo("Memproses & kompresi foto...");
     setBase64Image('');
     setOutput(null);
 
@@ -335,7 +335,7 @@ export default function Presensi() {
         const srcW = img.naturalWidth || img.width;
         const srcH = img.naturalHeight || img.height;
         if (!srcW || !srcH) {
-          setFileInfo('❌ Gagal memproses foto.');
+          setFileInfo('Gagal memproses foto.');
           return;
         }
         const scale = Math.min(1, PRESENSI_LONG_SIDE / Math.max(srcW, srcH));
@@ -346,7 +346,7 @@ export default function Presensi() {
         canvas.height = outH;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          setFileInfo('❌ Gagal memproses foto.');
+          setFileInfo('Gagal memproses foto.');
           return;
         }
         ctx.imageSmoothingEnabled = true;
@@ -355,20 +355,20 @@ export default function Presensi() {
 
         const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
         if (!dataUrl || dataUrl.length < 100) {
-          setFileInfo('❌ Gagal memproses foto. Coba gambar lain.');
+          setFileInfo('Gagal memproses foto. Coba gambar lain.');
           return;
         }
         const byteLength = Math.round((dataUrl.length * 3) / 4);
         setBase64Image(dataUrl);
-        setFileInfo(`✅ ${outW}×${outH} px · ${(byteLength / 1024).toFixed(1)} KB`);
+        setFileInfo(`${outW}×${outH} px · ${(byteLength / 1024).toFixed(1)} KB`);
       } catch (error) {
         console.error('Gagal memproses foto:', error);
-        setFileInfo('❌ Gagal memproses foto. Coba pilih ulang gambar.');
+        setFileInfo('Gagal memproses foto. Coba pilih ulang gambar.');
       }
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      setFileInfo('❌ Foto tidak bisa dibaca browser. Coba pilih foto JPG/PNG.');
+      setFileInfo('Foto tidak bisa dibaca browser. Coba pilih foto JPG/PNG.');
     };
     img.src = url;
   };
@@ -492,17 +492,17 @@ export default function Presensi() {
           belum_verifikasi: data.belum_verifikasi ?? null,
           message:      data.message     || null,
         });
-        setOutput({ type: 'success', text: `✅ PRESENSI BERHASIL!\n${data.message || 'Sukses'}` });
+        setOutput({ type: 'success', text: `PRESENSI BERHASIL!\n${data.message || 'Sukses'}` });
         // Refresh status absen setelah berhasil
         const targetId = (selectedTargetPegawai?.id || selectedTargetPegawai?.id_pegawai || config.idPegawai);
         if (targetId) fetchInfoPresensi(targetId);
       } else {
         setPresensiDetail(null);
-        setOutput({ type: 'error', text: `❌ GAGAL PRESENSI\n${data.message || 'Error'}` });
+        setOutput({ type: 'error', text: `GAGAL PRESENSI\n${data.message || 'Error'}` });
       }
     } catch (err: any) {
       setPresensiDetail(null);
-      setOutput({ type: 'error', text: `❌ Network Error: ${err.message}` });
+      setOutput({ type: 'error', text: `Network Error: ${err.message}` });
     } finally {
       setLoading(false);
     }
@@ -645,7 +645,7 @@ export default function Presensi() {
                   </div>
                 ) : (
                   <div className="text-xs text-rose-500 font-semibold mt-0.5">
-                    ⚠️ Lokasi "{selectedTargetPegawai.nama_lokasi || 'Tidak diketahui'}" tidak ditemukan di database lokasi. Menggunakan koordinat default Anda.
+                    Lokasi "{selectedTargetPegawai.nama_lokasi || 'Tidak diketahui'}" tidak ditemukan di database lokasi. Menggunakan koordinat default Anda.
                   </div>
                 )}
               </div>
@@ -849,7 +849,7 @@ export default function Presensi() {
                   Masuk
                 </span>
                 <span className={`font-bold font-mono ${cekAbsen.absen_masuk ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}`}>
-                  {cekAbsen.absen_masuk ? (cekAbsen.jam_masuk ? `✓ ${cekAbsen.jam_masuk}` : '✓ Sudah') : '— Belum'}
+                  {cekAbsen.absen_masuk ? (cekAbsen.jam_masuk ? cekAbsen.jam_masuk : 'Sudah') : '— Belum'}
                 </span>
               </div>
 
@@ -860,19 +860,19 @@ export default function Presensi() {
                   Pulang
                 </span>
                 <span className={`font-bold font-mono ${cekAbsen.absen_pulang ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}`}>
-                  {cekAbsen.absen_pulang ? (cekAbsen.jam_pulang ? `✓ ${cekAbsen.jam_pulang}` : '✓ Sudah') : '— Belum'}
+                  {cekAbsen.absen_pulang ? (cekAbsen.jam_pulang ? cekAbsen.jam_pulang : 'Sudah') : '— Belum'}
                 </span>
               </div>
 
               {/* Info ijin cuti / tidak ada roster — hanya tampil jika belum ada presensi apapun */}
               {cekAbsen.ijin_cuti === true && (
                 <div className="text-[10px] text-blue-600 dark:text-blue-400 font-medium pt-1 border-t border-slate-200/50 dark:border-slate-600/30">
-                  📋 Hari ini: Izin / Cuti
+                  Hari ini: Izin / Cuti
                 </div>
               )}
               {cekAbsen.ada_roster === false && !cekAbsen.absen_masuk && !cekAbsen.absen_pulang && (
                 <div className="text-[10px] text-amber-600 dark:text-amber-400 font-medium pt-1 border-t border-slate-200/50 dark:border-slate-600/30">
-                  ⚠ Tidak ada jadwal hari ini
+                  Tidak ada jadwal hari ini
                 </div>
               )}
             </div>

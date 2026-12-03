@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FileText, Download, ExternalLink, Users, Building2, AlertTriangle, FileCheck, Loader2, BarChart3, Activity, Coins, Maximize2, X } from 'lucide-react';
+import { FileText, Download, ExternalLink, Users, Building2, AlertTriangle, FileCheck, Loader2, BarChart3, Activity, Coins, Maximize2, X, Settings, FileSpreadsheet } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import DatePicker from '../components/ui/DatePicker';
 import { getTodayWIB } from '../lib/dateFormatter';
@@ -283,7 +283,7 @@ export default function Laporan() {
         <div className="space-y-6">
           <form onSubmit={handleGenerateReport} className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-sm space-y-5">
             <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 border-b border-slate-100 dark:border-slate-700 pb-3 flex items-center gap-2">
-              <span>⚙️</span> Konfigurasi Parameter Laporan
+              <Settings className="w-4 h-4 text-slate-500" /> Konfigurasi Parameter Laporan
             </h3>
 
             {/* Parameter 1: Report Type Selection */}
@@ -378,7 +378,7 @@ export default function Laporan() {
                   }}
                   className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'pdf' ? 'border-red-500 bg-red-50/20 text-red-700 dark:text-red-400 font-extrabold ring-1 ring-red-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
                 >
-                  <span className="text-red-500">📄</span> Dokumen PDF
+                  <FileText className="w-3.5 h-3.5 text-red-500" /> Dokumen PDF
                 </button>
                 <button
                   type="button"
@@ -388,7 +388,7 @@ export default function Laporan() {
                   }}
                   className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'xls' ? 'border-emerald-500 bg-emerald-50/20 text-emerald-700 dark:text-emerald-400 font-extrabold ring-1 ring-emerald-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
                 >
-                  <span className="text-emerald-500">📊</span> Excel Spreadsheet
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" /> Excel Spreadsheet
                 </button>
               </div>
             </div>
@@ -652,11 +652,11 @@ export default function Laporan() {
                 <>
                   {reportFormat === 'xls' ? (
                     <>
-                      <span>📊</span> Generate Report Excel
+                      <FileSpreadsheet className="w-4 h-4" /> Generate Report Excel
                     </>
                   ) : (
                     <>
-                      <span>📄</span> Generate Report PDF
+                      <FileText className="w-4 h-4" /> Generate Report PDF
                     </>
                   )}
                 </>
