@@ -243,7 +243,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const canSubmit = !isLocked && !isAuthing && sanitizeUsername(state.username).length > 0 && sanitizePassword(state.pin).length > 0;
 
   return (
-    <div className="login-sky relative min-h-screen flex flex-col justify-between overflow-x-hidden font-sans antialiased">
+    <div className="login-sky relative h-[100dvh] overflow-hidden flex flex-col font-sans antialiased">
       <div className="login-sky-glow" aria-hidden="true" />
       <div className="login-orbitals" aria-hidden="true">
         <div className="login-orbital-ring login-orbital-ring-1" />
@@ -288,15 +288,15 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
         </button>
       </header>
 
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8 sm:px-6">
-        <section className="login-card relative w-full max-w-[420px] px-7 py-9 sm:px-9 sm:py-10" aria-labelledby="login-heading">
-          <div className="flex justify-center mb-6">
+      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-4 py-3 sm:py-4 sm:px-6 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <section className="login-card relative w-full max-w-[420px] px-6 py-7 sm:px-8 sm:py-8" aria-labelledby="login-heading">
+          <div className="flex justify-center mb-5">
             <div className="login-badge-icon flex items-center justify-center text-slate-800 dark:text-slate-100">
               <AppLogo className="w-7 h-7" />
             </div>
           </div>
 
-          <div className="text-center mb-7">
+          <div className="text-center mb-6">
             <h1 id="login-heading" className="font-display font-bold text-[23px] sm:text-[25px] tracking-tight text-slate-900 dark:text-slate-100 mb-2">
               Masuk ke JADHUMAN
             </h1>
@@ -404,8 +404,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
           </form>
         </section>
       </main>
-
-      <div className="h-6 sm:h-10 relative z-10" aria-hidden="true" />
     </div>
   );
 }
