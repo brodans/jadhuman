@@ -282,7 +282,7 @@ export default function Laporan() {
       <div className="grid grid-cols-1 gap-6">
         <div className="space-y-6">
           <form onSubmit={handleGenerateReport} className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-            <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 border-b border-slate-100 dark:border-slate-700 pb-3 flex items-center gap-2">
+            <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 pb-3 flex items-center gap-2">
               <Settings className="w-4 h-4 text-slate-500" /> Konfigurasi Parameter Laporan
             </h3>
 

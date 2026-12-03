@@ -253,7 +253,7 @@ function UserManagement() {
   return (
     <div className="space-y-4">
       {/* Header Controls */}
-      <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-700">
+      <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-700">
         <span className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
           <Users className="w-4 h-4 text-blue-500" /> Manajemen Pengguna
         </span>
@@ -770,7 +770,7 @@ export default function SettingAkunModal({ onClose, initialTab = 'pengaturan', i
         className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl shadow-slate-950/20 h-auto min-h-0 sm:min-h-[min(560px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col will-change-transform"
       >
         {/* Header Modal */}
-        <div className="flex justify-between items-center p-4 sm:p-5 border-b border-slate-100 dark:border-slate-700/80 shrink-0 bg-white/80 dark:bg-slate-800/80 backdrop-blur">
+        <div className="flex justify-between items-center p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700/80 shrink-0 bg-white/80 dark:bg-slate-800/80 backdrop-blur">
           <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
             <Lock className="w-5 h-5 text-blue-500" />
             Pengaturan Jadhuman
@@ -785,7 +785,7 @@ export default function SettingAkunModal({ onClose, initialTab = 'pengaturan', i
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-slate-100 dark:border-slate-700/80 shrink-0 bg-slate-50/50 dark:bg-slate-900/20">
+        <div className="flex border-b border-slate-200 dark:border-slate-700/80 shrink-0 bg-slate-50/50 dark:bg-slate-900/20">
           <button
             type="button"
             onClick={() => setActiveTab('pengaturan')}
@@ -873,7 +873,7 @@ export default function SettingAkunModal({ onClose, initialTab = 'pengaturan', i
 
               {/* Collapsible Account Settings */}
               <div className="border border-slate-200 dark:border-slate-700/80 rounded-2xl overflow-hidden shadow-sm bg-white dark:bg-slate-900/20">
-                <div className="px-4 py-3 bg-slate-50/80 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-700">
+                <div className="px-4 py-3 bg-slate-50/80 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-700">
                   <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     {userRole === 'admin'
                       ? <><KeyRound className="w-3.5 h-3.5" /> Akun Administrator</>
@@ -891,7 +891,7 @@ export default function SettingAkunModal({ onClose, initialTab = 'pengaturan', i
 
                 {/* Section: Change Admin Username */}
                 {userRole === 'admin' && (
-                  <div className="border-b border-slate-100 dark:border-slate-700">
+                  <div className="border-b border-slate-200 dark:border-slate-700">
                     <button
                       type="button"
                       onClick={() =>

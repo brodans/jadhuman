@@ -91,7 +91,7 @@ export default function Select({ value, onChange, options, placeholder = 'Pilih.
               className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl overflow-hidden"
             >
               {searchable && (
-                <div className="p-2 border-b border-slate-100 dark:border-slate-700">
+                <div className="p-2 border-b border-slate-200 dark:border-slate-700">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari..." autoFocus className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-blue-500 text-slate-800 dark:text-slate-100" />

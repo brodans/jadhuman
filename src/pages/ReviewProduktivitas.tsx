@@ -691,7 +691,7 @@ export default function ReviewProduktivitas() {
       </h3>
 
       {/* Input Section */}
-      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-4">
+      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
         <div className={`space-y-2 relative ${showPegawaiDropdown ? 'z-[60]' : 'z-20'}`} ref={pegawaiDropdownRef}>
           <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
             <User className="w-4 h-4 text-blue-500" /> {canSearchReview ? 'Cari & Pilih Atasan' : 'Atasan Langsung (Terkunci)'}
@@ -1141,7 +1141,7 @@ export default function ReviewProduktivitas() {
 
                         {/* Keterangan */}
                         {(act.keterangan || act.ket) && (
-                          <div className="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic">
+                          <div className="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic">
                             <span className="font-bold block text-[10px] text-slate-500 uppercase not-italic mb-1">Catatan Pekerjaan:</span>
                             "{act.keterangan || act.ket}"
                           </div>
@@ -1229,7 +1229,7 @@ export default function ReviewProduktivitas() {
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar flex flex-col">
             
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-blue-500" />
                 <h4 className="font-bold text-slate-800 dark:text-white">Rincian Kegiatan Kerja</h4>
@@ -1278,7 +1278,7 @@ export default function ReviewProduktivitas() {
                   </div>
 
                   {/* General Info list */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
                     <div>
                       <span className="text-[10px] text-slate-400 dark:text-slate-500 block uppercase font-bold">Nama Pegawai</span>
                       <span className="text-sm font-bold text-slate-800 dark:text-white block">{detailedKegiatan.nama || detailedKegiatan.nama_pegawai || '-'}</span>
@@ -1288,13 +1288,13 @@ export default function ReviewProduktivitas() {
                       <span className="text-sm font-mono text-slate-700 dark:text-slate-300 block">{detailedKegiatan.nip || '-'}</span>
                     </div>
                     {detailedKegiatan.instansi && (
-                      <div className="md:col-span-2 border-t border-slate-100 dark:border-slate-800 pt-2 mt-1">
+                      <div className="md:col-span-2 border-t border-slate-200 dark:border-slate-700 pt-2 mt-1">
                         <span className="text-[10px] text-slate-400 dark:text-slate-500 block uppercase font-bold">Instansi</span>
                         <span className="text-xs text-slate-700 dark:text-slate-300 block">{detailedKegiatan.instansi}</span>
                       </div>
                     )}
                     {detailedKegiatan.unor && (
-                      <div className="md:col-span-2 border-t border-slate-100 dark:border-slate-800 pt-2">
+                      <div className="md:col-span-2 border-t border-slate-200 dark:border-slate-700 pt-2">
                         <span className="text-[10px] text-slate-400 dark:text-slate-500 block uppercase font-bold">Unit Kerja (Unor)</span>
                         <span className="text-xs text-slate-700 dark:text-slate-300 block">{detailedKegiatan.unor}</span>
                       </div>
@@ -1305,21 +1305,21 @@ export default function ReviewProduktivitas() {
                   <div className="space-y-3">
                     <div>
                       <span className="text-[10px] text-slate-400 dark:text-slate-500 block uppercase font-bold">Tugas Pokok (Tupoksi)</span>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-white bg-slate-50/50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                      <p className="text-sm font-semibold text-slate-800 dark:text-white bg-slate-50/50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
                         {detailedKegiatan.tugas || '-'}
                       </p>
                     </div>
 
                     <div>
                       <span className="text-[10px] text-slate-400 dark:text-slate-500 block uppercase font-bold">Uraian / Keterangan</span>
-                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800 italic">
+                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-700 italic">
                         "{detailedKegiatan.keterangan || detailedKegiatan.ket || '-'}"
                       </p>
                     </div>
                   </div>
 
                   {/* Time frame */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 dark:bg-slate-900/30 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 dark:bg-slate-900/30 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
                     <div>
                       <span className="text-slate-400 dark:text-slate-500 block">Waktu Mulai:</span>
                       <span className="font-bold text-slate-800 dark:text-white">{formatDateTime(detailedKegiatan.tgl_mulai)}</span>
@@ -1368,7 +1368,7 @@ export default function ReviewProduktivitas() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-5 border-t border-slate-100 dark:border-slate-700 flex items-center justify-end gap-3 bg-slate-50 dark:bg-slate-900/20">
+            <div className="p-5 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-3 bg-slate-50 dark:bg-slate-900/20">
               <button
                 onClick={() => {
                   setSelectedActivity(null);
@@ -1420,7 +1420,7 @@ export default function ReviewProduktivitas() {
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl max-w-lg w-full overflow-hidden flex flex-col">
             
             {/* Header */}
-            <div className="p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
               <div className="flex items-center gap-2.5">
                 <RefreshCw className={`w-5 h-5 text-emerald-600 ${batchPhase === 'processing' ? 'animate-spin' : ''}`} />
                 <div>
@@ -1462,7 +1462,7 @@ export default function ReviewProduktivitas() {
               )}
 
               {/* Items List (shows all items with their status) */}
-              <div className="space-y-2 max-h-[220px] overflow-y-auto custom-scrollbar border border-slate-100 dark:border-slate-700 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-900/10">
+              <div className="space-y-2 max-h-[220px] overflow-y-auto custom-scrollbar border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-900/10">
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold tracking-wider block mb-2">
                   {batchPhase === 'confirm' ? 'Aktivitas yang akan Disetujui:' : 'Antrean Aktivitas:'}
                 </span>
@@ -1524,7 +1524,7 @@ export default function ReviewProduktivitas() {
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-end bg-slate-50 dark:bg-slate-900/20 gap-2">
+            <div className="p-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end bg-slate-50 dark:bg-slate-900/20 gap-2">
               {batchPhase === 'confirm' && (
                 <>
                   <button

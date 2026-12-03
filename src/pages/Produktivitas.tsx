@@ -947,7 +947,7 @@ export default function Produktivitas() {
 
           {/* ── Cari & Pilih Pegawai ── */}
           {canSearchPegawai ? (
-            <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3 relative z-40">
+            <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 relative z-40">
               <div className="relative" ref={dropdownRef}>
                 <label className="flex items-center gap-1.5 text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">
                   <User className="w-4 h-4 text-emerald-500" />
@@ -1017,7 +1017,7 @@ export default function Produktivitas() {
               )}
             </div>
           ) : (
-            <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-700">
+            <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
               <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/40 dark:bg-slate-900/20 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                 Aktivitas untuk: <strong className="text-slate-700 dark:text-slate-300">{pegawai?.nama}</strong>
@@ -1176,14 +1176,14 @@ export default function Produktivitas() {
         {showTupoksiModal && (
           <div className="modal-layer fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
             <div className="w-full max-w-lg bg-white dark:bg-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-              <div className="p-5 border-b border-slate-100 dark:border-slate-700/50 flex justify-between items-center">
+              <div className="p-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
                 <h4 className="font-bold text-lg text-slate-800 dark:text-white">Pilih Tupoksi</h4>
                 <button onClick={() => { setShowTupoksiModal(false); setSearchTupoksi(''); }}
                   className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="p-4 border-b border-slate-100 dark:border-slate-700/40">
+              <div className="p-4 border-b border-slate-200 dark:border-slate-700">
                 <div className="relative">
                   <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input type="text" placeholder="Cari tupoksi..." value={searchTupoksi} onChange={(e) => setSearchTupoksi(e.target.value)} autoFocus
@@ -1207,7 +1207,7 @@ export default function Produktivitas() {
                       return (
                         <button key={i} type="button"
                           onClick={() => { setIdTupoksi(idVal); setNamaTupoksiTerpilih(namaVal); setShowTupoksiModal(false); setSearchTupoksi(''); }}
-                          className={`w-full text-left px-5 py-4 transition-colors flex items-start gap-3 border-b border-slate-100 dark:border-slate-700/40 last:border-0 cursor-pointer group ${isSelected ? 'bg-emerald-50 dark:bg-emerald-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}>
+                          className={`w-full text-left px-5 py-4 transition-colors flex items-start gap-3 border-b border-slate-200 dark:border-slate-700 last:border-0 cursor-pointer group ${isSelected ? 'bg-emerald-50 dark:bg-emerald-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}>
                           <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 transition-colors ${isSelected ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600 group-hover:bg-emerald-400'}`} />
                           <p className={`text-sm leading-relaxed ${isSelected ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white'}`}>
                             {namaVal}

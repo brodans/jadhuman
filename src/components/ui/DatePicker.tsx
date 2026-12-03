@@ -89,7 +89,7 @@ function CustomDropdown<T extends string | number>({
       left,
       width,
       maxHeight: Math.min(EST_H, vh - MARGIN * 2),
-      zIndex: 10000,
+      zIndex: 1200,
     });
   }, []);
 

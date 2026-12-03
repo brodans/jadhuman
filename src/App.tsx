@@ -60,6 +60,7 @@ const Automasi = lazyPage('tabAutomasi');
 import LoginScreen from './components/LoginScreen';
 import DeveloperInspector from './components/DeveloperInspector';
 import AkunDropdown, { type AkunDropdownItem } from './components/ui/AkunDropdown';
+import AppLogo from './components/ui/AppLogo';
 import { db } from './lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { sendRequest } from './api';
@@ -350,12 +351,10 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {/* Sidebar Header */}
         <div className="h-[72px] flex items-center px-4 border-b border-slate-800/60 justify-between shrink-0">
           <div className={`flex items-center min-w-0 ${isExpanded ? 'gap-3' : 'gap-0 justify-center w-full'}`}>
-            <div className="relative flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 p-0.5">
-              <div className="w-full h-full bg-[#0F172A] dark:bg-[#070B14] rounded-full p-0.5 flex items-center justify-center overflow-hidden">
-                <img src="/assets/icon-192.png" alt="Logo" className="w-full h-full scale-110 object-contain" style={{ clipPath: 'circle(50%)' }} />
-              </div>
+            <div className="relative flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 dark:bg-slate-800 border border-slate-700 text-slate-100">
+              <AppLogo className="w-7 h-7" />
               {!isExpanded && (
-                <span className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-[#0F172A] dark:border-[#070B14] ${userRole === 'admin' ? 'bg-indigo-500' : 'bg-slate-400'}`} title={userRole === 'admin' ? 'Admin' : 'User'} />
+                <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#0F172A] dark:border-[#070B14] ${userRole === 'admin' ? 'bg-indigo-400' : 'bg-slate-400'}`} title={userRole === 'admin' ? 'Admin' : 'User'} />
               )}
             </div>
             <div className={`overflow-hidden transition-[max-width,opacity] duration-300 ${isExpanded ? 'max-w-[150px] opacity-100' : 'max-w-0 opacity-0'}`}>
@@ -441,7 +440,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       <div className={`flex-1 flex flex-col min-w-0 h-[100dvh] relative overflow-hidden transition-all duration-300 ${isMobileMenuOpen ? 'blur-sm pointer-events-none lg:blur-none lg:pointer-events-auto' : ''}`}>
         
         {/* Glassmorphism Header */}
-        <header className="h-[72px] bg-slate-100/80 dark:bg-[#0B1120]/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between px-4 sm:px-8 transition-colors duration-300 shrink-0 z-20 shadow-sm dark:shadow-slate-900/50">
+        <header className="h-[72px] bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 sm:px-8 transition-colors duration-300 shrink-0 z-20 shadow-sm dark:shadow-slate-900/50">
           <div className="flex items-center gap-3">
             <button onClick={() => setIsMobileMenuOpen(true)} aria-label="Buka menu" className="lg:hidden p-2 -ml-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors active:scale-95">
               <Menu className="w-5 h-5" />
