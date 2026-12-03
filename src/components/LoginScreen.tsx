@@ -301,7 +301,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
               Masuk ke JADHUMAN
             </h1>
             <p className="text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400 max-w-[300px] mx-auto">
-              Masuk dengan akun Anda untuk mengelola presensi dan produktivitas.
+              Masuk dengan akun Anda untuk melanjutkan.
             </p>
           </div>
 

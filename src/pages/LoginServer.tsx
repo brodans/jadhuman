@@ -30,22 +30,19 @@ function extractJam(dt: any): string | null {
   return tMatch ? tMatch[1] : null;
 }
 
-function StatTile({ label, value, hint, tone = 'slate', icon }: { label: string; value: string; hint: string; tone?: 'slate'|'emerald'|'amber'|'blue'|'violet'; icon: React.ReactNode }) {
+function StatTile({ label, value, hint, tone = 'slate', icon }: { label: string; value: string; hint: string; tone?: 'slate'|'emerald'; icon: React.ReactNode }) {
   const tones: Record<string, string> = {
-    slate: 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
-    emerald: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/20',
-    amber: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-300 border-amber-200 dark:border-amber-500/20',
-    blue: 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-500/20',
-    violet: 'bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-300 border-violet-200 dark:border-violet-500/20',
+    slate: 'bg-white dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700',
+    emerald: 'bg-white dark:bg-slate-800/60 text-emerald-600 dark:text-emerald-400 border-slate-200 dark:border-slate-700',
   };
   return (
-    <div className={`rounded-2xl border p-4 ${tones[tone]}`}>
+    <div className={`rounded-2xl border p-4 shadow-sm ${tones[tone]}`}>
       <div className="flex items-center justify-between gap-2 mb-3">
-        <span className="text-[11px] font-bold uppercase tracking-wider opacity-80">{label}</span>
-        <span className="opacity-80">{icon}</span>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
+        <span className={tone === 'emerald' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}>{icon}</span>
       </div>
       <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{value}</div>
-      <div className="text-[11px] mt-1 opacity-75 truncate" title={hint}>{hint}</div>
+      <div className="text-[11px] mt-1 text-slate-500 dark:text-slate-400 truncate" title={hint}>{hint}</div>
     </div>
   );
 }
@@ -439,9 +436,9 @@ export default function LoginServer() {
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatTile label="Status Hari Ini" value={jamMasukAktif ? 'Hadir' : 'Belum Absen'} hint={jamMasukAktif ? `Masuk ${jamMasukAktif}` : 'Belum ada catatan'} tone={jamMasukAktif ? 'emerald' : 'amber'} icon={jamMasukAktif ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />} />
-          <StatTile label="Jam Masuk" value={jamMasukAktif ?? '--:--'} hint="Absen datang hari ini" tone="blue" icon={<CalendarClock className="w-4 h-4" />} />
-          <StatTile label="Jam Pulang" value={jamPulangAktif ?? '--:--'} hint="Absen pulang hari ini" tone="violet" icon={<CalendarClock className="w-4 h-4" />} />
+          <StatTile label="Status Hari Ini" value={jamMasukAktif ? 'Hadir' : 'Belum Absen'} hint={jamMasukAktif ? `Masuk ${jamMasukAktif}` : 'Belum ada catatan'} tone={jamMasukAktif ? 'emerald' : 'slate'} icon={jamMasukAktif ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />} />
+          <StatTile label="Jam Masuk" value={jamMasukAktif ?? '--:--'} hint="Absen datang hari ini" tone="slate" icon={<CalendarClock className="w-4 h-4" />} />
+          <StatTile label="Jam Pulang" value={jamPulangAktif ?? '--:--'} hint="Absen pulang hari ini" tone="slate" icon={<CalendarClock className="w-4 h-4" />} />
           <StatTile label="Lokasi Absen" value={lokasiTerdaftar ? 'Terdaftar' : 'Belum'} hint={lokasiLabel || (lokasiTerdaftar ? 'Lokasi tersedia' : 'Belum terdaftar')} tone={lokasiTerdaftar ? 'emerald' : 'slate'} icon={<MapPin className="w-4 h-4" />} />
         </div>
 
