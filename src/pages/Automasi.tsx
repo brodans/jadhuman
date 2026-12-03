@@ -676,7 +676,7 @@ export default function Automasi() {
                             <label key={p.id} className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${sel ? 'border-blue-200 bg-blue-50/50 dark:border-blue-500/30 dark:bg-blue-500/5' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/30'}`}>
                               <input type="checkbox" checked={sel} onChange={() => setCopySelectedProdPresetIds(prev => sel ? prev.filter(x => x !== p.id) : [...prev, p.id])} className="mt-0.5 accent-blue-600" />
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2 flex-wrap"><span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{p.nama}</span><Badge tone={p.tipe === 'mulai_tupoksi' ? 'blue' : 'violet'}>{tipeLabel('produktifitas', p.tipe)}</Badge></div>
+                                <div className="flex items-center gap-2 flex-wrap"><span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{p.nama}</span><Badge tone='slate'>{tipeLabel('produktifitas', p.tipe)}</Badge></div>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{p.jamMulai}-{p.jamSelesai} WIB • {formatHariAktif(p.hariAktif)}</p>
                               </div>
                             </label>
@@ -770,14 +770,14 @@ export default function Automasi() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{p.nama}</h3>
-                            <Badge tone={p.tipe === 'datang' ? 'emerald' : p.tipe === 'pulang' ? 'amber' : 'violet'}>{tipeLabel('presensi', p.tipe)}</Badge>
-                            {p.aktif ? <Badge tone="blue">Aktif</Badge> : <Badge tone="slate">Nonaktif</Badge>}
+                            <Badge tone='slate'>{tipeLabel('presensi', p.tipe)}</Badge>
+                            {p.aktif ? <Badge tone="emerald">Aktif</Badge> : <Badge tone="slate">Nonaktif</Badge>}
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{acc?.label || acc?.nama || p.accountId} • {p.jamMulai}-{p.jamSelesai} WIB • {formatHariAktif(p.hariAktif)}</p>
                           <p className="text-[11px] text-slate-400 mt-1">Foto: {(p.presensi?.stockFotoIds || []).length} • Auto Produktivitas: {auto.length}</p>
                           {auto.length > 0 && (
                             <div className="flex flex-wrap gap-1.5 mt-2">
-                              {auto.map((a, i) => <span key={i} className="inline-flex items-center px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">{i+1}. {a.tipe === 'mulai_tupoksi' ? (a.namaTupoksi || 'Tupoksi') : (a.tugas || 'Non-Tupoksi')}</span>)}
+                              {auto.map((a, i) => <span key={i} className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 text-[11px] font-medium">{i+1}. {a.tipe === 'mulai_tupoksi' ? (a.namaTupoksi || 'Tupoksi') : (a.tugas || 'Non-Tupoksi')}</span>)}
                             </div>
                           )}
                         </div>
@@ -813,7 +813,7 @@ export default function Automasi() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{p.nama}</h3>
                             <Badge tone={p.tipe === 'mulai_tupoksi' ? 'blue' : 'violet'}>{tipeLabel('produktifitas', p.tipe)}</Badge>
-                            {p.aktif ? <Badge tone="blue">Aktif</Badge> : <Badge tone="slate">Nonaktif</Badge>}
+                            {p.aktif ? <Badge tone="emerald">Aktif</Badge> : <Badge tone="slate">Nonaktif</Badge>}
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{acc?.label || acc?.nama || p.accountId} • {p.jamMulai}-{p.jamSelesai} WIB • {formatHariAktif(p.hariAktif)}</p>
                           <p className="text-[11px] text-slate-400 mt-1">{p.tipe === 'mulai_tupoksi' ? `Tupoksi: ${p.produktifitas?.namaTupoksi || p.produktifitas?.idTupoksi || '-'}` : `Tugas: ${p.produktifitas?.tugas || '-'}`}</p>
@@ -889,9 +889,9 @@ export default function Automasi() {
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold"><Clock className="w-3.5 h-3.5" />Otomatis terhapus setelah 3 hari</span>
-              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">Sukses: {logs.filter(l=>l.status==='success').length}</span>
-              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold">Gagal: {logs.filter(l=>l.status==='failed').length}</span>
-              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold">Dilewati: {logs.filter(l=>l.status==='skipped').length}</span>
+              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">Sukses {logs.filter(l=>l.status==='success').length}</span>
+              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">Gagal {logs.filter(l=>l.status==='failed').length}</span>
+              <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">Dilewati {logs.filter(l=>l.status==='skipped').length}</span>
             </div>
           </div>
 
@@ -912,7 +912,7 @@ export default function Automasi() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <Badge tone={statusTone as any}>{statusLabel}</Badge>
-                          <Badge tone={l.kind === 'presensi' ? 'blue' : 'violet'}>{l.kind === 'presensi' ? 'Presensi' : 'Produktivitas'}</Badge>
+                          <Badge tone='slate'>{l.kind === 'presensi' ? 'Presensi' : 'Produktivitas'}</Badge>
                           <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{l.presetNama || 'Preset'}</span>
                         </div>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 break-words">
