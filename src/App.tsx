@@ -60,6 +60,7 @@ const Automasi = lazyPage('tabAutomasi');
 import LoginScreen from './components/LoginScreen';
 import DeveloperInspector from './components/DeveloperInspector';
 import AkunDropdown, { type AkunDropdownItem } from './components/ui/AkunDropdown';
+import ConfirmDialog from './components/ui/ConfirmDialog';
 import AppLogo from './components/ui/AppLogo';
 import { db } from './lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
@@ -162,6 +163,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   // Filter pages berdasarkan permissions
   const visiblePages = React.useMemo(() => PAGES.filter(page => {
@@ -300,6 +302,13 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         return;
       }
 
+      if (isLogoutConfirmOpen) {
+        setIsLogoutConfirmOpen(false);
+        const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
+        window.history.pushState(null, '', currentPage.path || '/beranda');
+        return;
+      }
+
       if (isUserMgmtOpen) {
         setIsUserMgmtOpen(false);
         const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
@@ -326,7 +335,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [isSettingsOpen, isUserMgmtOpen, isMobileMenuOpen, activePage]);
+  }, [isLogoutConfirmOpen, isSettingsOpen, isUserMgmtOpen, isMobileMenuOpen, activePage]);
 
   React.useEffect(() => {
     const closeInspector = () => setDeveloperMode(false);
@@ -358,22 +367,20 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       <aside className={`bg-[#0F172A] dark:bg-[#070B14] border-r border-slate-800/50 flex flex-col h-full fixed inset-y-0 left-0 lg:relative lg:inset-y-auto lg:left-auto lg:flex transition-all duration-300 ease-in-out z-40 shadow-2xl lg:shadow-none ${isSidebarExpanded ? 'w-64' : 'w-[84px]'} ${isMobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'}`}>
         
         {/* Sidebar Header */}
-        <div className="h-[72px] flex items-center px-4 border-b border-slate-800/60 justify-between shrink-0">
-          <div className={`flex items-center min-w-0 ${isExpanded ? 'gap-3' : 'gap-0 justify-center w-full'}`}>
+        <div className="h-[72px] flex items-center px-4 border-b border-slate-800/60 justify-between shrink-0 overflow-hidden">
+          <div className="flex items-center min-w-0 gap-3 flex-1">
             <div className="relative flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 dark:bg-slate-800 border border-slate-700 text-slate-100">
               <AppLogo className="w-7 h-7" />
-              {!isExpanded && (
-                <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#0F172A] dark:border-[#070B14] ${userRole === 'admin' ? 'bg-indigo-400' : 'bg-slate-400'}`} title={userRole === 'admin' ? 'Admin' : 'User'} />
-              )}
+              <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#0F172A] dark:border-[#070B14] transition-all duration-300 ease-out ${!isExpanded ? 'opacity-100 scale-100' : 'opacity-0 scale-75'} ${userRole === 'admin' ? 'bg-indigo-400' : 'bg-slate-400'}`} aria-hidden="true" />
             </div>
-            <div className={`overflow-hidden transition-[max-width,opacity] duration-300 ${isExpanded ? 'max-w-[150px] opacity-100' : 'max-w-0 opacity-0'}`}>
+            <div className={`min-w-0 overflow-hidden transition-all duration-300 ease-out ${isExpanded ? 'max-w-[150px] opacity-100 translate-x-0' : 'max-w-0 opacity-0 -translate-x-1'}`}>
               <span className="block whitespace-nowrap font-bold text-lg tracking-tight text-white font-display leading-tight">JADHUMAN</span>
               <span className={`inline-flex mt-1 items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${userRole === 'admin' ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/20' : 'bg-slate-700/70 text-slate-300 border border-slate-600/50'}`}>
                 {userRole === 'admin' ? 'Admin' : 'User'}
               </span>
             </div>
           </div>
-          <button onClick={() => setIsMobileMenuOpen(false)} aria-label="Tutup menu" className={`lg:hidden text-slate-400 hover:text-white flex-shrink-0 transition-colors p-1.5 rounded-lg hover:bg-slate-800 ${isExpanded ? '' : 'hidden'}`}>
+          <button onClick={() => setIsMobileMenuOpen(false)} aria-label="Tutup menu" className={`lg:hidden text-slate-400 hover:text-white flex-shrink-0 transition-all duration-200 p-1.5 rounded-lg hover:bg-slate-800 ${isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -424,7 +431,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {/* Logout Footer */}
         <div className="mt-auto p-3.5 border-t border-slate-800/60 bg-gradient-to-b from-transparent to-slate-900/50 shrink-0">
           <button
-            onClick={handleLogout}
+            onClick={() => setIsLogoutConfirmOpen(true)}
             className="w-full h-11 flex items-center rounded-xl text-left font-medium transition-all duration-200 group text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 px-3.5"
             title={!isExpanded ? 'Keluar Aplikasi' : undefined}
           >
@@ -505,8 +512,8 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                 }] : []),
                 {
                   id: 'logout',
-                  label: 'Keluar',
-                  hint: 'Keluar dari akun JADHUMAN',
+                  label: 'Keluar Sesi',
+                  hint: 'Akhiri sesi untuk ganti akun',
                   icon: <LogOut className="w-4 h-4 text-rose-500" />,
                   tone: 'danger' as const,
                   onClick: handleLogout,
@@ -560,6 +567,17 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
           </Suspense>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={isLogoutConfirmOpen}
+        onClose={() => setIsLogoutConfirmOpen(false)}
+        onConfirm={() => { setIsLogoutConfirmOpen(false); handleLogout(); }}
+        title="Keluar Aplikasi"
+        message="Apakah Anda yakin ingin keluar dari JADHUMAN?"
+        confirmLabel="Keluar"
+        cancelLabel="Batal"
+        tone="danger"
+      />
 
       <DeveloperInspector enabled={developerMode} />
     </div>
