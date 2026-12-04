@@ -47,7 +47,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
   return <div className={`bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8 ${className}`}>{children}</div>;
 }
 
-function Btn({ children, onClick, variant = 'ghost', disabled, type = 'button', className = '' }: { children: React.ReactNode; onClick?: () => void; variant?: 'ghost'|'primary'|'danger'|'success'|'warning'; disabled?: boolean; type?: 'button'|'submit'; className?: string }) {
+function Btn({ children, onClick, variant = 'ghost', disabled, type = 'button', className = '', ...rest }: { children: React.ReactNode; onClick?: () => void; variant?: 'ghost'|'primary'|'danger'|'success'|'warning'; disabled?: boolean; type?: 'button'|'submit'; className?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const base = 'inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none';
   const cls: Record<string,string> = {
     ghost: 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700',
@@ -56,7 +56,7 @@ function Btn({ children, onClick, variant = 'ghost', disabled, type = 'button', 
     success: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20',
     warning: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-500/20',
   };
-  return <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${cls[variant]} ${className}`.trim()}>{children}</button>;
+  return <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${cls[variant]} ${className}`.trim()} {...rest}>{children}</button>;
 }
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
