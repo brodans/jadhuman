@@ -194,6 +194,98 @@ async function resolvePhotoBase64(photo: Photo): Promise<string | null> {
   }
 }
 
+const AUTO_END_MINUTES = 120;
+
+function parseWibDate(ts: string): number {
+  if (!ts) return NaN;
+  const s = String(ts).trim();
+  // "YYYY-MM-DD HH:mm:ss" atau ISO - perlakukan sebagai WIB jika tanpa offset
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)) {
+    const iso = s.replace(' ', 'T');
+    const ms = Date.parse(iso + '+07:00');
+    return ms;
+  }
+  const ms = Date.parse(s.replace(' ', 'T'));
+  return ms;
+}
+
+async function autoEndOngoingProduktivitas(db: admin.firestore.Firestore, accounts: Account[], tanggal: string) {
+  let ended = 0, checked = 0, errors = 0;
+  const details: string[] = [];
+  for (const acc of accounts) {
+    if (!acc?.enabled || !acc?.idPegawai) continue;
+    try {
+      const res = await postPonorogo('/Tupoksi/ambilDataAktivitas', {
+        id_pegawai: acc.idPegawai,
+        tgl_mulai: tanggal,
+        tgl_akhir: tanggal,
+      });
+      const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+      const active = rows.filter((x: any) => {
+        const st = String(x?.status || '').toUpperCase();
+        const selesai = x?.tgl_selesai;
+        return st === 'BELUM DIAKHIRI' || st === 'PROSES' || selesai === null || selesai === undefined || selesai === '';
+      });
+      for (const task of active) {
+        checked++;
+        const taskId = String(task?.id || task?.id_log || task?.id_aktifitas || '').trim();
+        if (!taskId) continue;
+        const startMs = parseWibDate(String(task?.tgl_mulai || task?.tgl || ''));
+        if (!Number.isFinite(startMs)) continue;
+        const elapsedMin = (Date.now() - startMs) / 60000;
+        if (elapsedMin < AUTO_END_MINUTES) continue;
+
+        const dedupKey = `${acc.id}__autoend__${taskId}__${tanggal}`;
+        const dedupRef = db.collection(COLL_RUNTIME).doc(dedupKey);
+        const dedupSnap = await dedupRef.get();
+        if (dedupSnap.exists && (dedupSnap.data() as any)?.executed) continue;
+
+        const payload = {
+          id_pegawai: acc.idPegawai,
+          id_aktifitas: taskId,
+          id_log: taskId,
+          id: taskId,
+          lampiran: '',
+          lokasi: '',
+        };
+
+        if (isDryRun()) {
+          details.push(`[DRY] ${acc.nama || acc.nip}: ${taskId} (${Math.floor(elapsedMin)}m)`);
+          ended++;
+          continue;
+        }
+
+        const endRes = await postPonorogo('/Tupoksi/akhiriAktivitas', payload);
+        const ok = isServerAccepted(endRes);
+        const nowMs = Date.now();
+        const msg = String(endRes?.message || endRes?.msg || (ok ? 'Auto-akhiri 2 jam' : 'Gagal auto-akhiri')).slice(0, 300);
+        await dedupRef.set({
+          key: dedupKey, accountId: acc.id, taskId, tanggal,
+          executed: ok, executedAt: nowMs, status: ok ? 'success' : 'failed',
+          message: msg, elapsedMin: Math.floor(elapsedMin),
+          _server: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true });
+        await db.collection(COLL_LOGS).doc(`${dedupKey}_${nowMs}`).set({
+          accountId: acc.id, presetId: 'auto-end', presetNama: 'Auto Akhiri Produktivitas (2 jam)',
+          accountLabel: acc.label || acc.nama || acc.nip,
+          kind: 'produktifitas', tipe: 'auto_end', tanggal,
+          status: ok ? 'success' : 'failed', message: msg,
+          detail: JSON.stringify({ taskId, elapsedMin: Math.floor(elapsedMin), res: endRes }).slice(0, 1000),
+          executedAt: nowMs, trigger: 'cron',
+          _server: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true });
+
+        if (ok) { ended++; details.push(`OK ${acc.nama || acc.nip}:${taskId}`); }
+        else { errors++; details.push(`FAIL ${acc.nama || acc.nip}:${taskId} ${msg}`); }
+      }
+    } catch (e: any) {
+      errors++;
+      warn('autoEnd check failed for', acc.id, e?.message || e);
+    }
+  }
+  return { ended, checked, errors, details };
+}
+
 export async function runAutomation() {
   const app = initFirebase();
   const db = admin.firestore();
@@ -224,10 +316,14 @@ export async function runAutomation() {
 
   log(`Loaded: ${accounts.length} accounts, ${presets.length} presets, ${locations.length} locations, ${photos.length} photos`);
 
+  // Auto-akhiri produktivitas yang sudah berjalan >= 2 jam.
+  const autoEnd = await autoEndOngoingProduktivitas(db, accounts.filter(a => a.enabled), tanggal);
+  log(`Auto-end produktivitas: ended=${autoEnd.ended} checked=${autoEnd.checked} errors=${autoEnd.errors}`);
+
   const accById = new Map(accounts.map(a => [a.id, a]));
 
   let executed = 0, skipped = 0, failed = 0;
-  const summary: string[] = [];
+  const summary: string[] = [...autoEnd.details.slice(0, 10)];
 
   for (const preset of presets) {
     try {
