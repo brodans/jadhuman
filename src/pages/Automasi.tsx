@@ -756,7 +756,7 @@ export default function Automasi() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">Preset Presensi</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Atur nama dan jadwal. Jenis presensi mengikuti waktu/server, dan bisa otomatis lanjut 1-3 produktivitas setelah sukses.</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Atur jadwal presensi otomatis, foto stok, dan auto-lanjut produktivitas setelah presensi sukses.</p>
               </div>
               <Btn variant="primary" onClick={() => openPresetModal('presensi')}><Plus className="w-4 h-4" />Preset Presensi</Btn>
             </div>
@@ -798,7 +798,7 @@ export default function Automasi() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">Preset Produktivitas</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Mulai tupoksi atau non-tupoksi secara otomatis sesuai jadwal.</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Mulai produktivitas tupoksi/non-tupoksi otomatis sesuai jadwal; otomatis diakhiri setelah 2 jam.</p>
               </div>
               <Btn variant="primary" onClick={() => openPresetModal('produktifitas')}><Plus className="w-4 h-4" />Preset Produktivitas</Btn>
             </div>

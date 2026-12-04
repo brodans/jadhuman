@@ -159,8 +159,9 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const { pegawai, setPegawai, setConfig, setLoginForm, activePage, setActivePage, tabPermissions, currentUser, userRole, setCurrentUser, autoLoginTrigger, developerMode, setDeveloperMode } = useAppContext();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
-  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
-  const [settingsInitial, setSettingsInitial] = useState<{tab:'pengaturan'|'pengguna'; section:'none'|'username'|'password'}>({ tab: 'pengaturan', section: 'none' });
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
+  const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
 
   // Filter pages berdasarkan permissions
   const visiblePages = React.useMemo(() => PAGES.filter(page => {
@@ -299,8 +300,15 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         return;
       }
 
-      if (isPinModalOpen) {
-        setIsPinModalOpen(false);
+      if (isUserMgmtOpen) {
+        setIsUserMgmtOpen(false);
+        const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
+        window.history.pushState(null, '', currentPage.path || '/beranda');
+        return;
+      }
+
+      if (isSettingsOpen) {
+        setIsSettingsOpen(false);
         const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
         window.history.pushState(null, '', currentPage.path || '/beranda');
         return;
@@ -318,7 +326,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [isPinModalOpen, isMobileMenuOpen, activePage]);
+  }, [isSettingsOpen, isUserMgmtOpen, isMobileMenuOpen, activePage]);
 
   React.useEffect(() => {
     const closeInspector = () => setDeveloperMode(false);
@@ -464,9 +472,9 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                 {
                   id: 'pengaturan-akun',
                   label: 'Pengaturan Akun',
-                  hint: 'Kelola akun, keamanan, dan preferensi',
+                  hint: 'Gaya tanggal, username, dan password',
                   icon: <Settings className="w-4 h-4 text-slate-500 dark:text-slate-400" />,
-                  onClick: () => { setSettingsInitial({ tab: 'pengaturan', section: 'none' }); setIsPinModalOpen(true); },
+                  onClick: () => { setSettingsSection('none'); setIsSettingsOpen(true); },
                 },
                 ...(pegawai ? [{
                   id: 'ubah-password-server',
@@ -486,7 +494,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                   label: 'Manajemen Pengguna',
                   hint: 'Kelola user dan permission akses',
                   icon: <Shield className="w-4 h-4 text-slate-500 dark:text-slate-400" />,
-                  onClick: () => { setSettingsInitial({ tab: 'pengguna', section: 'none' }); setIsPinModalOpen(true); },
+                  onClick: () => setIsUserMgmtOpen(true),
                 }] : []),
                 ...(userRole === 'admin' ? [{
                   id: 'dev-inspector',
@@ -539,17 +547,16 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       </div>
 
       <AnimatePresence>
-        {isPinModalOpen && (
-          <Suspense fallback={
-            <div
-              className="modal-layer fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60"
-              role="status"
-              aria-label="Memuat pengaturan akun"
-            >
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            </div>
-          }>
-            <LazySettingAkunModal onClose={() => setIsPinModalOpen(false)} initialTab={settingsInitial.tab} initialSection={settingsInitial.section} />
+        {isSettingsOpen && (
+          <Suspense fallback={null}>
+            <LazySettingAkunModal onClose={() => setIsSettingsOpen(false)} initialSection={settingsSection} />
+          </Suspense>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isUserMgmtOpen && (
+          <Suspense fallback={null}>
+            <LazyUserManagementModal onClose={() => setIsUserMgmtOpen(false)} />
           </Suspense>
         )}
       </AnimatePresence>
@@ -560,6 +567,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
 }
 
 const LazySettingAkunModal = React.lazy(() => import('./components/SettingAkunModal'));
+const LazyUserManagementModal = React.lazy(() => import('./components/UserManagementModal'));
 
 export default function App() {
   const { isDarkMode, toggleDarkMode } = useDarkMode();
