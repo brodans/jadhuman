@@ -15,9 +15,7 @@
     <link rel="manifest" href="/manifest.json" />
 
     <!-- ─── Theme color (diupdate oleh JS saat toggle dark mode) ── -->
-    <meta name="theme-color" id="theme-color-meta" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)"  content="#0B1120" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" id="theme-color-meta" content="#f8fafc" />
 
     <!-- ─── iOS / Apple PWA ─────────────────────────────── -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -41,11 +39,13 @@
         try {
           var theme = localStorage.getItem('theme');
           var dark = theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var bg = dark ? '#0B1120' : '#f8fafc';
           document.documentElement.classList.toggle('dark', dark);
-          document.body.style.background = dark ? '#0B1120' : '#f8fafc';
-          // Sync theme-color meta dengan tema
+          document.documentElement.classList.toggle('light', !dark);
+          document.documentElement.style.backgroundColor = bg;
+          document.body.style.backgroundColor = bg;
           var metaTheme = document.getElementById('theme-color-meta');
-          if (metaTheme) metaTheme.setAttribute('content', dark ? '#0B1120' : '#f8fafc');
+          if (metaTheme) metaTheme.setAttribute('content', bg);
         } catch(e) {}
       })();
     </script>
