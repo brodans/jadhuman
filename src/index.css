@@ -9,6 +9,14 @@
 }
 
 @layer base {
+  /* Pergantian tema: matikan transisi sementara agar tidak glitch/jank. */
+  html.disable-transitions,
+  html.disable-transitions *,
+  html.disable-transitions *::before,
+  html.disable-transitions *::after {
+    transition: none !important;
+  }
+
   /* ─── Anti-zoom & Stable Layout ─────────────────────────────────── */
   html {
     /* Prevent font size inflation di iOS Safari saat orientasi berubah */

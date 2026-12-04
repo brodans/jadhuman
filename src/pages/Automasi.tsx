@@ -580,9 +580,9 @@ export default function Automasi() {
             </button>
           </div>
 
-          <div className="flex gap-2">
-            <Btn variant="ghost" className="flex-1 sm:flex-none" onClick={() => setShowRunNow(true)}><Play className="w-4 h-4" />Run Now</Btn>
-            <Btn variant="ghost" className="flex-1 sm:flex-none" onClick={() => void refreshAll()}><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Btn>
+          <div className="flex items-center gap-2">
+            <Btn variant="ghost" className="h-11 px-4" onClick={() => setShowRunNow(true)}><Play className="w-4 h-4" />Run Now</Btn>
+            <Btn variant="ghost" className="h-11 w-11 !px-0 shrink-0" onClick={() => void refreshAll()} aria-label="Refresh" title="Refresh"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /></Btn>
           </div>
         </div>
       </div>
