@@ -106,19 +106,179 @@ function Clock() {
   );
 }
 
-function PageLoading() {
+function SkeletonBlock({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+  return <div className={`bg-slate-200/70 dark:bg-slate-700/40 rounded-xl ${className}`} style={style} />;
+}
+
+function BerandaSkeleton() {
   return (
     <div className="w-full space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
-      <div className="h-8 w-48 rounded-lg bg-slate-200/60 dark:bg-slate-800/60" />
-      <div className="h-32 w-full rounded-2xl bg-slate-200/50 dark:bg-slate-800/50" />
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="h-40 rounded-2xl bg-slate-200/40 dark:bg-slate-800/40" />
-        <div className="h-40 rounded-2xl bg-slate-200/40 dark:bg-slate-800/40" />
-        <div className="h-40 rounded-2xl bg-slate-200/40 dark:bg-slate-800/40 hidden lg:block" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <SkeletonBlock className="h-3 w-20 rounded-md" />
+              <SkeletonBlock className="h-8 w-8 rounded-lg" />
+            </div>
+            <SkeletonBlock className="h-7 w-24 mb-2" />
+            <SkeletonBlock className="h-3 w-28 rounded-md" />
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+          <div className="flex items-center justify-between gap-3 mb-5">
+            <SkeletonBlock className="h-5 w-36" />
+          </div>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <SkeletonBlock className="w-16 h-16 sm:w-20 sm:h-20 rounded-full shrink-0" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <SkeletonBlock className="h-5 w-44 max-w-full" />
+                <SkeletonBlock className="h-5 w-32 max-w-full rounded-md" />
+              </div>
+            </div>
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
+                <SkeletonBlock className="w-8 h-8 rounded-lg shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <SkeletonBlock className="h-2.5 w-20 rounded-md" />
+                  <SkeletonBlock className="h-3.5 w-3/4 rounded-md" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+          <div className="flex items-center justify-between gap-3 mb-5">
+            <SkeletonBlock className="h-5 w-24" />
+          </div>
+          <div className="space-y-2.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50">
+                <SkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <SkeletonBlock className="h-4 w-32 rounded-md" />
+                  <SkeletonBlock className="h-3 w-40 max-w-full rounded-md" />
+                </div>
+                <SkeletonBlock className="w-4 h-4 rounded-md shrink-0" />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
       <span className="sr-only">Memuat halaman...</span>
     </div>
   );
+}
+
+function AutomasiSkeleton() {
+  return (
+    <div className="w-full space-y-6 pb-8 animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          <SkeletonBlock className="h-7 sm:h-8 w-32" />
+          <SkeletonBlock className="h-4 w-64 max-w-full rounded-md" />
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-3 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm min-h-[58px] min-w-[220px]">
+            <div className="flex items-center gap-3">
+              <SkeletonBlock className="w-2.5 h-2.5 rounded-full shrink-0" />
+              <div className="space-y-1.5">
+                <SkeletonBlock className="h-3 w-24 rounded-md" />
+                <SkeletonBlock className="h-2.5 w-36 rounded-md" />
+              </div>
+            </div>
+            <SkeletonBlock className="h-7 w-12 rounded-full shrink-0" />
+          </div>
+          <div className="flex items-center gap-2">
+            <SkeletonBlock className="h-11 w-[106px] rounded-xl" />
+            <SkeletonBlock className="h-11 w-11 rounded-xl shrink-0" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        {[72, 78, 90, 56].map((w, i) => (
+          <SkeletonBlock key={i} className={`h-[42px] rounded-xl shrink-0`} style={{ width: w }} />
+        ))}
+      </div>
+
+      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="space-y-2">
+            <SkeletonBlock className="h-6 w-40" />
+            <SkeletonBlock className="h-4 w-80 max-w-full rounded-md" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <SkeletonBlock className="h-10 w-32 rounded-xl" />
+            <SkeletonBlock className="h-10 w-32 rounded-xl" />
+          </div>
+        </div>
+        <div className="space-y-3">
+          {[0, 1].map((i) => (
+            <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 bg-slate-50/40 dark:bg-slate-900/20">
+              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <SkeletonBlock className="h-4 w-40 rounded-md" />
+                    <SkeletonBlock className="h-5 w-14 rounded-full" />
+                  </div>
+                  <SkeletonBlock className="h-3 w-72 max-w-full rounded-md" />
+                  <SkeletonBlock className="h-3 w-52 max-w-full rounded-md" />
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <SkeletonBlock className="h-10 w-24 rounded-xl" />
+                  <SkeletonBlock className="h-10 w-20 rounded-xl" />
+                  <SkeletonBlock className="h-10 w-10 rounded-xl" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+function GenericSkeleton() {
+  return (
+    <div className="w-full space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="space-y-2">
+        <SkeletonBlock className="h-7 w-48" />
+        <SkeletonBlock className="h-4 w-72 max-w-full rounded-md" />
+      </div>
+      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <SkeletonBlock className="h-5 w-40" />
+          <SkeletonBlock className="h-10 w-32 rounded-xl" />
+        </div>
+        <div className="space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 space-y-2">
+                  <SkeletonBlock className="h-4 w-48 max-w-full rounded-md" />
+                  <SkeletonBlock className="h-3 w-72 max-w-full rounded-md" />
+                </div>
+                <SkeletonBlock className="h-9 w-20 rounded-xl shrink-0" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+function PageLoading({ pageId }: { pageId?: string }) {
+  if (pageId === 'tabLogin') return <BerandaSkeleton />;
+  if (pageId === 'tabAutomasi') return <AutomasiSkeleton />;
+  return <GenericSkeleton />;
 }
 
 class PageErrorBoundary extends React.Component<React.PropsWithChildren<{ pageId: string }>, { error: Error | null }> {
@@ -537,7 +697,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
           <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 w-full">
             <div className="mx-auto min-w-0 w-full max-w-[1600px]">
               <PageErrorBoundary key={activePageData.id} pageId={activePageData.id}>
-                <Suspense fallback={<PageLoading />}>
+                <Suspense fallback={<PageLoading pageId={activePageData.id} />}>
                   <motion.div
                     key={activePageData.id}
                     initial={{ opacity: 0, y: 10 }}
