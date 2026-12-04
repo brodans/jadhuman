@@ -317,5 +317,6 @@ export function tipeLabel(kind: AutomationKind, tipe: string): string {
   if (kind === 'presensi') return 'Presensi';
   if (tipe === 'mulai_tupoksi') return 'Mulai Tupoksi';
   if (tipe === 'mulai_non_tupoksi') return 'Mulai Non-Tupoksi';
+  if (tipe === 'auto_end') return 'Auto Akhiri (2 jam)';
   return tipe;
 }
