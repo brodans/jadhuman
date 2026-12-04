@@ -10,22 +10,27 @@ export function useDarkMode() {
 
   useEffect(() => {
     const root = window.document.documentElement;
+    const body = window.document.body;
     const metaThemeColor = document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
 
     // Nonaktifkan transisi sementara agar pergantian tema instan & tidak glitch di mobile.
     root.classList.add('disable-transitions');
 
+    const bg = isDarkMode ? '#0B1120' : '#f8fafc';
+
     if (isDarkMode) {
       root.classList.add('dark');
       root.classList.remove('light');
       localStorage.setItem('theme', 'dark');
-      if (metaThemeColor) metaThemeColor.setAttribute('content', '#0B1120');
     } else {
       root.classList.add('light');
       root.classList.remove('dark');
       localStorage.setItem('theme', 'light');
-      if (metaThemeColor) metaThemeColor.setAttribute('content', '#f8fafc');
     }
+
+    root.style.backgroundColor = bg;
+    body.style.backgroundColor = bg;
+    if (metaThemeColor) metaThemeColor.setAttribute('content', bg);
 
     // Paksa reflow lalu aktifkan kembali transisi.
     void root.offsetHeight;
