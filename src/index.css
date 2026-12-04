@@ -25,7 +25,9 @@
     text-size-adjust: 100%;
     /* Fill-available height agar iOS Safari tidak ada gap */
     height: -webkit-fill-available;
+    color-scheme: light;
   }
+  html.dark { color-scheme: dark; }
 
   body {
     font-family: var(--font-sans);
