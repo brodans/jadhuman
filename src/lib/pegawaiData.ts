@@ -87,10 +87,6 @@ export function toPegawaiSearchList(records: PegawaiRecord[]) {
     .filter(item => item.id && item.nama);
 }
 
-const OPD_NAME_BY_CODE: Record<string, string> = {
-  '1.00.00.00.00': 'Sekretariat Daerah',
-  '2.00.00.00.00': 'Sekretariat DPRD',
-};
 
 function normalizeOpdText(value: unknown): string {
   return String(value ?? '').replace(/\s+/g, ' ').trim();
