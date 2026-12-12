@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
 import ImageLightbox from '../components/ui/ImageLightbox';
+import ServerDataNotice from '../components/ServerDataNotice';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import { getTodayWIB } from '../lib/dateFormatter';
@@ -518,7 +519,7 @@ export default function Presensi() {
   };
 
   if (!pegawai) {
-    return null; // App.tsx auto-redirect ke tabLogin
+    return <ServerDataNotice message="Menu Submit Presensi membutuhkan data pegawai dari server. Buka Beranda agar sesi server termuat, lalu coba buka menu ini lagi." />;
   }
 
   // Apakah user boleh mencari & memilih pegawai lain?
@@ -558,7 +559,7 @@ export default function Presensi() {
                 setShowPegawaiDropdown(true);
               }}
               onFocus={() => setShowPegawaiDropdown(true)}
-              placeholder="Ketik nama atau NIP pegawai..."
+              placeholder="Ketik nama, NIP, atau jabatan..."
               className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-10 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 font-medium placeholder-slate-400 dark:placeholder-slate-500 text-slate-800 dark:text-slate-100 shadow-sm"
             />
             <div className="absolute left-3 top-3.5 text-slate-400">
@@ -584,7 +585,7 @@ export default function Presensi() {
                 </div>
               ) : filteredPegawai.length === 0 ? (
                 <div className="p-4 text-center text-slate-400 text-xs font-medium">
-                  {searchPegawai.trim() === '' ? 'Silakan ketik nama atau NIP untuk mencari' : 'Pegawai tidak ditemukan'}
+                  {searchPegawai.trim() === '' ? 'Ketik nama, NIP, atau jabatan untuk mencari' : 'Pegawai tidak ditemukan'}
                 </div>
               ) : (
                 filteredPegawai.map((p) => (
@@ -596,10 +597,15 @@ export default function Presensi() {
                   >
                     <span className="text-sm font-bold text-slate-800 dark:text-slate-100">{p.nama}</span>
                     <span className="text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                      <span>NIP: {p.nip}</span>
-                      <span className="text-slate-300 dark:text-slate-700">|</span>
-                      <span className="truncate">{p.nama_instansi}</span>
+                      <span>NIP: {p.nip || '-'}</span>
+                      {(p.jabatan || p.nama_jabatan) && (
+                        <>
+                          <span className="text-slate-300 dark:text-slate-700">|</span>
+                          <span className="truncate">{p.jabatan || p.nama_jabatan}</span>
+                        </>
+                      )}
                     </span>
+                    {p.nama_instansi && <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate">{p.nama_instansi}</span>}
                   </button>
                 ))
               )}

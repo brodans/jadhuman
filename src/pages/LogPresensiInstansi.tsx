@@ -6,7 +6,9 @@ import ImageLightbox from '../components/ui/ImageLightbox';
 import { formatCompactDateTime } from '../lib/dateFormatter';
 import LazyImage from '../components/ui/LazyImage';
 import { useBackButton } from '../hooks/useBackButton';
+import ServerDataNotice from '../components/ServerDataNotice';
 import { loadOpdList, type OPD } from '../data/opd';
+import { resolveOpdGroupFromCodeName } from '../lib/pegawaiData';
 
 export default function LogPresensiInstansi() {
   const { pegawai, config, instansiLogState, setInstansiLogState, tabPermissions, userRole } = useAppContext();
@@ -81,10 +83,32 @@ export default function LogPresensiInstansi() {
     }
   }, [canSearchInstansi, config.kodeInstansi, config.kodeUnor]);
 
-  const filteredOPD = opdList.filter(opd =>
-    opd.nama.toLowerCase().includes(searchOPD.toLowerCase()) ||
-    opd.kode.toLowerCase().includes(searchOPD.toLowerCase())
-  );
+  const opdOptions = React.useMemo(() => {
+    return opdList
+      .map(opd => {
+        const group = resolveOpdGroupFromCodeName(opd.kode, opd.nama) || opd.nama;
+        return { ...opd, group };
+      })
+      .sort((a, b) => {
+        const ga = a.group.localeCompare(b.group, 'id');
+        if (ga !== 0) return ga;
+        // put top-level (group == nama) first
+        const aTop = a.group === a.nama ? 0 : 1;
+        const bTop = b.group === b.nama ? 0 : 1;
+        if (aTop !== bTop) return aTop - bTop;
+        return a.nama.localeCompare(b.nama, 'id');
+      });
+  }, [opdList]);
+
+  const filteredOPD = opdOptions.filter(opd => {
+    const q = searchOPD.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      opd.nama.toLowerCase().includes(q) ||
+      opd.kode.toLowerCase().includes(q) ||
+      String(opd.group || '').toLowerCase().includes(q)
+    );
+  });
 
   // Query states
   const [loading, setLoading] = useState(false);
@@ -219,7 +243,7 @@ export default function LogPresensiInstansi() {
   }, modalImg !== null);
 
   if (!pegawai) {
-    return null; // App.tsx auto-redirect ke tabLogin
+    return <ServerDataNotice message="Menu History Presensi Instansi membutuhkan data pegawai dari server. Buka Beranda agar sesi server termuat, lalu coba buka menu ini lagi." />;
   }
 
   return (
@@ -314,7 +338,7 @@ export default function LogPresensiInstansi() {
                     Instansi tidak ditemukan.
                   </div>
                 ) : (
-                  filteredOPD.slice(0, 50).map((opd) => (
+                  filteredOPD.slice(0, 50).map((opd: any) => (
                     <button
                       key={opd.kode}
                       type="button"
@@ -329,6 +353,9 @@ export default function LogPresensiInstansi() {
                     >
                       <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{opd.nama}</span>
                       <span className="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-mono">Kode: {opd.kode}</span>
+                      {opd.group && opd.group !== opd.nama && (
+                        <span className="block text-[10px] text-blue-500/80 dark:text-blue-400/80 mt-0.5 truncate">OPD: {opd.group}</span>
+                      )}
                     </button>
                   ))
                 )}

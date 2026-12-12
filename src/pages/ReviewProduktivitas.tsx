@@ -7,6 +7,7 @@ import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
 import ImageLightbox from '../components/ui/ImageLightbox';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
+import ServerDataNotice from '../components/ServerDataNotice';
 import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
 
 // Helper function to find the immediate supervisor (atasan langsung / Kabid / Kasubag / Kepala Dinas)
@@ -614,7 +615,7 @@ export default function ReviewProduktivitas() {
   };
 
   if (!pegawai) {
-    return null; // App.tsx will auto-redirect to tabLogin
+    return <ServerDataNotice message="Menu Review Produktivitas membutuhkan data pegawai dari server. Buka Beranda agar sesi server termuat, lalu coba buka menu ini lagi." />;
   }
 
   // Filter activities based on selected tab and search query
@@ -711,7 +712,7 @@ export default function ReviewProduktivitas() {
                   setShowPegawaiDropdown(true);
                 }}
                 onFocus={() => setShowPegawaiDropdown(true)}
-                placeholder={selectedPegawai ? `${selectedPegawai.nama} (NIP: ${selectedPegawai.nip})` : "Ketik nama atau NIP pegawai..."}
+                placeholder={selectedPegawai ? `${selectedPegawai.nama} (NIP: ${selectedPegawai.nip})` : "Ketik nama, NIP, atau jabatan..."}
                 className="w-full pl-10 pr-12 py-2.5 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-blue-500/50 outline-none transition-all shadow-sm"
               />
               {selectedPegawai && (
@@ -771,7 +772,8 @@ export default function ReviewProduktivitas() {
                     className="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer block"
                   >
                     <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{p.nama}</span>
-                    <span className="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-mono">NIP: {p.nip || '-'}</span>
+                    <span className="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-mono">NIP: {p.nip || '-'}{(p.jabatan || p.nama_jabatan) ? ` • ${p.jabatan || p.nama_jabatan}` : ''}</span>
+                    {p.nama_instansi && <span className="block text-[10px] text-slate-400 dark:text-slate-500 truncate">{p.nama_instansi}</span>}
                   </button>
                 ))
               )}

@@ -4,6 +4,7 @@ import { useAppContext } from '../context/AppContext';
 import DatePicker from '../components/ui/DatePicker';
 import Select from '../components/ui/Select';
 import { getTodayWIB } from '../lib/dateFormatter';
+import ServerDataNotice from '../components/ServerDataNotice';
 import { loadOpdList } from '../data/opd';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import { loadPegawaiSearchList } from '../lib/pegawaiData';
@@ -275,7 +276,7 @@ export default function Laporan() {
   };
 
   if (!pegawai) {
-    return null; // App.tsx auto-redirect ke tabLogin
+    return <ServerDataNotice message="Menu Laporan membutuhkan data pegawai dari server. Buka Beranda agar sesi server termuat, lalu coba buka menu ini lagi." />;
   }
 
   return (
@@ -416,7 +417,7 @@ export default function Laporan() {
                       setShowPegawaiDropdown(true);
                     }}
                     onFocus={() => setShowPegawaiDropdown(true)}
-                    placeholder={selectedPegawai ? `${selectedPegawai.nama} (${selectedPegawai.nip})` : "Cari nama atau NIP pegawai..."}
+                    placeholder={selectedPegawai ? `${selectedPegawai.nama} (${selectedPegawai.nip})` : "Cari nama, NIP, atau jabatan..."}
                     className="w-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 rounded-2xl pl-10 pr-10 py-3 text-xs font-bold focus:outline-none focus:border-blue-500"
                   />
                   {selectedPegawai && (
@@ -458,7 +459,8 @@ export default function Laporan() {
                             className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer block"
                           >
                             <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{p.nama}</span>
-                            <span className="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">NIP: {p.nip} {p.nama_instansi ? `• ${p.nama_instansi}` : ''}</span>
+                            <span className="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">NIP: {p.nip || '-'}{(p.jabatan || p.nama_jabatan) ? ` • ${p.jabatan || p.nama_jabatan}` : ''}</span>
+                            {p.nama_instansi && <span className="block text-[10px] text-slate-400 dark:text-slate-500 truncate">{p.nama_instansi}</span>}
                           </button>
                         ))
                       )}

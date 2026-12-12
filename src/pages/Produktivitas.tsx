@@ -7,6 +7,7 @@ import {
 import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
 import ImageLightbox from '../components/ui/ImageLightbox';
+import ServerDataNotice from '../components/ServerDataNotice';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import { getTodayWIB } from '../lib/dateFormatter';
@@ -885,7 +886,9 @@ export default function Produktivitas() {
     setSelectedTargetPegawai(null);
   };
 
-  if (!pegawai) return null;
+  if (!pegawai) {
+    return <ServerDataNotice message="Menu Produktivitas Harian membutuhkan data pegawai dari server. Buka Beranda agar sesi server termuat, lalu coba buka menu ini lagi." />;
+  }
 
   const hasActiveTasks = ongoingTasks.length > 0;
 
@@ -962,7 +965,7 @@ export default function Produktivitas() {
                     value={searchPegawai}
                     onChange={(e) => { setSearchPegawai(e.target.value); setShowPegawaiDropdown(true); }}
                     onFocus={() => setShowPegawaiDropdown(true)}
-                    placeholder="Ketik nama atau NIP pegawai..."
+                    placeholder="Ketik nama, NIP, atau jabatan..."
                     className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-emerald-400 font-medium placeholder-slate-400 dark:placeholder-slate-500 text-slate-800 dark:text-slate-100 shadow-sm"
                   />
                   <div className="absolute left-3 top-3 text-slate-400"><Search className="w-4 h-4" /></div>
@@ -980,7 +983,7 @@ export default function Produktivitas() {
                       </div>
                     ) : filteredPegawai.length === 0 ? (
                       <div className="p-4 text-center text-slate-400 text-xs font-medium">
-                        {searchPegawai.trim() === '' ? 'Ketik nama atau NIP untuk mencari' : 'Pegawai tidak ditemukan'}
+                        {searchPegawai.trim() === '' ? 'Ketik nama, NIP, atau jabatan untuk mencari' : 'Pegawai tidak ditemukan'}
                       </div>
                     ) : (
                       filteredPegawai.map((p) => (
@@ -988,10 +991,15 @@ export default function Produktivitas() {
                           className="w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors flex flex-col gap-0.5 cursor-pointer">
                           <span className="text-sm font-bold text-slate-800 dark:text-slate-100">{p.nama}</span>
                           <span className="text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                            <span>NIP: {p.nip}</span>
-                            <span className="text-slate-300 dark:text-slate-700">|</span>
-                            <span className="truncate">{p.nama_instansi}</span>
+                            <span>NIP: {p.nip || '-'}</span>
+                            {(p.jabatan || p.nama_jabatan) && (
+                              <>
+                                <span className="text-slate-300 dark:text-slate-700">|</span>
+                                <span className="truncate">{p.jabatan || p.nama_jabatan}</span>
+                              </>
+                            )}
                           </span>
+                          {p.nama_instansi && <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate">{p.nama_instansi}</span>}
                         </button>
                       ))
                     )}

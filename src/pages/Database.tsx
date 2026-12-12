@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Database as DatabaseIcon, Search, X, ChevronDown, Check, User, Phone, Mail, MapPin, BookOpen, Users, Baby, Camera, ZoomIn, RefreshCw } from 'lucide-react';
 import type { BiodataRecord } from '../data/database';
-import { loadPegawaiDatabase } from '../lib/pegawaiData';
+import { loadPegawaiDatabase, resolveOpdName } from '../lib/pegawaiData';
 import { sendRequest } from '../api';
 import { getTodayWIB, formatBeautifulDateTime } from '../lib/dateFormatter';
 import LazyImage from '../components/ui/LazyImage';
@@ -56,17 +56,22 @@ export default function Database() {
     return () => { cancelled = true; };
   }, [loadAttempt]);
 
-  const simplifiedPegawai = useMemo(() => pegawaiDatabase.map((item: any) => ({
-    id: item?.id || item?.id_pegawai || '',
-    nip: item?.nip || '',
-    nama: item?.nama || '',
-    jabatan: item?.nama_jabatan || item?.jabatan || '',
-    instansi: item?.instansi || '',
-  })), [pegawaiDatabase]);
+  const simplifiedPegawai = useMemo(() => pegawaiDatabase.map((item: any) => {
+    const instansi = item?.instansi || '';
+    const opd = resolveOpdName(item) || instansi;
+    return {
+      id: item?.id || item?.id_pegawai || '',
+      nip: item?.nip || '',
+      nama: item?.nama || '',
+      jabatan: item?.nama_jabatan || item?.jabatan || '',
+      instansi,
+      opd,
+    };
+  }), [pegawaiDatabase]);
 
   const opdList = useMemo(() => Array.from(
-    new Set(pegawaiDatabase.map((item: any) => item?.instansi).filter(Boolean))
-  ).sort() as string[], [pegawaiDatabase]);
+    new Set(simplifiedPegawai.map((item: any) => item?.opd).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b, 'id')) as string[], [simplifiedPegawai]);
 
   // Debounce the search input to keep typing completely smooth
   useEffect(() => {
@@ -82,8 +87,14 @@ export default function Database() {
     const term = debouncedSearch.toLowerCase().trim();
     if (!term && !selectedOpd) return simplifiedPegawai;
     return simplifiedPegawai.filter((item: any) => {
-      const matchesOpd = !selectedOpd || item.instansi === selectedOpd;
-      const matchesSearch = !term || (item.nip || '').toLowerCase().includes(term) || (item.nama || '').toLowerCase().includes(term) || (item.id || '').toLowerCase().includes(term);
+      const matchesOpd = !selectedOpd || item.opd === selectedOpd;
+      const nip = String(item.nip || '').toLowerCase();
+      const nama = String(item.nama || '').toLowerCase();
+      const jabatan = String(item.jabatan || '').toLowerCase();
+      const instansi = String(item.instansi || '').toLowerCase();
+      const opd = String(item.opd || '').toLowerCase();
+      const id = String(item.id || '').toLowerCase();
+      const matchesSearch = !term || nip.includes(term) || nama.includes(term) || id.includes(term) || jabatan.includes(term) || instansi.includes(term) || opd.includes(term);
       return matchesOpd && matchesSearch;
     });
   }, [debouncedSearch, selectedOpd, simplifiedPegawai]);
@@ -269,7 +280,7 @@ export default function Database() {
               setVisibleCount(50);
             }}
             disabled={!canSearchDatabase}
-            placeholder="Cari NIP, Nama, atau ID Pegawai..." 
+            placeholder="Cari Nama, NIP, Jabatan, atau OPD..." 
             className="w-full pl-10 pr-4 py-3 border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none shadow-sm transition-all bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
           />
         </div>
