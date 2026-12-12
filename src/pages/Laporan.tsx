@@ -16,6 +16,9 @@ interface PegawaiSelection {
   nama_instansi?: string;
   nama_unit_kerja?: string;
   kode_unor?: string;
+  jabatan?: string;
+  nama_jabatan?: string;
+  opd?: string;
 }
 
 interface InstansiSelection {
