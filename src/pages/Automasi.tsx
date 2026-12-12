@@ -187,13 +187,23 @@ export default function Automasi() {
   const filteredPegawaiOptions = useMemo(() => {
     const q = pegawaiSearch.trim().toLowerCase();
     if (!q) return pegawaiOptions.slice(0, 30);
-    return pegawaiOptions.filter((p: any) => String(p.nama || '').toLowerCase().includes(q) || String(p.nip || '').toLowerCase().includes(q)).slice(0, 30);
+    return pegawaiOptions.filter((p: any) =>
+      String(p.nama || '').toLowerCase().includes(q) ||
+      String(p.nip || '').toLowerCase().includes(q) ||
+      String(p.jabatan || p.nama_jabatan || '').toLowerCase().includes(q) ||
+      String(p.opd || p.nama_instansi || '').toLowerCase().includes(q)
+    ).slice(0, 30);
   }, [pegawaiSearch, pegawaiOptions]);
 
   const filteredImportPegawaiOptions = useMemo(() => {
     const q = importPegawaiSearch.trim().toLowerCase();
     if (!q) return pegawaiOptions.slice(0, 30);
-    return pegawaiOptions.filter((p: any) => String(p.nama || '').toLowerCase().includes(q) || String(p.nip || '').toLowerCase().includes(q)).slice(0, 30);
+    return pegawaiOptions.filter((p: any) =>
+      String(p.nama || '').toLowerCase().includes(q) ||
+      String(p.nip || '').toLowerCase().includes(q) ||
+      String(p.jabatan || p.nama_jabatan || '').toLowerCase().includes(q) ||
+      String(p.opd || p.nama_instansi || '').toLowerCase().includes(q)
+    ).slice(0, 30);
   }, [importPegawaiSearch, pegawaiOptions]);
 
   const askConfirm = (title: string, message: string, action: () => Promise<void>, tone: 'danger'|'primary' = 'danger') => {
@@ -995,7 +1005,7 @@ export default function Automasi() {
                   value={importPegawaiSearch}
                   onChange={e => { setImportPegawaiSearch(e.target.value); setShowImportPegawaiOptions(true); if (importPegawai) setImportPegawai(null); }}
                   onFocus={() => { setShowImportPegawaiOptions(true); if (pegawaiOptions.length === 0) { loadPegawaiDatabase().then(raw => { pegawaiFullDbRef.current = raw; setPegawaiOptions(toPegawaiSearchList(raw)); }).catch(() => {}); } }}
-                  placeholder="Ketik nama atau NIP pegawai..."
+                  placeholder="Ketik nama, NIP, atau jabatan..."
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
                 />
               </div>
@@ -1021,7 +1031,8 @@ export default function Automasi() {
                       <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0">{String(p.nama||'?').split(' ').filter(Boolean).slice(0,2).map((s:string)=>s[0]).join('').toUpperCase()}</div>
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{p.nama}</div>
-                        <div className="text-[11px] text-slate-400 truncate">{p.nip || '-'} • {p.unor || p.nama_unor || '-'}</div>
+                        <div className="text-[11px] text-slate-400 truncate">{p.nip || '-'}{(p.jabatan || p.nama_jabatan) ? ` • ${p.jabatan || p.nama_jabatan}` : ''}</div>
+                        {(p.opd || p.nama_instansi || p.unor) && <div className="text-[10px] text-slate-400 truncate">{p.opd || p.nama_instansi || p.unor}</div>}
                       </div>
                     </button>
                   ))}
@@ -1072,13 +1083,14 @@ export default function Automasi() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Field label="Pilih Pegawai (database)" hint="Pilih untuk mengisi data otomatis.">
               <div className="relative" ref={pegawaiPickerRef}>
-                <TextInput value={pegawaiSearch} onChange={e => { setPegawaiSearch(e.target.value); setShowPegawaiOptions(true); }} onFocus={() => setShowPegawaiOptions(true)} placeholder="Cari nama/NIP..." />
+                <TextInput value={pegawaiSearch} onChange={e => { setPegawaiSearch(e.target.value); setShowPegawaiOptions(true); }} onFocus={() => setShowPegawaiOptions(true)} placeholder="Cari nama, NIP, atau jabatan..." />
                 {showPegawaiOptions && filteredPegawaiOptions.length > 0 && (
                   <div className="absolute z-30 mt-2 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl max-h-56 overflow-auto p-1.5">
                     {filteredPegawaiOptions.map((p: any) => (
                       <button key={`${p.id}-${p.nip}`} type="button" onClick={() => pickPegawaiForAccount(p)} className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors">
                         <div className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{p.nama}</div>
-                        <div className="text-[11px] text-slate-400 truncate">{p.nip} • {p.unor || '-'}</div>
+                        <div className="text-[11px] text-slate-400 truncate">{p.nip || '-'}{(p.jabatan || p.nama_jabatan) ? ` • ${p.jabatan || p.nama_jabatan}` : ''}</div>
+                        {(p.opd || p.nama_instansi) && <div className="text-[10px] text-slate-400 truncate">{p.opd || p.nama_instansi}</div>}
                       </button>
                     ))}
                   </div>

@@ -40,7 +40,15 @@ export function usePegawaiSearch<T extends PegawaiSearchItem>(
     for (const pegawai of pegawaiList) {
       const nama = String(pegawai.nama ?? '').toLowerCase();
       const nip = String(pegawai.nip ?? '').toLowerCase();
-      if (nama.includes(query) || nip.includes(query)) {
+      const jabatan = String((pegawai as any).jabatan ?? (pegawai as any).nama_jabatan ?? '').toLowerCase();
+      const opd = String((pegawai as any).opd ?? (pegawai as any).nama_instansi ?? '').toLowerCase();
+      if (
+        !query ||
+        nama.includes(query) ||
+        nip.includes(query) ||
+        jabatan.includes(query) ||
+        opd.includes(query)
+      ) {
         matches.push(pegawai);
         if (typeof maxResults === 'number' && matches.length >= maxResults) break;
       }
