@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { verifyPinLayered, decryptAppCredential } from '../lib/encryption';
 import { db } from '../lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { verifyUserPassword, sanitizeString, DEFAULT_ADMIN_PERMISSIONS } from '../lib/userManager';
 import type { UserAccountSafe, TabPermissions } from '../lib/userManager';
 import { useAppContext } from '../context/AppContext';
@@ -19,14 +19,160 @@ interface LoginScreenProps {
   toggleDarkMode: () => void;
 }
 
-// ─── Rate limiting ───────────────────────────────────────────────
+// ─── Rate limiting (persisted multi-layer: localStorage + cookie + Firestore) ───
 const MAX_ATTEMPTS      = 5;
-const COOLDOWN_MS       = 5 * 60 * 1000;
+const BASE_COOLDOWN_MS  = 5 * 60 * 1000;
+const MAX_COOLDOWN_MS   = 60 * 60 * 1000;
 const MAX_USERNAME_LEN  = 32;
 const MAX_PASSWORD_LEN  = 128;
-const MIN_AUTH_DELAY_MS = 800; // timing-safe minimum response
+const MIN_AUTH_DELAY_MS = 900; // timing-safe minimum response
 const LS_ATTEMPTS       = 'jadhuman_login_attempts';
 const LS_COOLDOWN       = 'jadhuman_cooldown_until';
+const LS_LOCK_LEVEL     = 'jadhuman_lock_level';
+const CK_GUARD          = 'jdh_gd';
+
+type GuardState = { attempts: number; cooldownUntil: number; lockLevel: number };
+
+function fnv1a(input: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function getDeviceGuardId(): string {
+  try {
+    const nav = window.navigator as any;
+    const parts = [
+      nav.userAgent || '',
+      nav.language || '',
+      String(nav.hardwareConcurrency || ''),
+      String(nav.platform || ''),
+      String(screen?.width || ''),
+      String(screen?.height || ''),
+      String(screen?.colorDepth || ''),
+      String(new Date().getTimezoneOffset()),
+    ].join('|');
+    return `g_${fnv1a(parts)}${fnv1a(parts.split('').reverse().join(''))}`;
+  } catch {
+    return 'g_fallback';
+  }
+}
+
+function readCookie(name: string): string | null {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : null;
+  } catch { return null; }
+}
+
+function writeCookie(name: string, value: string, maxAgeSec: number) {
+  try {
+    document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${maxAgeSec}; Path=/; SameSite=Strict`;
+  } catch { /* ignore */ }
+}
+
+function clearCookie(name: string) {
+  try { document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Strict`; } catch { /* ignore */ }
+}
+
+function parseGuard(raw: string | null | undefined): GuardState | null {
+  if (!raw) return null;
+  try {
+    const obj = JSON.parse(raw);
+    const attempts = Math.max(0, Number(obj.attempts) || 0);
+    const cooldownUntil = Math.max(0, Number(obj.cooldownUntil) || 0);
+    const lockLevel = Math.max(0, Number(obj.lockLevel) || 0);
+    if (!attempts && !cooldownUntil && !lockLevel) return null;
+    return { attempts, cooldownUntil, lockLevel };
+  } catch { return null; }
+}
+
+function readLocalGuard(): GuardState | null {
+  try {
+    const raw = localStorage.getItem(LS_COOLDOWN) ? JSON.stringify({
+      attempts: Number(localStorage.getItem(LS_ATTEMPTS) || '0'),
+      cooldownUntil: Number(localStorage.getItem(LS_COOLDOWN) || '0'),
+      lockLevel: Number(localStorage.getItem(LS_LOCK_LEVEL) || '0'),
+    }) : (localStorage.getItem(LS_ATTEMPTS) ? JSON.stringify({
+      attempts: Number(localStorage.getItem(LS_ATTEMPTS) || '0'),
+      cooldownUntil: 0,
+      lockLevel: Number(localStorage.getItem(LS_LOCK_LEVEL) || '0'),
+    }) : null);
+    return parseGuard(raw);
+  } catch { return null; }
+}
+
+function pickStricterGuard(...items: Array<GuardState | null | undefined>): GuardState {
+  let best: GuardState = { attempts: 0, cooldownUntil: 0, lockLevel: 0 };
+  for (const g of items) {
+    if (!g) continue;
+    if (g.cooldownUntil > best.cooldownUntil) best.cooldownUntil = g.cooldownUntil;
+    if (g.attempts > best.attempts) best.attempts = g.attempts;
+    if (g.lockLevel > best.lockLevel) best.lockLevel = g.lockLevel;
+  }
+  // if cooldown is active but attempts somehow missing, keep attempts at max
+  if (best.cooldownUntil > Date.now() && best.attempts < MAX_ATTEMPTS) best.attempts = MAX_ATTEMPTS;
+  return best;
+}
+
+function persistGuardLocal(guard: GuardState) {
+  try {
+    localStorage.setItem(LS_ATTEMPTS, String(guard.attempts));
+    localStorage.setItem(LS_LOCK_LEVEL, String(guard.lockLevel));
+    if (guard.cooldownUntil > 0) localStorage.setItem(LS_COOLDOWN, String(guard.cooldownUntil));
+    else localStorage.removeItem(LS_COOLDOWN);
+  } catch { /* ignore */ }
+  const maxAge = Math.max(300, Math.ceil((Math.max(guard.cooldownUntil, Date.now() + 3600000) - Date.now()) / 1000));
+  writeCookie(CK_GUARD, JSON.stringify(guard), Math.min(maxAge, 7 * 24 * 3600));
+}
+
+function clearGuardLocal() {
+  try {
+    localStorage.removeItem(LS_ATTEMPTS);
+    localStorage.removeItem(LS_COOLDOWN);
+    localStorage.removeItem(LS_LOCK_LEVEL);
+  } catch { /* ignore */ }
+  clearCookie(CK_GUARD);
+}
+
+async function readGuardRemote(deviceId: string): Promise<GuardState | null> {
+  try {
+    const snap = await getDoc(doc(db, 'settings', `login_guard_${deviceId}`));
+    if (!snap.exists()) return null;
+    return parseGuard(JSON.stringify(snap.data()));
+  } catch { return null; }
+}
+
+async function persistGuardRemote(deviceId: string, guard: GuardState): Promise<void> {
+  try {
+    await setDoc(doc(db, 'settings', `login_guard_${deviceId}`), {
+      attempts: guard.attempts,
+      cooldownUntil: guard.cooldownUntil,
+      lockLevel: guard.lockLevel,
+      updatedAt: Date.now(),
+      ua: String(navigator?.userAgent || '').slice(0, 160),
+    }, { merge: true });
+  } catch { /* ignore */ }
+}
+
+async function clearGuardRemote(deviceId: string): Promise<void> {
+  try {
+    await setDoc(doc(db, 'settings', `login_guard_${deviceId}`), {
+      attempts: 0,
+      cooldownUntil: 0,
+      lockLevel: 0,
+      updatedAt: Date.now(),
+    }, { merge: true });
+  } catch { /* ignore */ }
+}
+
+function nextCooldownMs(lockLevel: number): number {
+  const ms = BASE_COOLDOWN_MS * Math.pow(2, Math.max(0, lockLevel));
+  return Math.min(ms, MAX_COOLDOWN_MS);
+}
 
 // ─── Auth reducer ────────────────────────────────────────────────
 type AuthStatus = 'IDLE' | 'AUTHENTICATING' | 'LOCKED' | 'SUCCESS';
@@ -37,6 +183,7 @@ interface AuthState {
   pin: string;
   attempts: number;
   cooldownUntil: number | null;
+  lockLevel: number;
   errorMessage: string | null;
 }
 
@@ -45,8 +192,9 @@ type AuthAction =
   | { type: 'SET_PIN'; payload: string }
   | { type: 'START_AUTH' }
   | { type: 'AUTH_SUCCESS' }
-  | { type: 'AUTH_FAILED'; payload: { attempts: number; cooldownUntil?: number; errorMsg: string } }
-  | { type: 'UPDATE_COOLDOWN'; payload: number | null };
+  | { type: 'AUTH_FAILED'; payload: { attempts: number; cooldownUntil?: number | null; lockLevel?: number; errorMsg: string } }
+  | { type: 'APPLY_GUARD'; payload: { attempts: number; cooldownUntil: number | null; lockLevel: number; errorMsg?: string | null } }
+  | { type: 'UPDATE_COOLDOWN'; payload: { cooldownUntil: number | null; attempts?: number; lockLevel?: number } };
 
 function authReducer(state: AuthState, action: AuthAction): AuthState {
   switch (action.type) {
@@ -57,22 +205,40 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
     case 'START_AUTH':
       return { ...state, status: 'AUTHENTICATING', errorMessage: null };
     case 'AUTH_SUCCESS':
-      return { ...state, status: 'SUCCESS', pin: '', errorMessage: null };
+      return { ...state, status: 'SUCCESS', pin: '', errorMessage: null, attempts: 0, cooldownUntil: null, lockLevel: 0 };
     case 'AUTH_FAILED':
       return {
         ...state,
-        status: action.payload.cooldownUntil ? 'LOCKED' : 'IDLE',
+        status: action.payload.cooldownUntil && action.payload.cooldownUntil > Date.now() ? 'LOCKED' : 'IDLE',
         attempts: action.payload.attempts,
         cooldownUntil: action.payload.cooldownUntil ?? state.cooldownUntil,
+        lockLevel: action.payload.lockLevel ?? state.lockLevel,
         errorMessage: action.payload.errorMsg,
         pin: '',
       };
-    case 'UPDATE_COOLDOWN':
+    case 'APPLY_GUARD': {
+      const locked = !!(action.payload.cooldownUntil && action.payload.cooldownUntil > Date.now());
       return {
         ...state,
-        cooldownUntil: action.payload,
-        status: action.payload && action.payload > Date.now() ? 'LOCKED' : 'IDLE',
+        status: locked ? 'LOCKED' : (state.status === 'SUCCESS' ? 'SUCCESS' : 'IDLE'),
+        attempts: action.payload.attempts,
+        cooldownUntil: action.payload.cooldownUntil,
+        lockLevel: action.payload.lockLevel,
+        errorMessage: action.payload.errorMsg !== undefined ? action.payload.errorMsg : (locked ? 'Sistem terkunci sementara.' : state.errorMessage),
       };
+    }
+    case 'UPDATE_COOLDOWN': {
+      const cooldownUntil = action.payload.cooldownUntil;
+      const locked = !!(cooldownUntil && cooldownUntil > Date.now());
+      return {
+        ...state,
+        cooldownUntil,
+        attempts: action.payload.attempts ?? state.attempts,
+        lockLevel: action.payload.lockLevel ?? state.lockLevel,
+        status: locked ? 'LOCKED' : (state.status === 'SUCCESS' ? 'SUCCESS' : 'IDLE'),
+        errorMessage: locked ? state.errorMessage : null,
+      };
+    }
     default:
       return state;
   }
@@ -86,45 +252,116 @@ function sanitizePassword(val: string): string {
   return val.replace(/[\x00-\x1F\x7F]/g, '').substring(0, MAX_PASSWORD_LEN);
 }
 
+const cleanInputClass =
+  'flex-1 min-w-0 h-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 ' +
+  'placeholder-slate-400 dark:placeholder-slate-500 border-0 outline-none ring-0 shadow-none ' +
+  'focus:outline-none focus:ring-0 disabled:opacity-50 ' +
+  '[&:-webkit-autofill]:bg-transparent [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_1000px_transparent_inset] ' +
+  '[&:-webkit-autofill]:[-webkit-text-fill-color:#1e293b] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:#f1f5f9]';
+
 // ─── Main Component ──────────────────────────────────────────────
 export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: LoginScreenProps) {
   const { setCurrentUser, setTabPermissions } = useAppContext();
 
   const [state, dispatch] = useReducer(authReducer, {
     status: 'IDLE', username: '', pin: '',
-    attempts: 0, cooldownUntil: null, errorMessage: null,
+    attempts: 0, cooldownUntil: null, lockLevel: 0, errorMessage: null,
   });
 
   const [showPin, setShowPin] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const authInFlight = useRef(false);
+  const guardIdRef = useRef<string>(getDeviceGuardId());
+  const guardReadyRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    const savedAttempts = parseInt(localStorage.getItem(LS_ATTEMPTS) || '0', 10);
-    const savedCooldown = parseInt(localStorage.getItem(LS_COOLDOWN) || '0', 10);
-    if (savedCooldown && savedCooldown > Date.now()) {
-      dispatch({ type: 'AUTH_FAILED', payload: { attempts: savedAttempts, cooldownUntil: savedCooldown, errorMsg: 'Sistem terkunci sementara.' } });
-    } else if (savedAttempts > 0) {
-      localStorage.setItem(LS_ATTEMPTS, '0');
-      localStorage.removeItem(LS_COOLDOWN);
+    const guardId = guardIdRef.current;
+
+    // 1) Synchronous local guard (localStorage + cookie) so refresh/clear-cache-resistance is immediate.
+    const localGuard = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
+    if (localGuard.cooldownUntil > Date.now() || localGuard.attempts > 0 || localGuard.lockLevel > 0) {
+      // Normalize expired cooldown but keep lockLevel for escalation.
+      const normalized: GuardState = {
+        attempts: localGuard.cooldownUntil > Date.now() ? Math.max(localGuard.attempts, MAX_ATTEMPTS) : 0,
+        cooldownUntil: localGuard.cooldownUntil > Date.now() ? localGuard.cooldownUntil : 0,
+        lockLevel: localGuard.lockLevel,
+      };
+      persistGuardLocal(normalized);
+      dispatch({
+        type: 'APPLY_GUARD',
+        payload: {
+          attempts: normalized.attempts,
+          cooldownUntil: normalized.cooldownUntil > Date.now() ? normalized.cooldownUntil : null,
+          lockLevel: normalized.lockLevel,
+          errorMsg: normalized.cooldownUntil > Date.now() ? 'Sistem terkunci sementara. Tunggu hitung mundur selesai.' : null,
+        },
+      });
+    } else {
+      clearGuardLocal();
     }
+
+    // 2) Remote guard (Firestore) - survives full browser data clear.
+    let cancelled = false;
+    guardReadyRef.current = (async () => {
+      const remote = await readGuardRemote(guardId);
+      if (cancelled) return;
+      if (!remote) {
+        // No remote record yet: if local says locked, push it to remote.
+        const localNow = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
+        if (localNow.cooldownUntil > Date.now() || localNow.lockLevel > 0) {
+          void persistGuardRemote(guardId, localNow);
+        }
+        return;
+      }
+      const localNow = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
+      const merged = pickStricterGuard(localNow, remote);
+      const normalized: GuardState = {
+        attempts: merged.cooldownUntil > Date.now() ? Math.max(merged.attempts, MAX_ATTEMPTS) : 0,
+        cooldownUntil: merged.cooldownUntil > Date.now() ? merged.cooldownUntil : 0,
+        lockLevel: merged.lockLevel,
+      };
+      persistGuardLocal(normalized);
+      // Sync back if remote was weaker (keeps server authoritative/strict)
+      if ((remote.cooldownUntil || 0) < normalized.cooldownUntil || (remote.lockLevel || 0) < normalized.lockLevel || (remote.attempts || 0) < normalized.attempts) {
+        void persistGuardRemote(guardId, normalized);
+      }
+      dispatch({
+        type: 'APPLY_GUARD',
+        payload: {
+          attempts: normalized.attempts,
+          cooldownUntil: normalized.cooldownUntil > Date.now() ? normalized.cooldownUntil : null,
+          lockLevel: normalized.lockLevel,
+          errorMsg: normalized.cooldownUntil > Date.now() ? 'Sistem terkunci sementara. Tunggu hitung mundur selesai.' : null,
+        },
+      });
+    })();
+
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
-    let iv: NodeJS.Timeout;
+    let iv: ReturnType<typeof setInterval> | undefined;
     if (state.cooldownUntil && state.cooldownUntil > Date.now()) {
-      iv = setInterval(() => {
+      const tick = () => {
         const rem = Math.ceil((state.cooldownUntil! - Date.now()) / 1000);
         if (rem <= 0) {
           setTimeLeft(0);
-          dispatch({ type: 'UPDATE_COOLDOWN', payload: null });
-          localStorage.removeItem(LS_COOLDOWN);
-          localStorage.setItem(LS_ATTEMPTS, '0');
-        } else setTimeLeft(rem);
-      }, 1000);
+          // Cooldown finished: clear attempts/cooldown but KEEP lockLevel for escalation.
+          const next: GuardState = { attempts: 0, cooldownUntil: 0, lockLevel: state.lockLevel || 0 };
+          persistGuardLocal(next);
+          void persistGuardRemote(guardIdRef.current, next);
+          dispatch({ type: 'UPDATE_COOLDOWN', payload: { cooldownUntil: null, attempts: 0, lockLevel: next.lockLevel } });
+        } else {
+          setTimeLeft(rem);
+        }
+      };
+      tick();
+      iv = setInterval(tick, 1000);
+    } else {
+      setTimeLeft(0);
     }
-    return () => clearInterval(iv);
-  }, [state.cooldownUntil]);
+    return () => { if (iv) clearInterval(iv); };
+  }, [state.cooldownUntil, state.lockLevel]);
 
   const fmtTime = (s: number) =>
     `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -132,8 +369,20 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const handleAuthentication = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (authInFlight.current) return;
-    if (state.status === 'LOCKED' || state.cooldownUntil) {
-      dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, errorMsg: `Akses ditolak. Tunggu ${fmtTime(timeLeft)}.` } });
+
+    // Always re-check persisted guard (prevents bypass by clearing localStorage while page is open).
+    // Wait briefly for remote guard hydration so cleared-cache bypass can't slip in before Firestore responds.
+    try {
+      await Promise.race([guardReadyRef.current, new Promise((r) => setTimeout(r, 2500))]);
+    } catch { /* ignore */ }
+    const localNow = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
+    const activeLockUntil = Math.max(
+      localNow.cooldownUntil || 0,
+      (state.cooldownUntil && state.cooldownUntil > Date.now()) ? state.cooldownUntil : 0
+    );
+    if (activeLockUntil > Date.now()) {
+      persistGuardLocal({ attempts: Math.max(localNow.attempts, MAX_ATTEMPTS), cooldownUntil: activeLockUntil, lockLevel: Math.max(localNow.lockLevel, state.lockLevel) });
+      dispatch({ type: 'AUTH_FAILED', payload: { attempts: Math.max(state.attempts, MAX_ATTEMPTS), cooldownUntil: activeLockUntil, lockLevel: Math.max(localNow.lockLevel, state.lockLevel), errorMsg: `Akses ditolak. Tunggu ${fmtTime(Math.ceil((activeLockUntil - Date.now()) / 1000))}.` } });
       return;
     }
 
@@ -141,7 +390,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     const pass  = sanitizePassword(state.pin);
 
     if (!uname || !pass) {
-      dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, errorMsg: 'ID pengguna dan kata sandi wajib diisi.' } });
+      dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, lockLevel: state.lockLevel, cooldownUntil: null, errorMsg: 'ID pengguna dan kata sandi wajib diisi.' } });
       return;
     }
 
@@ -201,8 +450,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
       }
 
       if (authenticated) {
-        localStorage.setItem(LS_ATTEMPTS, '0');
-        localStorage.removeItem(LS_COOLDOWN);
+        clearGuardLocal();
+        void clearGuardRemote(guardIdRef.current);
 
         if (!loginAsUser) {
           loginAsUser = createAdminUserAccount(uname || 'admin');
@@ -218,20 +467,46 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
       } else {
         throw new Error('invalid_credentials');
       }
-
     } catch {
       const elapsed = Date.now() - t0;
       if (elapsed < MIN_AUTH_DELAY_MS) {
         await new Promise(r => setTimeout(r, MIN_AUTH_DELAY_MS - elapsed));
       }
-      const nextAttempts = state.attempts + 1;
-      localStorage.setItem(LS_ATTEMPTS, String(nextAttempts));
+
+      // Merge with persisted guard (in case local storage was cleared mid-session)
+      const guardId = guardIdRef.current;
+      const persisted = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
+      const baseAttempts = Math.max(state.attempts, persisted.attempts || 0);
+      const baseLockLevel = Math.max(state.lockLevel, persisted.lockLevel || 0);
+      const nextAttempts = baseAttempts + 1;
+
       if (nextAttempts >= MAX_ATTEMPTS) {
-        const lockUntil = Date.now() + COOLDOWN_MS;
-        localStorage.setItem(LS_COOLDOWN, String(lockUntil));
-        dispatch({ type: 'AUTH_FAILED', payload: { attempts: nextAttempts, cooldownUntil: lockUntil, errorMsg: 'Terlalu banyak percobaan gagal. Sistem dikunci.' } });
+        const lockUntil = Date.now() + nextCooldownMs(baseLockLevel);
+        const nextGuard: GuardState = { attempts: nextAttempts, cooldownUntil: lockUntil, lockLevel: baseLockLevel + 1 };
+        persistGuardLocal(nextGuard);
+        void persistGuardRemote(guardId, nextGuard);
+        dispatch({
+          type: 'AUTH_FAILED',
+          payload: {
+            attempts: nextAttempts,
+            cooldownUntil: lockUntil,
+            lockLevel: nextGuard.lockLevel,
+            errorMsg: `Terlalu banyak percobaan gagal. Sistem dikunci sementara selama ${Math.ceil(nextCooldownMs(baseLockLevel) / 60000)} menit.`,
+          },
+        });
       } else {
-        dispatch({ type: 'AUTH_FAILED', payload: { attempts: nextAttempts, errorMsg: `Kredensial salah. ${MAX_ATTEMPTS - nextAttempts} percobaan tersisa.` } });
+        const nextGuard: GuardState = { attempts: nextAttempts, cooldownUntil: 0, lockLevel: baseLockLevel };
+        persistGuardLocal(nextGuard);
+        void persistGuardRemote(guardId, nextGuard);
+        dispatch({
+          type: 'AUTH_FAILED',
+          payload: {
+            attempts: nextAttempts,
+            cooldownUntil: null,
+            lockLevel: baseLockLevel,
+            errorMsg: `Kredensial salah. ${MAX_ATTEMPTS - nextAttempts} percobaan tersisa.`,
+          },
+        });
       }
     } finally {
       authInFlight.current = false;
@@ -240,7 +515,11 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
 
   const isLocked  = state.status === 'LOCKED';
   const isAuthing = state.status === 'AUTHENTICATING';
-  const canSubmit = !isLocked && !isAuthing && sanitizeUsername(state.username).length > 0 && sanitizePassword(state.pin).length > 0;
+  const canSubmit =
+    !isLocked &&
+    !isAuthing &&
+    sanitizeUsername(state.username).length > 0 &&
+    sanitizePassword(state.pin).length > 0;
 
   return (
     <div className="login-sky relative h-[100dvh] overflow-hidden flex flex-col font-sans antialiased">
@@ -274,12 +553,13 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
 
       <header className="relative z-20 w-full px-6 pt-6 sm:px-10 sm:pt-8 flex items-center justify-between">
         <div className="inline-flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-[12px] bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center shadow-md shadow-slate-900/15 dark:shadow-black/20">
-            <AppLogo className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-[12px] bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shadow-md shadow-slate-900/10 dark:shadow-black/25">
+            <AppLogo className="w-7 h-7" />
           </div>
           <span className="font-display font-bold text-[19px] tracking-tight text-slate-900 dark:text-slate-100">JADHUMAN</span>
         </div>
         <button
+          type="button"
           onClick={toggleDarkMode}
           className="p-2.5 rounded-xl bg-white/70 dark:bg-slate-800/80 border border-white/80 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-sm transition-colors shadow-sm"
           aria-label={isDarkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
@@ -291,8 +571,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
       <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-4 py-3 sm:py-4 sm:px-6 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <section className="login-card relative w-full max-w-[420px] px-6 py-7 sm:px-8 sm:py-8" aria-labelledby="login-heading">
           <div className="flex justify-center mb-5">
-            <div className="login-badge-icon flex items-center justify-center text-slate-800 dark:text-slate-100">
-              <AppLogo className="w-7 h-7" />
+            <div className="login-badge-icon flex items-center justify-center">
+              <AppLogo className="w-8 h-8" />
             </div>
           </div>
 
@@ -315,7 +595,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
             </div>
           )}
 
-          <form onSubmit={handleAuthentication} className="space-y-3.5 relative" autoComplete="off">
+          <form onSubmit={handleAuthentication} className="space-y-4 relative">
             {state.errorMessage && (
               <div className={`flex items-start gap-3 p-3.5 rounded-xl text-sm border ${
                 isLocked
@@ -327,9 +607,11 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
               </div>
             )}
 
-            <div>
-              <label htmlFor="login-username" className="sr-only">ID Pengguna</label>
-              <div className="login-input-wrap flex items-center px-3.5 h-[46px]">
+            <div className="space-y-1.5">
+              <label htmlFor="login-username" className="block text-xs font-medium text-slate-600 dark:text-slate-300 px-0.5">
+                ID Pengguna
+              </label>
+              <div className="login-input-wrap flex items-center px-3.5 h-[48px] rounded-[14px] bg-white/75 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 dark:focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all overflow-hidden">
                 <User className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 shrink-0 mr-2.5" />
                 <input
                   id="login-username"
@@ -337,8 +619,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   value={state.username}
                   disabled={isLocked || isAuthing}
                   onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })}
-                  className="w-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:opacity-50"
-                  placeholder="ID Pengguna"
+                  className={cleanInputClass}
+                  placeholder="Masukkan ID pengguna"
                   autoComplete="username"
                   spellCheck={false}
                   autoCorrect="off"
@@ -347,16 +629,18 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
               </div>
             </div>
 
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <label htmlFor="login-password" className="sr-only">Kata Sandi</label>
+            <div className="space-y-1.5">
+              <div className="flex justify-between items-center px-0.5">
+                <label htmlFor="login-password" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Kata Sandi
+                </label>
                 {isLocked && (
-                  <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 ml-auto">
+                  <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5" /> {fmtTime(timeLeft)}
                   </span>
                 )}
               </div>
-              <div className="login-input-wrap flex items-center px-3.5 h-[46px]">
+              <div className="login-input-wrap flex items-center px-3.5 h-[48px] rounded-[14px] bg-white/75 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 dark:focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all overflow-hidden">
                 <Lock className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 shrink-0 mr-2.5" />
                 <input
                   id="login-password"
@@ -364,8 +648,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   value={state.pin}
                   disabled={isLocked || isAuthing}
                   onChange={e => dispatch({ type: 'SET_PIN', payload: e.target.value })}
-                  className="w-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:opacity-50"
-                  placeholder={isLocked ? 'Terkunci' : 'Kata Sandi'}
+                  className={cleanInputClass}
+                  placeholder={isLocked ? 'Terkunci' : 'Masukkan kata sandi'}
                   autoComplete="current-password"
                   spellCheck={false}
                   autoCorrect="off"
@@ -375,7 +659,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   type="button"
                   onClick={() => setShowPin(!showPin)}
                   disabled={isLocked || isAuthing}
-                  className="ml-2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-md transition-colors disabled:opacity-50"
+                  className="ml-2 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg transition-colors disabled:opacity-50 shrink-0"
                   aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 >
                   {showPin ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
@@ -387,7 +671,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="login-btn-primary w-full h-[46px] rounded-[13px] text-white font-semibold text-[14.5px] flex items-center justify-center gap-2"
+                className="login-btn-primary w-full h-[48px] rounded-[13px] text-white font-semibold text-[14.5px] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 {isAuthing ? (
                   <>
