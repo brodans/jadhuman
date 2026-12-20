@@ -845,15 +845,7 @@ export default function Unor() {
     setSelectedNode(node);
   }, []);
 
-  const handleExpandAll = () => {
-    const all = new Set<string>();
-    const collect = (nodes: TreeNode[]) =>
-      nodes.forEach(n => { if (n.children.length > 0) { all.add(n.kode); collect(n.children); } });
-    collect(tree);
-    setExpandedSet(all);
-  };
 
-  const handleCollapseAll = () => setExpandedSet(new Set());
 
   const activeFilters = (tipeFilter ? 1 : 0) + (debouncedSearch ? 1 : 0);
 
