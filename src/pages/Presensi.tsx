@@ -743,6 +743,13 @@ export default function Presensi() {
             const jadwalMasuk   = toJam(jamKerja.jadwal_masuk);
             const jadwalPulang  = toJam(jamKerja.jadwal_pulang);
             const jamKerjaStr   = jamKerja.jam_kerja || null; // "07:30-15:45"
+            const hasMasukRange = jamMasukBuka !== '-' || jamMasukTutup !== '-' || jadwalMasuk !== '-';
+            const hasPulangRange = jamPulangBuka !== '-' || jamPulangTutup !== '-' || jadwalPulang !== '-';
+            const hasJamKerjaInfo = !!jamKerjaStr || hasMasukRange || hasPulangRange || !!jamKerja.nama_lokasi;
+
+            if (!hasJamKerjaInfo) {
+              return <p className="text-xs text-slate-400 dark:text-slate-500">Jadwal jam kerja tidak tersedia.</p>;
+            }
 
             return (
               <div className="space-y-2.5">
@@ -754,44 +761,48 @@ export default function Presensi() {
                 )}
 
                 {/* Window scan masuk */}
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Range Presensi Masuk</div>
-                    {jadwalMasuk !== '-' && (
-                      <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                        Tepat waktu ≤ <span className="font-mono">{jadwalMasuk}</span>
-                      </div>
-                    )}
+                {hasMasukRange && (
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Range Presensi Masuk</div>
+                      {jadwalMasuk !== '-' && (
+                        <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                          Tepat waktu ≤ <span className="font-mono">{jadwalMasuk}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
+                      <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md">{jamMasukBuka}</span>
+                      <span className="text-slate-400">–</span>
+                      <span className="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">{jamMasukTutup}</span>
+                    </div>
+                    <p className="text-[9px] text-slate-400 mt-1">
+                      {jamMasukBuka}–{jamMasukTutup} = bisa absen · Setelah {jadwalMasuk !== '-' ? jadwalMasuk : 'jadwal'} = terlambat
+                    </p>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
-                    <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md">{jamMasukBuka}</span>
-                    <span className="text-slate-400">–</span>
-                    <span className="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">{jamMasukTutup}</span>
-                  </div>
-                  <p className="text-[9px] text-slate-400 mt-1">
-                    {jamMasukBuka}–{jamMasukTutup} = bisa absen · Setelah {jadwalMasuk !== '-' ? jadwalMasuk : 'jadwal'} = terlambat
-                  </p>
-                </div>
+                )}
 
                 {/* Window scan pulang */}
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Range Presensi Pulang</div>
-                    {jadwalPulang !== '-' && (
-                      <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                        Normal ≥ <span className="font-mono">{jadwalPulang}</span>
-                      </div>
-                    )}
+                {hasPulangRange && (
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Range Presensi Pulang</div>
+                      {jadwalPulang !== '-' && (
+                        <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                          Normal ≥ <span className="font-mono">{jadwalPulang}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
+                      <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md">{jamPulangBuka}</span>
+                      <span className="text-slate-400">–</span>
+                      <span className="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">{jamPulangTutup}</span>
+                    </div>
+                    <p className="text-[9px] text-slate-400 mt-1">
+                      Sebelum {jadwalPulang !== '-' ? jadwalPulang : 'jadwal'} = mendahului · {jadwalPulang !== '-' ? jadwalPulang : 'jadwal'}–{jamPulangTutup} = normal
+                    </p>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
-                    <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md">{jamPulangBuka}</span>
-                    <span className="text-slate-400">–</span>
-                    <span className="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">{jamPulangTutup}</span>
-                  </div>
-                  <p className="text-[9px] text-slate-400 mt-1">
-                    Sebelum {jadwalPulang !== '-' ? jadwalPulang : 'jadwal'} = mendahului · {jadwalPulang !== '-' ? jadwalPulang : 'jadwal'}–{jamPulangTutup} = normal
-                  </p>
-                </div>
+                )}
 
                 {jamKerja.nama_lokasi && (
                   <div className="flex items-center gap-1 text-[10px] text-blue-500 dark:text-blue-400 font-medium">
