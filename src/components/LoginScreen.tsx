@@ -570,7 +570,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
         <section className="login-card relative w-full max-w-[420px] px-5 py-5 sm:px-8 sm:py-7" aria-labelledby="login-heading">
           <div className="flex justify-center mb-1.5 sm:mb-2">
             <img
-              src="/assets/jdm-logo-3d-animated.svg"
+              src="/assets/jdm-animated.svg"
               alt="JADHUMAN"
               className="w-[88px] h-[88px] sm:w-[120px] sm:h-[120px] object-contain select-none pointer-events-none drop-shadow-[0_10px_24px_rgba(15,23,42,0.12)] dark:drop-shadow-[0_12px_28px_rgba(0,0,0,0.32)]"
               draggable={false}
