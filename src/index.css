@@ -237,7 +237,6 @@ input[type="file"].custom-file-input:hover::before {
   --card-border: rgba(148,163,184,0.35);
   --card-shadow: 0 20px 50px -15px rgba(30,64,115,0.18), 0 8px 24px -8px rgba(56,132,196,0.1), inset 0 1px 0 rgba(255,255,255,0.9);
   --input-bg: #ffffff;
-  --input-bg-hover: #f8fafc;
   --input-bg-focus: #ffffff;
   --input-border-focus: #7dd3fc;
   --input-ring: rgba(125,211,252,0.28);
@@ -264,8 +263,7 @@ input[type="file"].custom-file-input:hover::before {
   --card-border: rgba(71,85,105,0.55);
   --card-shadow: 0 28px 65px -15px rgba(0,0,0,0.45), 0 10px 25px -8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(148,163,184,0.08);
   --input-bg: #111c2d;
-  --input-bg-hover: #172338;
-  --input-bg-focus: #172338;
+  --input-bg-focus: #111c2d;
   --input-border-focus: #3b82f6;
   --input-ring: rgba(59,130,246,0.25);
   --btn-bg: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
@@ -318,10 +316,10 @@ input[type="file"].custom-file-input:hover::before {
 .dark .login-badge-icon { box-shadow: 0 10px 22px -4px rgba(0,0,0,0.25), inset 0 1px 0 rgba(148,163,184,0.08); }
 .login-input-wrap {
   background-color: var(--input-bg); border: 1.5px solid rgba(148,163,184,0.2); border-radius: 13px;
-  transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+  transition: border-color .2s ease, box-shadow .2s ease;
 }
 .dark .login-input-wrap { border-color: rgba(71,85,105,0.45); }
-.login-input-wrap:hover { background-color: var(--input-bg-hover); border-color: rgba(148,163,184,0.32); }
+.login-input-wrap:hover { border-color: rgba(148,163,184,0.32); }
 .dark .login-input-wrap:hover { border-color: rgba(100,116,139,0.58); }
 .login-input-wrap:focus-within { background-color: var(--input-bg-focus); border-color: var(--input-border-focus); box-shadow: 0 0 0 3.5px var(--input-ring); }
 .login-input-wrap input {
@@ -359,16 +357,6 @@ input[type="file"].custom-file-input:hover::before {
   -webkit-text-fill-color: var(--text-primary);
   caret-color: var(--text-primary);
   transition: none;
-}
-.login-input-wrap:hover input:autofill {
-  background-color: var(--input-bg-hover) !important;
-  -webkit-box-shadow: 0 0 0 1000px var(--input-bg-hover) inset !important;
-  box-shadow: 0 0 0 1000px var(--input-bg-hover) inset !important;
-}
-.login-input-wrap:hover input:-webkit-autofill {
-  background-color: var(--input-bg-hover) !important;
-  -webkit-box-shadow: 0 0 0 1000px var(--input-bg-hover) inset !important;
-  box-shadow: 0 0 0 1000px var(--input-bg-hover) inset !important;
 }
 .login-input-wrap:focus-within input:autofill {
   background-color: var(--input-bg-focus) !important;
