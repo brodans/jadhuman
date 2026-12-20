@@ -852,18 +852,6 @@ export default function Unor() {
   return (
     <div className="bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div>
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-blue-500" />
-            Struktur dan Lokasi Instansi
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Hierarki SKPD, unit kerja, pegawai, dan peta lokasi Pemerintah Kabupaten Ponorogo
-          </p>
-        </div>
-      </div>
 
       {/* Tab Navigation */}
       <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl" role="tablist" aria-label="Struktur dan lokasi">

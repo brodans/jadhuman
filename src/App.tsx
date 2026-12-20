@@ -176,34 +176,26 @@ function BerandaSkeleton() {
 
 function AutomasiSkeleton() {
   return (
-    <div className="w-full space-y-5 sm:space-y-6 pb-8 animate-pulse" aria-label="Memuat halaman" role="status">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-2">
-          <SkeletonBlock className="h-7 sm:h-8 w-32" />
-          <SkeletonBlock className="h-4 w-64 max-w-full rounded-md" />
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-3 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm min-h-[58px] sm:min-w-[220px]">
-            <div className="flex items-center gap-3">
-              <SkeletonBlock className="w-2.5 h-2.5 rounded-full shrink-0" />
-              <div className="space-y-1.5">
-                <SkeletonBlock className="h-3 w-24 rounded-md" />
-                <SkeletonBlock className="h-2.5 w-36 rounded-md" />
-              </div>
+    <div className="w-full space-y-4 sm:space-y-6 pb-8 animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-3 sm:p-4 space-y-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <SkeletonBlock className="w-2.5 h-2.5 rounded-full shrink-0" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <SkeletonBlock className="h-3 w-24 rounded-md" />
+              <SkeletonBlock className="h-2.5 w-36 max-w-full rounded-md" />
             </div>
             <SkeletonBlock className="h-7 w-12 rounded-full shrink-0" />
           </div>
-          <div className="flex items-center gap-2">
-            <SkeletonBlock className="h-11 w-[106px] rounded-xl" />
-            <SkeletonBlock className="h-11 w-11 rounded-xl shrink-0" />
-          </div>
+          <SkeletonBlock className="h-10 w-10 sm:h-11 sm:w-[106px] rounded-xl shrink-0" />
+          <SkeletonBlock className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl shrink-0" />
         </div>
-      </div>
 
-      <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-        {[72, 78, 90, 56].map((w, i) => (
-          <SkeletonBlock key={i} className="h-[42px] rounded-xl shrink-0" style={{ width: w }} />
-        ))}
+        <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-900/50 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          {[72, 78, 90, 56].map((w, i) => (
+            <SkeletonBlock key={i} className="h-[42px] rounded-xl shrink-0" style={{ width: w }} />
+          ))}
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-8">
@@ -244,41 +236,58 @@ function AutomasiSkeleton() {
   );
 }
 
-function TablePageSkeleton() {
+/** Log Presensi / Log Produktivitas / Review / History Instansi: card + title border-b + search + date + table */
+function HistoryPageSkeleton({ accent = 'orange' }: { accent?: 'orange' | 'blue' | 'emerald' | 'violet' }) {
+  const accentBar = accent === 'blue' ? 'bg-blue-500' : accent === 'emerald' ? 'bg-emerald-500' : accent === 'violet' ? 'bg-violet-500' : 'bg-orange-500';
+  const accentBorder = accent === 'blue' ? 'border-blue-500/50' : accent === 'emerald' ? 'border-emerald-500/50' : accent === 'violet' ? 'border-violet-500/50' : 'border-orange-500/50';
   return (
-    <div className="w-full space-y-5 sm:space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
-      <div className="space-y-2">
-        <SkeletonBlock className="h-7 sm:h-8 w-44 sm:w-56" />
-        <SkeletonBlock className="h-4 w-64 sm:w-80 max-w-full rounded-md" />
-      </div>
+    <div className="w-full mx-auto animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+        <div className={`border-b-2 ${accentBorder} pb-3 mb-2 flex items-center gap-2`}>
+          <SkeletonBlock className={`h-5 w-5 rounded-md ${accentBar} opacity-40`} />
+          <SkeletonBlock className="h-6 w-52 sm:w-64 rounded-md" />
+        </div>
 
-      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
-          <div className="flex flex-col sm:flex-row gap-3 sm:items-center w-full">
-            <SkeletonBlock className="h-11 w-full sm:w-56 rounded-xl" />
-            <SkeletonBlock className="h-11 w-full sm:w-44 rounded-xl" />
-            <SkeletonBlock className="h-11 w-full sm:w-32 rounded-xl sm:ml-auto" />
+        <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0">
+              <SkeletonBlock className="h-2.5 w-28 rounded-md" />
+              <SkeletonBlock className="h-4 w-40 rounded-md" />
+              <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
+            </div>
+            <SkeletonBlock className="h-10 w-full md:w-80 rounded-xl shrink-0" />
           </div>
         </div>
 
-        <div className="hidden md:block overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
-          <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+            <SkeletonBlock className="h-11 w-full rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+            <SkeletonBlock className="h-11 w-full rounded-xl" />
+          </div>
+        </div>
+
+        <SkeletonBlock className="h-11 w-full rounded-xl" />
+
+        <div className="hidden md:block overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800/80">
+          <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
             <SkeletonBlock className="h-3.5 col-span-3 rounded-md" />
-            <SkeletonBlock className="h-3.5 col-span-2 rounded-md" />
-            <SkeletonBlock className="h-3.5 col-span-2 rounded-md" />
             <SkeletonBlock className="h-3.5 col-span-3 rounded-md" />
+            <SkeletonBlock className="h-3.5 col-span-4 rounded-md" />
             <SkeletonBlock className="h-3.5 col-span-2 rounded-md" />
           </div>
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="grid grid-cols-12 gap-4 px-4 py-4 border-b border-slate-100 dark:border-slate-700/70 last:border-b-0 items-center">
+            <div key={i} className="grid grid-cols-12 gap-4 px-4 py-4 border-b border-slate-100 dark:border-slate-800/60 last:border-b-0 items-center">
               <div className="col-span-3 space-y-1.5">
-                <SkeletonBlock className="h-4 w-4/5 rounded-md" />
-                <SkeletonBlock className="h-3 w-2/3 rounded-md" />
+                <SkeletonBlock className="h-6 w-24 rounded-md" />
+                <SkeletonBlock className="h-3 w-28 rounded-md" />
               </div>
-              <SkeletonBlock className="h-4 col-span-2 rounded-md" />
-              <SkeletonBlock className="h-4 col-span-2 rounded-md" />
               <SkeletonBlock className="h-4 col-span-3 rounded-md" />
-              <SkeletonBlock className="h-8 col-span-2 rounded-lg" />
+              <SkeletonBlock className="h-4 col-span-4 rounded-md" />
+              <SkeletonBlock className="h-16 col-span-2 rounded-xl" />
             </div>
           ))}
         </div>
@@ -288,15 +297,13 @@ function TablePageSkeleton() {
             <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1.5 flex-1 min-w-0">
-                  <SkeletonBlock className="h-4 w-3/4 rounded-md" />
-                  <SkeletonBlock className="h-3 w-1/2 rounded-md" />
+                  <SkeletonBlock className="h-5 w-24 rounded-md" />
+                  <SkeletonBlock className="h-3 w-32 rounded-md" />
                 </div>
-                <SkeletonBlock className="h-7 w-16 rounded-full shrink-0" />
+                <SkeletonBlock className="h-14 w-14 rounded-xl shrink-0" />
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <SkeletonBlock className="h-10 rounded-xl" />
-                <SkeletonBlock className="h-10 rounded-xl" />
-              </div>
+              <SkeletonBlock className="h-3 w-full rounded-md" />
+              <SkeletonBlock className="h-3 w-4/5 rounded-md" />
             </div>
           ))}
         </div>
@@ -306,47 +313,305 @@ function TablePageSkeleton() {
   );
 }
 
-function FormPageSkeleton() {
+/** Submit Presensi */
+function PresensiSkeleton() {
   return (
-    <div className="w-full space-y-5 sm:space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
-      <div className="space-y-2">
-        <SkeletonBlock className="h-7 sm:h-8 w-44 sm:w-56" />
-        <SkeletonBlock className="h-4 w-64 sm:w-96 max-w-full rounded-md" />
-      </div>
+    <div className="w-full mx-auto animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
+        <div className="border-b-2 border-blue-500/50 pb-3 flex items-center gap-2">
+          <SkeletonBlock className="h-5 w-5 rounded-md bg-blue-500 opacity-40" />
+          <SkeletonBlock className="h-6 w-40 sm:w-52 rounded-md" />
+        </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 sm:gap-6">
-        <div className="xl:col-span-2 bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <SkeletonBlock className="h-3.5 w-24 rounded-md" />
-              <SkeletonBlock className="h-11 w-full rounded-xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+          <div className="lg:col-span-2 space-y-4">
+            <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-2">
+                  <SkeletonBlock className="h-2.5 w-28 rounded-md" />
+                  <SkeletonBlock className="h-4 w-40 rounded-md" />
+                  <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
+                </div>
+                <SkeletonBlock className="h-10 w-full md:w-72 rounded-xl" />
+              </div>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <SkeletonBlock className="h-3.5 w-20 rounded-md" />
+                <SkeletonBlock className="h-11 w-full rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <SkeletonBlock className="h-3.5 w-20 rounded-md" />
+                <SkeletonBlock className="h-11 w-full rounded-xl" />
+              </div>
+            </div>
+
             <div className="space-y-2">
-              <SkeletonBlock className="h-3.5 w-24 rounded-md" />
-              <SkeletonBlock className="h-11 w-full rounded-xl" />
+              <SkeletonBlock className="h-3.5 w-28 rounded-md" />
+              <div className="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/20 p-6 sm:p-8 flex flex-col items-center gap-3">
+                <SkeletonBlock className="h-12 w-12 rounded-2xl" />
+                <SkeletonBlock className="h-4 w-48 max-w-full rounded-md" />
+                <SkeletonBlock className="h-3 w-36 max-w-full rounded-md" />
+                <div className="flex gap-2 mt-1">
+                  <SkeletonBlock className="h-10 w-28 rounded-xl" />
+                  <SkeletonBlock className="h-10 w-28 rounded-xl" />
+                </div>
+              </div>
+            </div>
+
+            <SkeletonBlock className="h-12 w-full rounded-xl" />
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 bg-slate-50/40 dark:bg-slate-900/20">
+              <SkeletonBlock className="h-4 w-28 rounded-md" />
+              <SkeletonBlock className="h-10 w-full rounded-xl" />
+              <SkeletonBlock className="h-10 w-full rounded-xl" />
+              <SkeletonBlock className="h-10 w-full rounded-xl" />
+            </div>
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 space-y-2">
+              <SkeletonBlock className="h-4 w-32 rounded-md" />
+              <SkeletonBlock className="h-3 w-full rounded-md" />
+              <SkeletonBlock className="h-3 w-5/6 rounded-md" />
+              <SkeletonBlock className="h-3 w-2/3 rounded-md" />
             </div>
           </div>
-          <div className="space-y-2">
-            <SkeletonBlock className="h-3.5 w-28 rounded-md" />
-            <SkeletonBlock className="h-11 w-full rounded-xl" />
-          </div>
-          <div className="space-y-2">
-            <SkeletonBlock className="h-3.5 w-20 rounded-md" />
-            <SkeletonBlock className="h-28 w-full rounded-2xl" />
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 pt-1">
-            <SkeletonBlock className="h-11 w-full sm:w-36 rounded-xl" />
-            <SkeletonBlock className="h-11 w-full sm:w-32 rounded-xl" />
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+/** Produktivitas Harian / form input */
+function ProduktivitasSkeleton() {
+  return (
+    <div className="w-full mx-auto animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
+        <div className="border-b-2 border-orange-500/50 pb-3 flex items-center gap-2">
+          <SkeletonBlock className="h-5 w-5 rounded-md bg-orange-500 opacity-40" />
+          <SkeletonBlock className="h-6 w-48 sm:w-60 rounded-md" />
+        </div>
+
+        <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <SkeletonBlock className="h-2.5 w-28 rounded-md" />
+              <SkeletonBlock className="h-4 w-40 rounded-md" />
+              <SkeletonBlock className="h-3 w-52 max-w-full rounded-md" />
+            </div>
+            <SkeletonBlock className="h-10 w-full md:w-72 rounded-xl" />
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 space-y-4">
-          <SkeletonBlock className="h-5 w-32" />
-          <SkeletonBlock className="h-40 w-full rounded-2xl" />
-          <div className="space-y-2">
-            <SkeletonBlock className="h-4 w-full rounded-md" />
-            <SkeletonBlock className="h-4 w-5/6 rounded-md" />
-            <SkeletonBlock className="h-4 w-2/3 rounded-md" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+            <SkeletonBlock className="h-11 w-full rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+            <SkeletonBlock className="h-11 w-full rounded-xl" />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <SkeletonBlock className="h-3.5 w-28 rounded-md" />
+          <SkeletonBlock className="h-24 w-full rounded-xl" />
+        </div>
+
+        <div className="space-y-2">
+          <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+          <div className="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/20 p-6 flex flex-col items-center gap-3">
+            <SkeletonBlock className="h-10 w-10 rounded-xl" />
+            <SkeletonBlock className="h-3.5 w-40 rounded-md" />
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <SkeletonBlock className="h-11 w-full sm:w-40 rounded-xl" />
+          <SkeletonBlock className="h-11 w-full sm:w-36 rounded-xl" />
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+/** Database Pegawai */
+function DatabaseSkeleton() {
+  return (
+    <div className="w-full animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
+          <div className="flex items-center gap-2">
+            <SkeletonBlock className="h-5 w-5 rounded-md" />
+            <SkeletonBlock className="h-6 w-44 rounded-md" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <SkeletonBlock className="h-12 w-full rounded-xl md:col-span-2" />
+          <SkeletonBlock className="h-12 w-full rounded-xl" />
+        </div>
+
+        <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm bg-white dark:bg-slate-900">
+          <div className="overflow-x-auto custom-scrollbar">
+            <div className="min-w-[680px] sm:min-w-full">
+              <div className="grid grid-cols-[170px_minmax(220px,1.2fr)_minmax(260px,1fr)] sm:grid-cols-[190px_minmax(240px,1.2fr)_minmax(280px,1fr)] px-3 py-2.5 sm:px-4 sm:py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 gap-3">
+                <SkeletonBlock className="h-3.5 w-10 rounded-md" />
+                <SkeletonBlock className="h-3.5 w-28 rounded-md" />
+                <SkeletonBlock className="h-3.5 w-20 rounded-md" />
+              </div>
+              <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                  <div key={i} className="grid grid-cols-[170px_minmax(220px,1.2fr)_minmax(260px,1fr)] sm:grid-cols-[190px_minmax(240px,1.2fr)_minmax(280px,1fr)] px-3 py-3 sm:px-4 gap-3 items-start">
+                    <SkeletonBlock className="h-4 w-28 rounded-md" />
+                    <div className="space-y-1.5 pr-2">
+                      <SkeletonBlock className="h-4 w-full rounded-md" />
+                      <SkeletonBlock className="h-4 w-2/3 rounded-md" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <SkeletonBlock className="h-4 w-full rounded-md" />
+                      <SkeletonBlock className="h-4 w-3/4 rounded-md" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="flex justify-end px-2">
+          <SkeletonBlock className="h-4 w-32 rounded-md" />
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+/** Izin/Cuti */
+function IzinSkeleton() {
+  return (
+    <div className="w-full mx-auto animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+        <div className="border-b-2 border-teal-500/50 pb-3 mb-2 flex items-center gap-2">
+          <SkeletonBlock className="h-5 w-5 rounded-md bg-teal-500 opacity-40" />
+          <SkeletonBlock className="h-6 w-32 sm:w-40 rounded-md" />
+        </div>
+
+        <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl">
+          <SkeletonBlock className="h-10 flex-1 rounded-lg" />
+          <SkeletonBlock className="h-10 flex-1 rounded-lg" />
+        </div>
+
+        <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0">
+              <SkeletonBlock className="h-2.5 w-28 rounded-md" />
+              <SkeletonBlock className="h-4 w-40 rounded-md" />
+              <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
+            </div>
+            <SkeletonBlock className="h-10 w-full md:w-80 rounded-xl shrink-0" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+            <SkeletonBlock className="h-11 w-full rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+            <SkeletonBlock className="h-11 w-full rounded-xl" />
+          </div>
+        </div>
+
+        <SkeletonBlock className="h-11 w-full rounded-xl" />
+
+        <div className="space-y-3 pt-1">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-start gap-3 sm:justify-between">
+              <div className="space-y-2 flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <SkeletonBlock className="h-5 w-28 rounded-md" />
+                  <SkeletonBlock className="h-5 w-16 rounded-full" />
+                </div>
+                <SkeletonBlock className="h-3 w-64 max-w-full rounded-md" />
+                <SkeletonBlock className="h-3 w-44 max-w-full rounded-md" />
+              </div>
+              <SkeletonBlock className="h-16 w-16 rounded-xl shrink-0 self-start" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+/** Laporan */
+function LaporanSkeleton() {
+  return (
+    <div className="w-full animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
+        <div className="border-b-2 border-indigo-500/50 pb-3 flex items-center gap-2">
+          <SkeletonBlock className="h-5 w-5 rounded-md bg-indigo-500 opacity-40" />
+          <SkeletonBlock className="h-6 w-36 rounded-md" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="space-y-1.5">
+              <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+              <SkeletonBlock className="h-11 w-full rounded-xl" />
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <SkeletonBlock className="h-11 w-36 rounded-xl" />
+          <SkeletonBlock className="h-11 w-32 rounded-xl" />
+        </div>
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div className="h-12 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700" />
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="px-4 py-4 border-b border-slate-100 dark:border-slate-800/60 last:border-b-0 flex gap-4">
+              <SkeletonBlock className="h-4 w-1/4 rounded-md" />
+              <SkeletonBlock className="h-4 w-1/3 rounded-md" />
+              <SkeletonBlock className="h-4 w-1/5 rounded-md" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+/** Struktur Instansi / Unor */
+function UnorSkeleton() {
+  return (
+    <div className="w-full animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+        <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl">
+          <SkeletonBlock className="h-10 flex-1 rounded-lg" />
+          <SkeletonBlock className="h-10 flex-1 rounded-lg" />
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <SkeletonBlock className="h-11 w-full sm:flex-1 rounded-xl" />
+          <SkeletonBlock className="h-11 w-full sm:w-44 rounded-xl" />
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/20 min-h-[320px] sm:min-h-[420px] p-4 sm:p-6 flex items-start justify-center">
+          <div className="w-full max-w-3xl space-y-6">
+            <div className="flex justify-center"><SkeletonBlock className="h-20 w-56 rounded-2xl" /></div>
+            <div className="flex justify-center"><SkeletonBlock className="h-6 w-px rounded-full" /></div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+              {[0,1,2,3,4,5].map((i) => (
+                <SkeletonBlock key={i} className="h-16 rounded-2xl" />
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -392,19 +657,16 @@ function GenericSkeleton() {
 function PageLoading({ pageId }: { pageId?: string }) {
   if (pageId === 'tabLogin') return <BerandaSkeleton />;
   if (pageId === 'tabAutomasi') return <AutomasiSkeleton />;
-  if (pageId === 'tabAbsen' || pageId === 'tabInputAktivitas') return <FormPageSkeleton />;
-  if (
-    pageId === 'tabLog' ||
-    pageId === 'tabAktivitas' ||
-    pageId === 'tabIzin' ||
-    pageId === 'tabLogPresensiInstansi' ||
-    pageId === 'tabReview' ||
-    pageId === 'tabDatabase' ||
-    pageId === 'tabUnor' ||
-    pageId === 'tabReport'
-  ) {
-    return <TablePageSkeleton />;
-  }
+  if (pageId === 'tabAbsen') return <PresensiSkeleton />;
+  if (pageId === 'tabInputAktivitas') return <ProduktivitasSkeleton />;
+  if (pageId === 'tabDatabase') return <DatabaseSkeleton />;
+  if (pageId === 'tabIzin') return <IzinSkeleton />;
+  if (pageId === 'tabReport') return <LaporanSkeleton />;
+  if (pageId === 'tabUnor') return <UnorSkeleton />;
+  if (pageId === 'tabLog') return <HistoryPageSkeleton accent="blue" />;
+  if (pageId === 'tabAktivitas') return <HistoryPageSkeleton accent="orange" />;
+  if (pageId === 'tabLogPresensiInstansi') return <HistoryPageSkeleton accent="emerald" />;
+  if (pageId === 'tabReview') return <HistoryPageSkeleton accent="violet" />;
   return <GenericSkeleton />;
 }
 

@@ -561,22 +561,14 @@ export default function Automasi() {
   const fmtTime = (ms?: number) => ms ? new Date(ms).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Automasi</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Presensi & produktivitas otomatis multi-akun.</p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-3 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className={`w-2.5 h-2.5 rounded-full ${meta.schedulerEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
-              <div>
-                <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Scheduler {meta.schedulerEnabled ? 'Aktif' : 'Nonaktif'}</p>
-                <p className="text-[11px] text-slate-400 truncate max-w-[180px] sm:max-w-[220px]" title={meta.lastRunSummary || ''}>{meta.lastRunAt ? `Terakhir: ${fmtTime(meta.lastRunAt)}` : 'Belum pernah berjalan'}</p>
-              </div>
+    <div className="space-y-4 sm:space-y-6 pb-8">
+      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-3 sm:p-4 space-y-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${meta.schedulerEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Scheduler {meta.schedulerEnabled ? 'Aktif' : 'Nonaktif'}</p>
+              <p className="text-[11px] text-slate-400 truncate" title={meta.lastRunSummary || ''}>{meta.lastRunAt ? `Terakhir: ${fmtTime(meta.lastRunAt)}` : 'Belum pernah berjalan'}</p>
             </div>
             <button
               type="button"
@@ -585,31 +577,34 @@ export default function Automasi() {
               onClick={() => void toggleScheduler()}
               disabled={busy === 'toggle-scheduler'}
               className={`relative inline-flex h-7 w-12 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:opacity-60 ${meta.schedulerEnabled ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600'}`}
+              aria-label="Toggle scheduler"
             >
               <span className={`pointer-events-none inline-block h-6 w-6 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${meta.schedulerEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Btn variant="ghost" className="h-11 px-4" onClick={() => setShowRunNow(true)}><Play className="w-4 h-4" />Run Now</Btn>
-            <Btn variant="ghost" className="h-11 w-11 !px-0 shrink-0" onClick={() => void refreshAll()} aria-label="Refresh" title="Refresh"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /></Btn>
-          </div>
+          <Btn variant="ghost" className="h-10 sm:h-11 px-3 sm:px-4 shrink-0" onClick={() => setShowRunNow(true)} aria-label="Run now" title="Run now">
+            <Play className="w-4 h-4" />
+            <span className="hidden sm:inline">Run Now</span>
+          </Btn>
+          <Btn variant="ghost" className="h-10 w-10 sm:h-11 sm:w-11 !px-0 shrink-0" onClick={() => void refreshAll()} aria-label="Refresh" title="Refresh">
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </Btn>
+        </div>
+
+        <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-900/50 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
+          {tabs.map(t => (
+            <button key={t.key} onClick={() => setTab(t.key)} className={`flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${tab === t.key ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}>
+              {t.label}
+              <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${tab === t.key ? 'bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-300' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'}`}>{t.count}</span>
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Alerts */}
       {error && <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300 text-sm"><XCircle className="w-5 h-5 shrink-0 mt-0.5" /><div className="flex-1">{error}</div><button onClick={() => setError('')} className="p-1 hover:bg-rose-100 dark:hover:bg-rose-500/20 rounded-lg"><X className="w-4 h-4" /></button></div>}
       {success && <div className="flex items-start gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-sm"><CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" /><div className="flex-1">{success}</div><button onClick={() => setSuccess('')} className="p-1 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 rounded-lg"><X className="w-4 h-4" /></button></div>}
-
-      {/* Tabs */}
-      <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
-        {tabs.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)} className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${tab === t.key ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}>
-            {t.label}
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${tab === t.key ? 'bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-300' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'}`}>{t.count}</span>
-          </button>
-        ))}
-      </div>
 
       {/* AKUN */}
       {tab === 'akun' && (

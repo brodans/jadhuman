@@ -1197,7 +1197,7 @@ export default function Produktivitas() {
               <div className="p-4 border-b border-slate-200 dark:border-slate-700">
                 <div className="relative">
                   <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input type="text" placeholder="Cari tupoksi..." value={searchTupoksi} onChange={(e) => setSearchTupoksi(e.target.value)} autoFocus
+                  <input type="text" placeholder="Cari tupoksi..." value={searchTupoksi} onChange={(e) => setSearchTupoksi(e.target.value)}
                     className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 text-slate-800 dark:text-slate-200 transition-all" />
                 </div>
               </div>

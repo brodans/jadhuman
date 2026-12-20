@@ -301,41 +301,45 @@ export default function Database() {
         </div>
       </div>
       
-      <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm flex flex-col bg-white dark:bg-slate-900">
-        <div className="grid grid-cols-[150px_1fr_1fr] sm:grid-cols-[180px_1fr_1fr] px-3 py-2.5 sm:px-4 sm:py-3 text-[11px] sm:text-sm font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
-          <div className="text-left tracking-wider">NIP</div>
-          <div className="text-left tracking-wider">Nama Pegawai</div>
-          <div className="text-left tracking-wider">Jabatan</div>
-        </div>
-        
-        <div className="overflow-y-auto max-h-[500px] custom-scrollbar bg-white dark:bg-slate-800" onScroll={handleScroll}>
-          {filteredData.length === 0 ? (
-            <div className="px-6 py-10 text-center text-slate-500 dark:text-slate-400">
-              {loadingPegawai ? (
-                <div className="flex flex-col items-center justify-center gap-3">
-                  <div className="w-8 h-8 border-[3px] border-blue-200 dark:border-blue-800 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin" />
-                  <span className="text-sm font-medium">Memuat database pegawai...</span>
-                </div>
-              ) : pegawaiLoadError ? (
-                <div className="flex flex-col items-center gap-3">
-                  <span>{pegawaiLoadError}</span>
-                  <button type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">
-                    <RefreshCw className="h-4 w-4" /> Coba lagi
-                  </button>
-                </div>
-              ) : 'Data tidak ditemukan.'}
+      <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm bg-white dark:bg-slate-900">
+        <div className="overflow-x-auto custom-scrollbar">
+          <div className="min-w-[680px] sm:min-w-full">
+            <div className="grid grid-cols-[170px_minmax(220px,1.2fr)_minmax(260px,1fr)] sm:grid-cols-[190px_minmax(240px,1.2fr)_minmax(280px,1fr)] px-3 py-2.5 sm:px-4 sm:py-3 text-[11px] sm:text-sm font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+              <div className="text-left tracking-wider">NIP</div>
+              <div className="text-left tracking-wider">Nama Pegawai</div>
+              <div className="text-left tracking-wider">Jabatan</div>
             </div>
-          ) : (
-            <div className="flex flex-col divide-y divide-slate-100 dark:divide-slate-700/50">
-              {filteredData.slice(0, visibleCount).map((item: any, index: number) => (
-                <div key={index} onClick={() => handleSelectDetail(item.nip)} className="grid grid-cols-[150px_1fr_1fr] sm:grid-cols-[180px_1fr_1fr] px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors items-center text-[11px] sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
-                  <div className="font-mono font-medium truncate" title={item.nip}>{item.nip}</div>
-                  <div className="font-medium text-slate-800 dark:text-slate-200 truncate pr-2" title={item.nama}>{item.nama}</div>
-                  <div className="text-slate-600 dark:text-slate-400 truncate" title={item.jabatan || '-'}>{item.jabatan || '-'}</div>
+
+            <div className="overflow-y-auto max-h-[500px] custom-scrollbar bg-white dark:bg-slate-800" onScroll={handleScroll}>
+              {filteredData.length === 0 ? (
+                <div className="px-6 py-10 text-center text-slate-500 dark:text-slate-400 min-w-full">
+                  {loadingPegawai ? (
+                    <div className="flex flex-col items-center justify-center gap-3">
+                      <div className="w-8 h-8 border-[3px] border-blue-200 dark:border-blue-800 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin" />
+                      <span className="text-sm font-medium">Memuat database pegawai...</span>
+                    </div>
+                  ) : pegawaiLoadError ? (
+                    <div className="flex flex-col items-center gap-3">
+                      <span>{pegawaiLoadError}</span>
+                      <button type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                        <RefreshCw className="h-4 w-4" /> Coba lagi
+                      </button>
+                    </div>
+                  ) : 'Data tidak ditemukan.'}
                 </div>
-              ))}
+              ) : (
+                <div className="flex flex-col divide-y divide-slate-100 dark:divide-slate-700/50">
+                  {filteredData.slice(0, visibleCount).map((item: any, index: number) => (
+                    <div key={index} onClick={() => handleSelectDetail(item.nip)} className="grid grid-cols-[170px_minmax(220px,1.2fr)_minmax(260px,1fr)] sm:grid-cols-[190px_minmax(240px,1.2fr)_minmax(280px,1fr)] px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors items-start text-[11px] sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <div className="font-mono font-medium whitespace-nowrap pr-3" title={item.nip}>{item.nip}</div>
+                      <div className="font-medium text-slate-800 dark:text-slate-200 whitespace-normal break-words pr-3 leading-snug" title={item.nama}>{item.nama}</div>
+                      <div className="text-slate-600 dark:text-slate-400 whitespace-normal break-words leading-snug" title={item.jabatan || '-'}>{item.jabatan || '-'}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </div>
       <div className="flex justify-end items-center px-2">

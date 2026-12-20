@@ -306,7 +306,7 @@ export default function Laporan() {
                     <FileText className={`w-5 h-5 shrink-0 mt-0.5 ${reportType === 'per-pegawai' ? 'text-blue-500' : 'text-slate-400'}`} />
                     <div>
                       <span className="block text-xs font-bold">1. Laporan Absensi Pegawai</span>
-                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Rekapitulasi total presensi masuk, pulang, izin per individu.</span>
+                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Rekap presensi masuk, pulang, dan izin per pegawai.</span>
                     </div>
                   </button>
                 )}
@@ -319,8 +319,8 @@ export default function Laporan() {
                   >
                     <FileCheck className={`w-5 h-5 shrink-0 mt-0.5 ${reportType === 'per-pegawai-aktivitas' ? 'text-blue-500' : 'text-slate-400'}`} />
                     <div>
-                      <span className="block text-xs font-bold">2. Laporan Aktivitas Pegawai</span>
-                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Detail isian log aktivitas pekerjaan harian yang dilaporkan.</span>
+                      <span className="block text-xs font-bold">2. Laporan Produktivitas Pegawai</span>
+                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Detail log produktivitas harian per pegawai.</span>
                     </div>
                   </button>
                 )}
@@ -334,7 +334,7 @@ export default function Laporan() {
                     <BarChart3 className={`w-5 h-5 shrink-0 mt-0.5 ${reportType === 'skor-per-instansi' ? 'text-blue-500' : 'text-slate-400'}`} />
                     <div>
                       <span className="block text-xs font-bold">3. Rekap Persentase Disiplin Kerja</span>
-                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Skor kedisiplinan dan persentase kehadiran pegawai per instansi (Pusat).</span>
+                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Skor disiplin dan persentase kehadiran per instansi.</span>
                     </div>
                   </button>
                 )}
@@ -348,7 +348,7 @@ export default function Laporan() {
                     <Activity className={`w-5 h-5 shrink-0 mt-0.5 ${reportType === 'aktivitas-per-instansi' ? 'text-blue-500' : 'text-slate-400'}`} />
                     <div>
                       <span className="block text-xs font-bold">4. Rekap Persentase Produktivitas Kerja</span>
-                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Kumulatif isian log aktivitas pekerjaan harian pegawai per instansi (Pusat).</span>
+                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Rekap persentase produktivitas pegawai per instansi.</span>
                     </div>
                   </button>
                 )}
@@ -362,7 +362,7 @@ export default function Laporan() {
                     <Coins className={`w-5 h-5 shrink-0 mt-0.5 ${reportType === 'rekap-tpp-aktivitas' ? 'text-blue-500' : 'text-slate-400'}`} />
                     <div>
                       <span className="block text-xs font-bold">5. Laporan Pembayaran TPP</span>
-                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Rekapitulasi TPP berdasarkan kehadiran dan log produktivitas per instansi.</span>
+                      <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-normal mt-0.5">Rekap TPP berdasarkan kehadiran dan produktivitas per instansi.</span>
                     </div>
                   </button>
                 )}
@@ -584,7 +584,7 @@ export default function Laporan() {
                 {canSearchLaporan && (
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">
-                    Kode Instansi Pusat (IDU)
+                    Kode Instansi (IDU)
                   </label>
                   <input
                     type="text"
