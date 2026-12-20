@@ -93,10 +93,14 @@ function getGolongan(kode: string, nama?: string, parentInstansi?: string | null
 function buildTree(searchTerm: string, tipeFilter: string, dataInstansi: DataInstansi[], dataUnor: DataUnor[]): TreeNode[] {
   const term = searchTerm.toLowerCase().trim();
 
-  // 1. Deduplikasi kode
+  // 1. Deduplikasi kode + buang entri non-instansi/testing
+  const EXCLUDED_KODE = new Set(['00.00.00.00', '00.00.00.01', '00.00.00.02', '01']);
   const seenKode = new Set<string>();
   const instansiUnique: DataInstansi[] = [];
   for (const inst of dataInstansi) {
+    const namaLower = (inst.nama || '').toLowerCase().trim();
+    if (EXCLUDED_KODE.has(inst.kode)) continue;
+    if (['meninggal', 'pensiun', 'mutasi keluar', 'testing'].includes(namaLower)) continue;
     if (!seenKode.has(inst.kode)) {
       seenKode.add(inst.kode);
       instansiUnique.push(inst);
@@ -453,38 +457,41 @@ function LokasiPanel() {
         {search && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"><X className="w-4 h-4" /></button>}
       </div>
       <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
-        <div className="grid grid-cols-[1fr_80px] sm:grid-cols-[100px_1fr_1.5fr_100px_90px] px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
-          <div className="hidden sm:block">Kode</div>
-          <div>Nama Lokasi</div>
-          <div className="hidden sm:block">Alamat & Kota</div>
-          <div className="hidden sm:block text-right">Radius</div>
-          <div className="text-center">Aksi</div>
-        </div>
-        <div className="overflow-y-auto max-h-[500px] bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-700/50" onScroll={handleScroll}>
-          {dataLokasi.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-400">Memuat data lokasi...</div>
-          ) : filtered.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-400">Tidak ada lokasi ditemukan.</div>
-          ) : filtered.slice(0, visibleCount).map(item => (
-            <div key={item.id} className="grid grid-cols-[1fr_80px] sm:grid-cols-[100px_1fr_1.5fr_100px_90px] px-3 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors items-center text-xs sm:text-sm">
-              <div className="hidden sm:block font-mono text-slate-400 dark:text-slate-500 text-[11px]">{item.kode || '-'}</div>
-              <div className="font-semibold text-slate-900 dark:text-white leading-snug">
-                {item.nama}
-                <div className="sm:hidden text-[10px] font-mono text-slate-400 mt-0.5">Kode: {item.kode} • Radius: {item.radius}m</div>
-              </div>
-              <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">
-                <div className="truncate max-w-[280px]">{item.alamat || '-'}</div>
-                {item.kota && <div className="text-[10px] text-slate-400 mt-0.5 font-semibold">{item.kota.nama}, {item.kota.propinsi?.nama || 'JAWA TIMUR'}</div>}
-              </div>
-              <div className="hidden sm:block text-right font-bold text-emerald-600 dark:text-emerald-400 font-mono">{item.radius}m</div>
-              <div className="flex items-center justify-center">
-                <button onClick={() => setSelectedMap(item)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-950 text-blue-600 dark:text-blue-400 font-bold text-xs cursor-pointer shadow-sm hover:scale-[1.03] transition-all">
-                  <MapPin className="w-3.5 h-3.5" /><span>Peta</span>
-                </button>
-              </div>
+        <div className="overflow-x-auto custom-scrollbar">
+          <div className="min-w-[640px]">
+            <div className="grid grid-cols-[96px_minmax(180px,1.2fr)_minmax(220px,1.6fr)_90px_96px] gap-x-3 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 items-center">
+              <div>Kode</div>
+              <div>Nama Lokasi</div>
+              <div>Alamat & Kota</div>
+              <div className="text-right">Radius</div>
+              <div className="text-center">Aksi</div>
             </div>
+            <div className="overflow-y-auto max-h-[500px] bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-700/50" onScroll={handleScroll}>
+              {dataLokasi.length === 0 ? (
+                <div className="py-12 text-center text-sm text-slate-400">Memuat data lokasi...</div>
+              ) : filtered.length === 0 ? (
+                <div className="py-12 text-center text-sm text-slate-400">Tidak ada lokasi ditemukan.</div>
+              ) : filtered.slice(0, visibleCount).map(item => (
+                <div key={item.id} className="grid grid-cols-[96px_minmax(180px,1.2fr)_minmax(220px,1.6fr)_90px_96px] gap-x-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors items-start text-xs sm:text-sm">
+                  <div className="font-mono text-slate-500 dark:text-slate-400 text-[11px] whitespace-nowrap pt-0.5">{item.kode || '-'}</div>
+                  <div className="font-semibold text-slate-900 dark:text-white leading-snug break-words min-w-0">
+                    {item.nama || '-'}
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 min-w-0">
+                    <div className="break-words leading-snug">{item.alamat || '-'}</div>
+                    {item.kota && <div className="text-[10px] text-slate-400 mt-0.5 font-semibold break-words">{item.kota.nama}{item.kota.propinsi?.nama ? `, ${item.kota.propinsi.nama}` : ''}</div>}
+                  </div>
+                  <div className="text-right font-bold text-emerald-600 dark:text-emerald-400 font-mono whitespace-nowrap pt-0.5">{item.radius ?? 0}m</div>
+                  <div className="flex items-start justify-center">
+                    <button onClick={() => setSelectedMap(item)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-950 text-blue-600 dark:text-blue-400 font-bold text-xs cursor-pointer shadow-sm transition-colors whitespace-nowrap">
+                      <MapPin className="w-3.5 h-3.5" /><span>Peta</span>
+                    </button>
+                  </div>
+                </div>
           ))}
+        </div>
+          </div>
         </div>
       </div>
       <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 font-semibold px-1">
@@ -858,7 +865,7 @@ export default function Unor() {
         <div>
           <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
             <Building2 className="w-5 h-5 text-blue-500" />
-            Organisasi &amp; Lokasi Instansi
+            Struktur dan Lokasi Instansi
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Hierarki SKPD, unit kerja, pegawai, dan peta lokasi Pemerintah Kabupaten Ponorogo
@@ -937,14 +944,7 @@ export default function Unor() {
                     </div>
                   )}
                 </div>
-                <button onClick={handleExpandAll} title="Buka semua"
-                  className="px-3 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-all flex items-center gap-1.5">
-                  <ChevronDown className="w-4 h-4" /> Buka
-                </button>
-                <button onClick={handleCollapseAll} title="Tutup semua"
-                  className="px-3 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-all flex items-center gap-1.5">
-                  <ChevronRight className="w-4 h-4" /> Tutup
-                </button>
+
               </div>
             </div>
 

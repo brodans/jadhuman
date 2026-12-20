@@ -56,6 +56,11 @@ export default function Database() {
     return () => { cancelled = true; };
   }, [loadAttempt]);
 
+  // Preload biodata agar modal terbuka cepat
+  useEffect(() => {
+    import('../data/database').then(m => m.loadBiodata()).catch(() => {});
+  }, []);
+
   const simplifiedPegawai = useMemo(() => pegawaiDatabase.map((item: any) => {
     const instansi = item?.instansi || '';
     const opd = resolveOpdName(item) || instansi;
@@ -199,56 +204,53 @@ export default function Database() {
   // Fetch the most recent presensi photo using a two-phase strategy:
   //   Phase 1: walk back up to 14 calendar days, weekdays only (Mon-Fri) - ~10 API calls max
   //   Phase 2: sample one representative weekday (Wednesday) per month, up to 6 months back
+  // Requests are run in parallel batches (5 workers) while preserving recency priority.
   const fetchLastPhoto = async (idPegawai: string, signal: AbortSignal) => {
     const today = getTodayWIB();
     const [y, m, d] = today.split('-').map(Number);
 
+    const candidates: string[] = [];
     // Phase 1: last 14 calendar days, weekdays only
     for (let offset = 0; offset < 14; offset++) {
       const dt = new Date(y, m - 1, d - offset);
       const dow = dt.getDay(); // 0=Sun, 6=Sat
       if (dow < 1 || dow > 5) continue; // skip weekends
-      try {
-        const res = await sendRequest('/logActivity/log_detail', {
-          id_pegawai: idPegawai,
-          tanggal: toDateStr(dt),
-        }, { signal });
-        if (signal.aborted) return;
-        const found = extractPhotoFromResponse(res);
-        if (found) {
-          setPegawaiPhoto(found.url);
-          setPhotoMeta({ jam: found.jam, tanggal: found.tanggal || toDateStr(dt) });
-          setPhotoLoading(false);
-          return;
-        }
-      } catch {
-        if (signal.aborted) return;
-        // Keep trying the next date when the request itself fails.
-      }
+      candidates.push(toDateStr(dt));
     }
-
     // Phase 2: sample ~Wednesday of each month, 1-6 months back
     for (let mo = 1; mo <= 6; mo++) {
-      // Start at the 15th of the target month, then walk to nearest Wednesday
       const base = new Date(y, m - 1 - mo, 15);
       const diffToWed = (3 - base.getDay() + 7) % 7; // days forward to reach Wed
       base.setDate(base.getDate() + (diffToWed <= 3 ? diffToWed : diffToWed - 7));
-      try {
-        const res = await sendRequest('/logActivity/log_detail', {
-          id_pegawai: idPegawai,
-          tanggal: toDateStr(base),
-        }, { signal });
-        if (signal.aborted) return;
-        const found = extractPhotoFromResponse(res);
+      candidates.push(toDateStr(base));
+    }
+
+    const WORKERS = 5;
+    for (let i = 0; i < candidates.length; i += WORKERS) {
+      if (signal.aborted) return;
+      const batch = candidates.slice(i, i + WORKERS);
+      const results = await Promise.all(batch.map(async (tanggal) => {
+        try {
+          const res = await sendRequest('/logActivity/log_detail', {
+            id_pegawai: idPegawai,
+            tanggal,
+          }, { signal });
+          if (signal.aborted) return null;
+          const found = extractPhotoFromResponse(res);
+          return found ? { ...found, tanggal: found.tanggal || tanggal } : null;
+        } catch {
+          return null;
+        }
+      }));
+      if (signal.aborted) return;
+      // Pick the most recent (earliest in batch order) result that has a photo.
+      for (const found of results) {
         if (found) {
           setPegawaiPhoto(found.url);
-          setPhotoMeta({ jam: found.jam, tanggal: found.tanggal || toDateStr(base) });
+          setPhotoMeta({ jam: found.jam, tanggal: found.tanggal || '' });
           setPhotoLoading(false);
           return;
         }
-      } catch {
-        if (signal.aborted) return;
-        // Keep trying the next month when the request itself fails.
       }
     }
 
@@ -416,13 +418,12 @@ export default function Database() {
             </div>
 
             <div className="p-4 sm:p-6 space-y-4 overflow-y-auto custom-scrollbar flex-1">
-              {detailBiodataLoading ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-3 min-h-[320px]">
-                  <div className="w-10 h-10 border-[3px] border-indigo-200 dark:border-indigo-800 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin" />
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Memuat data pegawai & biodata...</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 text-center">Menyiapkan informasi pegawai secara lengkap, mohon tunggu.</p>
+              {detailBiodataLoading && (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/40 text-indigo-700 dark:text-indigo-300 text-xs font-medium">
+                  <div className="w-3.5 h-3.5 border-2 border-indigo-300 dark:border-indigo-700 border-t-indigo-600 dark:border-t-indigo-300 rounded-full animate-spin shrink-0" />
+                  Memuat biodata tambahan...
                 </div>
-              ) : (
+              )}
                 <>
               {/* Header profil */}
               <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 flex flex-col sm:flex-row gap-5 items-center sm:items-start">
@@ -510,6 +511,9 @@ export default function Database() {
                     <Field label="Status Jabatan" value={b?.status_jabatan} />
                     <Field label="TMT Jabatan" value={b?.tmt_jabatan} />
                     <Field label="Status Kepegawaian" value={b?.status_kep || selectedDetailPegawai?.status_pegawai} />
+                    {selectedDetailPegawai?.status_pegawai && b?.status_kep && selectedDetailPegawai.status_pegawai !== b?.status_kep && (
+                      <Field label="Status Pegawai" value={selectedDetailPegawai.status_pegawai} />
+                    )}
                     <Field label="Status Hukum" value={b?.status_hukum} />
                     <Field label="Asal Kepegawaian" value={b?.asal_kepegawaian} />
                     <Field label="Golongan / Pangkat" value={b?.gol} />
@@ -642,7 +646,6 @@ export default function Database() {
                 </div>
               </div>
                 </>
-              )}
             </div>
 
             <div className="px-5 sm:px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex justify-end bg-white dark:bg-slate-800 shrink-0">

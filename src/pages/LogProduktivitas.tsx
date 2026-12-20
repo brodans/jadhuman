@@ -121,7 +121,7 @@ export default function LogProduktivitas() {
       if (resAkt?.success && resAkt?.data?.length) {
         setDataAkt(resAkt.data);
       } else {
-        setError('Detail aktivitas kosong.');
+        setError('Detail produktivitas kosong.');
       }
     } catch (err: any) {
       if (requestId === aktivitasRequestId.current) {

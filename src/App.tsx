@@ -79,7 +79,7 @@ const PAGES = [
   { id: 'tabIzin', icon: FileCheck, label: 'Izin/Cuti', component: Izin, path: '/izin-cuti' },
   { id: 'tabLogPresensiInstansi', icon: Building2, label: 'History Presensi Instansi', component: LogPresensiInstansi, path: '/history-presensi-instansi' },
   { id: 'tabDatabase', icon: DatabaseIcon, label: 'Database Pegawai', component: Database, path: '/database-pegawai' },
-  { id: 'tabUnor', icon: Network, label: 'Struktur Organisasi', component: Unor, path: '/struktur-organisasi' },
+  { id: 'tabUnor', icon: Network, label: 'Struktur Instansi', component: Unor, path: '/struktur-organisasi' },
   { id: 'tabReport', icon: FileText, label: 'Laporan', component: Laporan, path: '/laporan' },
   { id: 'tabAutomasi', icon: Bot, label: 'Automasi', component: Automasi, path: '/automasi' }
 ];

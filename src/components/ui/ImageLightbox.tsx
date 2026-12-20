@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Download, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, Download, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 
 interface ImageItem {
   src: string;
@@ -37,6 +37,7 @@ export default function ImageLightbox({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [localIndex, setLocalIndex] = useState<number>(currentIndex ?? -1);
   const [isImgLoading, setIsImgLoading] = useState(true);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -83,6 +84,21 @@ export default function ImageLightbox({
     if (!hasMultiple || !images) return;
     setLocalIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
   }, [hasMultiple, images]);
+
+  const zoomIn = useCallback(() => {
+    setScale((s) => Math.min(4, +(s + 0.25).toFixed(2)));
+  }, []);
+  const zoomOut = useCallback(() => {
+    setScale((s) => {
+      const next = Math.max(1, +(s - 0.25).toFixed(2));
+      if (next === 1) setPosition({ x: 0, y: 0 });
+      return next;
+    });
+  }, []);
+  const resetZoom = useCallback(() => {
+    setScale(1);
+    setPosition({ x: 0, y: 0 });
+  }, []);
 
   // Reset viewport state when current image changes
   useEffect(() => {
@@ -238,37 +254,91 @@ export default function ImageLightbox({
     };
   }, [scale, position, isDragging, dragStart]);
 
+  // Mouse wheel zoom
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.2 : -0.2;
+      setScale((s) => {
+        const next = Math.max(1, Math.min(4, +(s + delta).toFixed(2)));
+        if (next === 1) setPosition({ x: 0, y: 0 });
+        return next;
+      });
+    };
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onWheel);
+  }, []);
+
   const handleDownload = async () => {
-    const filename = `${currentTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'foto'}.jpg`;
-    try {
-      if (currentSrc.startsWith('data:')) {
-        const a = document.createElement('a');
-        a.href = currentSrc;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      } else {
-        const response = await fetch(currentSrc);
-        const blob = await response.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(blobUrl);
-      }
-    } catch (error) {
-      console.error('Failed to download image:', error);
+    if (isDownloading) return;
+    const filename = `${(currentTitle || 'foto').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'foto'}.jpg`;
+    const trigger = (href: string) => {
       const a = document.createElement('a');
-      a.href = currentSrc;
-      a.target = '_blank';
+      a.href = href;
       a.download = filename;
+      a.rel = 'noopener';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+    };
+    setIsDownloading(true);
+    try {
+      if (currentSrc.startsWith('data:')) {
+        trigger(currentSrc);
+        return;
+      }
+
+      // 1) Try fetch -> blob (best for download naming)
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 20000);
+        const response = await fetch(currentSrc, { signal: controller.signal, cache: 'force-cache' });
+        window.clearTimeout(timer);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        trigger(blobUrl);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        return;
+      } catch {
+        // continue to canvas/fallback
+      }
+
+      // 2) Try canvas from the already-loaded image element
+      const img = imgRef.current;
+      if (img && img.complete && img.naturalWidth > 0) {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0);
+            const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+            if (blob) {
+              const blobUrl = URL.createObjectURL(blob);
+              trigger(blobUrl);
+              setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+              return;
+            }
+          }
+        } catch {
+          // tainted canvas / other error
+        }
+      }
+
+      // 3) Last resort: open direct URL (still lets user save manually)
+      const a = document.createElement('a');
+      a.href = currentSrc;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -309,20 +379,48 @@ export default function ImageLightbox({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            onClick={zoomOut}
+            className="text-slate-300 hover:text-white transition-colors p-2 sm:p-2.5 bg-slate-900/60 hover:bg-slate-800 rounded-full cursor-pointer shadow-lg outline-none ring-2 ring-transparent focus:ring-blue-500 disabled:opacity-40"
+            title="Perkecil"
+            aria-label="Perkecil"
+            disabled={scale <= 1}
+          >
+            <ZoomOut className="w-4 h-4 md:w-5 md:h-5" />
+          </button>
+          <button
+            onClick={resetZoom}
+            className="text-slate-300 hover:text-white transition-colors px-2 py-2 sm:px-2.5 bg-slate-900/60 hover:bg-slate-800 rounded-full cursor-pointer shadow-lg outline-none ring-2 ring-transparent focus:ring-blue-500 text-[10px] sm:text-xs font-semibold min-w-[44px] tabular-nums"
+            title="Reset zoom"
+            aria-label="Reset zoom"
+          >
+            {Math.round(scale * 100)}%
+          </button>
+          <button
+            onClick={zoomIn}
+            className="text-slate-300 hover:text-white transition-colors p-2 sm:p-2.5 bg-slate-900/60 hover:bg-slate-800 rounded-full cursor-pointer shadow-lg outline-none ring-2 ring-transparent focus:ring-blue-500 disabled:opacity-40"
+            title="Perbesar"
+            aria-label="Perbesar"
+            disabled={scale >= 4}
+          >
+            <ZoomIn className="w-4 h-4 md:w-5 md:h-5" />
+          </button>
+
           <button
             onClick={handleDownload}
-            className="text-blue-400 hover:text-blue-300 transition-colors p-2.5 bg-slate-900/60 hover:bg-slate-800 rounded-full cursor-pointer shadow-lg outline-none ring-2 ring-transparent focus:ring-blue-500 flex items-center gap-1.5 text-xs font-semibold"
+            disabled={isDownloading}
+            className="text-blue-400 hover:text-blue-300 transition-colors p-2 sm:p-2.5 bg-slate-900/60 hover:bg-slate-800 rounded-full cursor-pointer shadow-lg outline-none ring-2 ring-transparent focus:ring-blue-500 flex items-center gap-1.5 text-xs font-semibold disabled:opacity-60 disabled:cursor-wait"
             title="Unduh Foto"
             id="lightbox_download"
           >
-            <Download className="w-4 h-4 md:w-5 md:h-5" />
-            <span className="hidden sm:inline">Unduh</span>
+            {isDownloading ? <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-blue-300/40 border-t-blue-400 rounded-full animate-spin" /> : <Download className="w-4 h-4 md:w-5 md:h-5" />}
+            <span className="hidden sm:inline">{isDownloading ? 'Mengunduh...' : 'Unduh'}</span>
           </button>
 
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors p-2.5 bg-slate-900/60 hover:bg-slate-800 rounded-full cursor-pointer shadow-lg outline-none ring-2 ring-transparent focus:ring-blue-500"
+            className="text-slate-400 hover:text-white transition-colors p-2 sm:p-2.5 bg-slate-900/60 hover:bg-slate-800 rounded-full cursor-pointer shadow-lg outline-none ring-2 ring-transparent focus:ring-blue-500"
             title="Tutup"
             id="close_lightbox_btn"
           >

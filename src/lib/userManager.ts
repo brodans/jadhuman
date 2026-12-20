@@ -37,7 +37,7 @@ export interface TabPermissions {
   allowSearchPegawai: boolean;
   /** Izinkan user mencari pegawai di Database Pegawai */
   allowSearchDatabase: boolean;
-  /** Izinkan user mencari lokasi/unit di Struktur Organisasi */
+  /** Izinkan user mencari lokasi/unit di Struktur Instansi */
   allowSearchUnor: boolean;
   /** Izinkan user mencari & memilih pegawai lain di History Presensi */
   allowSearchPresensi: boolean;
@@ -144,7 +144,7 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   tabPengajuanIzin: 'Pengajuan Izin / Cuti',
   tabLogPresensiInstansi: 'History Presensi Instansi',
   tabDatabase: 'Database Pegawai',
-  tabUnor: 'Struktur Organisasi',
+  tabUnor: 'Struktur Instansi',
   tabReport: 'Laporan',
   tabAutomasi: 'Automasi Presensi & Produktivitas',
   tabLogPresensiTerkini: 'Presensi Terkini',
@@ -156,7 +156,7 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   reportRekapTppAktivitas: 'Rekap TPP Aktivitas',
   allowSearchPegawai: 'Cari & Pilih Pegawai Lain (Presensi/Aktivitas)',
   allowSearchDatabase: 'Cari Pegawai di Database',
-  allowSearchUnor: 'Cari Lokasi & Struktur Organisasi',
+  allowSearchUnor: 'Cari Lokasi & Struktur Instansi',
   allowSearchPresensi: 'Cari Nama Pegawai di History Presensi',
   allowSearchProduktivitas: 'Cari Nama Pegawai di History Produktivitas',
   allowSearchReview: 'Cari Nama Pegawai di Review Produktivitas',

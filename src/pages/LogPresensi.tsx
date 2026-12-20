@@ -245,7 +245,7 @@ export default function LogPresensi() {
           pulang: normalizeDateTime(rekap.absen_pulang, targetDate)
         } : null);
       } else {
-        setErrorHariIni(`Belum ada data presensi untuk tanggal ${targetDate}.`);
+        setErrorHariIni(`Belum ada presensi tanggal ${formatBeautifulDateTime(targetDate)}.`);
       }
     } catch (err: any) {
       setErrorHariIni(`Network Error: ${err.message}`);

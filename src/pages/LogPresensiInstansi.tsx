@@ -514,16 +514,16 @@ export default function LogPresensiInstansi() {
           {/* Table Container */}
           <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full min-w-[760px] table-fixed text-left border-collapse">
+              <table className="w-full min-w-[860px] text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700">
-                    <th className="py-2.5 px-3 sm:py-4 sm:px-5 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-12 text-center">No</th>
-                    <th className="w-[18%] py-2.5 px-3 sm:py-4 sm:px-5 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider break-words">Nama</th>
-                    <th className="w-[13%] py-2.5 px-3 sm:py-4 sm:px-5 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider break-words">NIP</th>
-                    <th className="w-[16%] py-2.5 px-3 sm:py-4 sm:px-5 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider break-words">Tanggal & Waktu</th>
-                    <th className="w-[20%] py-2.5 px-3 sm:py-4 sm:px-5 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider break-words">Lokasi Presensi</th>
-                    <th className="w-[18%] py-2.5 px-3 sm:py-4 sm:px-5 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider break-words">OPD</th>
-                    <th className="py-2.5 px-3 sm:py-4 sm:px-5 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-20 sm:w-28">Lampiran Foto</th>
+                    <th className="py-2.5 px-3 sm:py-3 sm:px-4 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-12 text-center whitespace-nowrap">No</th>
+                    <th className="py-2.5 px-3 sm:py-3 sm:px-4 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider min-w-[150px]">Nama</th>
+                    <th className="py-2.5 px-3 sm:py-3 sm:px-4 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap">NIP</th>
+                    <th className="py-2.5 px-3 sm:py-3 sm:px-4 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap">Tanggal & Waktu</th>
+                    <th className="py-2.5 px-3 sm:py-3 sm:px-4 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider min-w-[180px]">Lokasi Presensi</th>
+                    <th className="py-2.5 px-3 sm:py-3 sm:px-4 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider min-w-[180px]">OPD</th>
+                    <th className="py-2.5 px-3 sm:py-3 sm:px-4 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center whitespace-nowrap">Foto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
@@ -536,35 +536,33 @@ export default function LogPresensiInstansi() {
                       : "";
 
                     return (
-                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors">
-                        <td className="py-2.5 px-3 sm:py-3.5 sm:px-5 text-center text-[10px] sm:text-xs font-mono font-bold text-slate-400 dark:text-slate-500">
+                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors align-top">
+                        <td className="py-2.5 px-3 sm:py-3 sm:px-4 text-center text-[10px] sm:text-xs font-mono font-bold text-slate-400 dark:text-slate-500 whitespace-nowrap">
                           {rowNumber}
                         </td>
-                        <td className="py-2.5 px-3 sm:py-3.5 sm:px-5 max-w-[180px] sm:max-w-[240px] whitespace-normal break-words">
-                          <span className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm block">{item.nama_pegawai || '-'}</span>
+                        <td className="py-2.5 px-3 sm:py-3 sm:px-4 min-w-[150px]">
+                          <span className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm block leading-snug break-words">{item.nama_pegawai || '-'}</span>
                         </td>
-                        <td className="py-2.5 px-3 sm:py-3.5 sm:px-5 whitespace-normal break-words">
-                          <span className="font-semibold font-mono text-[10px] sm:text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg break-words">
+                        <td className="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap align-top">
+                          <span className="font-semibold font-mono text-[10px] sm:text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30 px-2 py-0.5 sm:px-2 sm:py-1 rounded-lg whitespace-nowrap inline-block">
                             {item.imei || '-'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 sm:py-3.5 sm:px-5 whitespace-normal break-words">
-                          <div className="flex flex-col gap-0.5 text-[10px] sm:text-xs text-slate-700 dark:text-slate-300 min-w-[110px]">
+                        <td className="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">
+                          <div className="flex flex-col gap-0.5 text-[10px] sm:text-xs text-slate-700 dark:text-slate-300">
                             <span className="font-bold whitespace-nowrap" title={item.tanggal || ''}>{formatCompactDateTime(item.tanggal)}</span>
                             <span className="font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap" title={item.jam || ''}>{item.jam || '-'}</span>
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 sm:py-3.5 sm:px-5 max-w-[180px] sm:max-w-[280px] whitespace-normal break-words" title={item.lokasi || ''}>
-                          <span className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-semibold">
+                        <td className="py-2.5 px-3 sm:py-3 sm:px-4 min-w-[180px]" title={item.lokasi || ''}>
+                          <span className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 leading-snug font-semibold break-words">
                             {item.lokasi || '-'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 sm:py-3.5 sm:px-5 whitespace-normal break-words">
-                          <div className="flex flex-col gap-0.5 max-w-[180px] sm:max-w-[240px] whitespace-normal break-words">
-                            <span className="text-[10px] sm:text-xs font-bold text-slate-800 dark:text-slate-200">{item.unor || '-'}</span>
-                          </div>
+                        <td className="py-2.5 px-3 sm:py-3 sm:px-4 min-w-[180px]">
+                          <span className="text-[10px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 leading-snug break-words">{item.unor || '-'}</span>
                         </td>
-                        <td className="py-2.5 px-3 sm:py-3.5 sm:px-5 text-center">
+                        <td className="py-2.5 px-3 sm:py-3 sm:px-4 text-center whitespace-nowrap">
                           {imgUrl ? (
                             <button
                               onClick={() => {

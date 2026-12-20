@@ -290,6 +290,13 @@ export default function Izin() {
     }
   };
 
+  useEffect(() => {
+    if (pegawai && canHistory) {
+      void fetchIzin();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pegawai?.id, config.idPegawai, canHistory]);
+
   if (!pegawai) {
     return null; // App.tsx will auto-redirect to tabLogin
   }

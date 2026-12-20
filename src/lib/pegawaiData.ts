@@ -117,12 +117,12 @@ export function resolveOpdName(item: PegawaiRecord | null | undefined): string {
   const kodeUnor = normalizeOpdText(item.kode_unor || '');
   const kode = kodeInstansi || kodeUnor;
 
-  // Non-OPD statuses
+  // Status non-instansi
   if (kode.startsWith('00.')) {
     const n = instansi.toLowerCase();
-    if (n.includes('pensiun')) return 'Non-OPD (Pensiun)';
-    if (n.includes('meninggal')) return 'Non-OPD (Meninggal)';
-    if (n.includes('mutasi')) return 'Non-OPD (Mutasi Keluar)';
+    if (n.includes('pensiun')) return 'Pensiun';
+    if (n.includes('meninggal')) return 'Meninggal';
+    if (n.includes('mutasi')) return 'Mutasi Keluar';
     return instansi || 'Non-OPD';
   }
 
