@@ -112,22 +112,22 @@ function SkeletonBlock({ className = '', style }: { className?: string; style?: 
 
 function BerandaSkeleton() {
   return (
-    <div className="w-full space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="w-full space-y-5 sm:space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-4 shadow-sm">
             <div className="flex items-start justify-between gap-2 mb-3">
-              <SkeletonBlock className="h-3 w-20 rounded-md" />
-              <SkeletonBlock className="h-8 w-8 rounded-lg" />
+              <SkeletonBlock className="h-3 w-16 sm:w-20 rounded-md" />
+              <SkeletonBlock className="h-8 w-8 rounded-lg shrink-0" />
             </div>
-            <SkeletonBlock className="h-7 w-24 mb-2" />
-            <SkeletonBlock className="h-3 w-28 rounded-md" />
+            <SkeletonBlock className="h-7 w-20 sm:w-24 mb-2" />
+            <SkeletonBlock className="h-3 w-24 sm:w-28 rounded-md" />
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3 mb-5">
             <SkeletonBlock className="h-5 w-36" />
           </div>
@@ -135,11 +135,11 @@ function BerandaSkeleton() {
             <div className="flex items-center gap-3 sm:gap-4">
               <SkeletonBlock className="w-16 h-16 sm:w-20 sm:h-20 rounded-full shrink-0" />
               <div className="min-w-0 flex-1 space-y-2">
-                <SkeletonBlock className="h-5 w-44 max-w-full" />
-                <SkeletonBlock className="h-5 w-32 max-w-full rounded-md" />
+                <SkeletonBlock className="h-5 w-40 max-w-full" />
+                <SkeletonBlock className="h-4 w-28 max-w-full rounded-md" />
               </div>
             </div>
-            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            {[0, 1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
                 <SkeletonBlock className="w-8 h-8 rounded-lg shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0 space-y-1.5">
@@ -151,7 +151,7 @@ function BerandaSkeleton() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+        <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3 mb-5">
             <SkeletonBlock className="h-5 w-24" />
           </div>
@@ -176,14 +176,14 @@ function BerandaSkeleton() {
 
 function AutomasiSkeleton() {
   return (
-    <div className="w-full space-y-6 pb-8 animate-pulse" aria-label="Memuat halaman" role="status">
+    <div className="w-full space-y-5 sm:space-y-6 pb-8 animate-pulse" aria-label="Memuat halaman" role="status">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
           <SkeletonBlock className="h-7 sm:h-8 w-32" />
           <SkeletonBlock className="h-4 w-64 max-w-full rounded-md" />
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-3 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm min-h-[58px] min-w-[220px]">
+          <div className="flex items-center justify-between sm:justify-start gap-3 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm min-h-[58px] sm:min-w-[220px]">
             <div className="flex items-center gap-3">
               <SkeletonBlock className="w-2.5 h-2.5 rounded-full shrink-0" />
               <div className="space-y-1.5">
@@ -202,19 +202,19 @@ function AutomasiSkeleton() {
 
       <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
         {[72, 78, 90, 56].map((w, i) => (
-          <SkeletonBlock key={i} className={`h-[42px] rounded-xl shrink-0`} style={{ width: w }} />
+          <SkeletonBlock key={i} className="h-[42px] rounded-xl shrink-0" style={{ width: w }} />
         ))}
       </div>
 
-      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8">
+      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="space-y-2">
             <SkeletonBlock className="h-6 w-40" />
-            <SkeletonBlock className="h-4 w-80 max-w-full rounded-md" />
+            <SkeletonBlock className="h-4 w-72 max-w-full rounded-md" />
           </div>
           <div className="flex flex-wrap gap-2">
-            <SkeletonBlock className="h-10 w-32 rounded-xl" />
-            <SkeletonBlock className="h-10 w-32 rounded-xl" />
+            <SkeletonBlock className="h-10 w-28 sm:w-32 rounded-xl" />
+            <SkeletonBlock className="h-10 w-28 sm:w-32 rounded-xl" />
           </div>
         </div>
         <div className="space-y-3">
@@ -223,15 +223,15 @@ function AutomasiSkeleton() {
               <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex items-center gap-2">
-                    <SkeletonBlock className="h-4 w-40 rounded-md" />
+                    <SkeletonBlock className="h-4 w-36 sm:w-40 rounded-md" />
                     <SkeletonBlock className="h-5 w-14 rounded-full" />
                   </div>
-                  <SkeletonBlock className="h-3 w-72 max-w-full rounded-md" />
-                  <SkeletonBlock className="h-3 w-52 max-w-full rounded-md" />
+                  <SkeletonBlock className="h-3 w-full max-w-[18rem] rounded-md" />
+                  <SkeletonBlock className="h-3 w-4/5 max-w-[13rem] rounded-md" />
                 </div>
                 <div className="flex gap-2 shrink-0">
-                  <SkeletonBlock className="h-10 w-24 rounded-xl" />
-                  <SkeletonBlock className="h-10 w-20 rounded-xl" />
+                  <SkeletonBlock className="h-10 w-20 sm:w-24 rounded-xl" />
+                  <SkeletonBlock className="h-10 w-16 sm:w-20 rounded-xl" />
                   <SkeletonBlock className="h-10 w-10 rounded-xl" />
                 </div>
               </div>
@@ -244,27 +244,141 @@ function AutomasiSkeleton() {
   );
 }
 
+function TablePageSkeleton() {
+  return (
+    <div className="w-full space-y-5 sm:space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="space-y-2">
+        <SkeletonBlock className="h-7 sm:h-8 w-44 sm:w-56" />
+        <SkeletonBlock className="h-4 w-64 sm:w-80 max-w-full rounded-md" />
+      </div>
+
+      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+          <div className="flex flex-col sm:flex-row gap-3 sm:items-center w-full">
+            <SkeletonBlock className="h-11 w-full sm:w-56 rounded-xl" />
+            <SkeletonBlock className="h-11 w-full sm:w-44 rounded-xl" />
+            <SkeletonBlock className="h-11 w-full sm:w-32 rounded-xl sm:ml-auto" />
+          </div>
+        </div>
+
+        <div className="hidden md:block overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+          <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700">
+            <SkeletonBlock className="h-3.5 col-span-3 rounded-md" />
+            <SkeletonBlock className="h-3.5 col-span-2 rounded-md" />
+            <SkeletonBlock className="h-3.5 col-span-2 rounded-md" />
+            <SkeletonBlock className="h-3.5 col-span-3 rounded-md" />
+            <SkeletonBlock className="h-3.5 col-span-2 rounded-md" />
+          </div>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="grid grid-cols-12 gap-4 px-4 py-4 border-b border-slate-100 dark:border-slate-700/70 last:border-b-0 items-center">
+              <div className="col-span-3 space-y-1.5">
+                <SkeletonBlock className="h-4 w-4/5 rounded-md" />
+                <SkeletonBlock className="h-3 w-2/3 rounded-md" />
+              </div>
+              <SkeletonBlock className="h-4 col-span-2 rounded-md" />
+              <SkeletonBlock className="h-4 col-span-2 rounded-md" />
+              <SkeletonBlock className="h-4 col-span-3 rounded-md" />
+              <SkeletonBlock className="h-8 col-span-2 rounded-lg" />
+            </div>
+          ))}
+        </div>
+
+        <div className="md:hidden space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1.5 flex-1 min-w-0">
+                  <SkeletonBlock className="h-4 w-3/4 rounded-md" />
+                  <SkeletonBlock className="h-3 w-1/2 rounded-md" />
+                </div>
+                <SkeletonBlock className="h-7 w-16 rounded-full shrink-0" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <SkeletonBlock className="h-10 rounded-xl" />
+                <SkeletonBlock className="h-10 rounded-xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+function FormPageSkeleton() {
+  return (
+    <div className="w-full space-y-5 sm:space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="space-y-2">
+        <SkeletonBlock className="h-7 sm:h-8 w-44 sm:w-56" />
+        <SkeletonBlock className="h-4 w-64 sm:w-96 max-w-full rounded-md" />
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 sm:gap-6">
+        <div className="xl:col-span-2 bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+              <SkeletonBlock className="h-11 w-full rounded-xl" />
+            </div>
+            <div className="space-y-2">
+              <SkeletonBlock className="h-3.5 w-24 rounded-md" />
+              <SkeletonBlock className="h-11 w-full rounded-xl" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <SkeletonBlock className="h-3.5 w-28 rounded-md" />
+            <SkeletonBlock className="h-11 w-full rounded-xl" />
+          </div>
+          <div className="space-y-2">
+            <SkeletonBlock className="h-3.5 w-20 rounded-md" />
+            <SkeletonBlock className="h-28 w-full rounded-2xl" />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <SkeletonBlock className="h-11 w-full sm:w-36 rounded-xl" />
+            <SkeletonBlock className="h-11 w-full sm:w-32 rounded-xl" />
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 space-y-4">
+          <SkeletonBlock className="h-5 w-32" />
+          <SkeletonBlock className="h-40 w-full rounded-2xl" />
+          <div className="space-y-2">
+            <SkeletonBlock className="h-4 w-full rounded-md" />
+            <SkeletonBlock className="h-4 w-5/6 rounded-md" />
+            <SkeletonBlock className="h-4 w-2/3 rounded-md" />
+          </div>
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
 function GenericSkeleton() {
   return (
-    <div className="w-full space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
+    <div className="w-full space-y-5 sm:space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
       <div className="space-y-2">
-        <SkeletonBlock className="h-7 w-48" />
-        <SkeletonBlock className="h-4 w-72 max-w-full rounded-md" />
+        <SkeletonBlock className="h-7 sm:h-8 w-44 sm:w-56" />
+        <SkeletonBlock className="h-4 w-64 sm:w-80 max-w-full rounded-md" />
       </div>
-      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <SkeletonBlock className="h-5 w-40" />
-          <SkeletonBlock className="h-10 w-32 rounded-xl" />
+      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+          <SkeletonBlock className="h-11 w-full sm:w-64 rounded-xl" />
+          <div className="flex gap-2">
+            <SkeletonBlock className="h-11 w-full sm:w-32 rounded-xl" />
+            <SkeletonBlock className="h-11 w-11 rounded-xl shrink-0" />
+          </div>
         </div>
         <div className="space-y-3">
-          {[0, 1, 2, 3].map((i) => (
+          {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 space-y-2">
-                  <SkeletonBlock className="h-4 w-48 max-w-full rounded-md" />
-                  <SkeletonBlock className="h-3 w-72 max-w-full rounded-md" />
+                <div className="flex-1 min-w-0 space-y-2">
+                  <SkeletonBlock className="h-4 w-40 sm:w-52 max-w-full rounded-md" />
+                  <SkeletonBlock className="h-3 w-56 sm:w-72 max-w-full rounded-md" />
                 </div>
-                <SkeletonBlock className="h-9 w-20 rounded-xl shrink-0" />
+                <SkeletonBlock className="h-9 w-16 sm:w-20 rounded-xl shrink-0" />
               </div>
             </div>
           ))}
@@ -278,6 +392,19 @@ function GenericSkeleton() {
 function PageLoading({ pageId }: { pageId?: string }) {
   if (pageId === 'tabLogin') return <BerandaSkeleton />;
   if (pageId === 'tabAutomasi') return <AutomasiSkeleton />;
+  if (pageId === 'tabAbsen' || pageId === 'tabInputAktivitas') return <FormPageSkeleton />;
+  if (
+    pageId === 'tabLog' ||
+    pageId === 'tabAktivitas' ||
+    pageId === 'tabIzin' ||
+    pageId === 'tabLogPresensiInstansi' ||
+    pageId === 'tabReview' ||
+    pageId === 'tabDatabase' ||
+    pageId === 'tabUnor' ||
+    pageId === 'tabReport'
+  ) {
+    return <TablePageSkeleton />;
+  }
   return <GenericSkeleton />;
 }
 
@@ -700,9 +827,9 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                 <Suspense fallback={<PageLoading pageId={activePageData.id} />}>
                   <motion.div
                     key={activePageData.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, ease: 'easeOut' }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
                   >
                     <ActiveComponent />
                   </motion.div>
