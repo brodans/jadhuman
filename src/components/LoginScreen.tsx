@@ -255,9 +255,7 @@ function sanitizePassword(val: string): string {
 const cleanInputClass =
   'flex-1 min-w-0 h-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 ' +
   'placeholder-slate-400 dark:placeholder-slate-500 border-0 outline-none ring-0 shadow-none ' +
-  'focus:outline-none focus:ring-0 disabled:opacity-50 ' +
-  '[&:-webkit-autofill]:bg-transparent [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_1000px_transparent_inset] ' +
-  '[&:-webkit-autofill]:[-webkit-text-fill-color:#1e293b] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:#f1f5f9]';
+  'focus:outline-none focus:ring-0 disabled:opacity-50';
 
 // ─── Main Component ──────────────────────────────────────────────
 export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: LoginScreenProps) {

@@ -236,9 +236,9 @@ input[type="file"].custom-file-input:hover::before {
   --card-bg: var(--grain), linear-gradient(180deg, rgba(226,246,255,0.86) 0%, rgba(255,255,255,0.98) 100%);
   --card-border: rgba(148,163,184,0.35);
   --card-shadow: 0 20px 50px -15px rgba(30,64,115,0.18), 0 8px 24px -8px rgba(56,132,196,0.1), inset 0 1px 0 rgba(255,255,255,0.9);
-  --input-bg: rgba(255,255,255,0.52);
-  --input-bg-hover: rgba(255,255,255,0.72);
-  --input-bg-focus: rgba(255,255,255,0.96);
+  --input-bg: #ffffff;
+  --input-bg-hover: #f8fafc;
+  --input-bg-focus: #ffffff;
   --input-border-focus: #7dd3fc;
   --input-ring: rgba(125,211,252,0.28);
   --btn-bg: linear-gradient(180deg, #27272a 0%, #18181b 100%);
@@ -263,9 +263,9 @@ input[type="file"].custom-file-input:hover::before {
   --card-bg: var(--grain), linear-gradient(180deg, rgba(32,44,63,0.9) 0%, rgba(13,20,36,0.97) 100%);
   --card-border: rgba(71,85,105,0.55);
   --card-shadow: 0 28px 65px -15px rgba(0,0,0,0.45), 0 10px 25px -8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(148,163,184,0.08);
-  --input-bg: rgba(15,23,42,0.22);
-  --input-bg-hover: rgba(15,23,42,0.32);
-  --input-bg-focus: rgba(15,23,42,0.5);
+  --input-bg: #111c2d;
+  --input-bg-hover: #172338;
+  --input-bg-focus: #172338;
   --input-border-focus: #3b82f6;
   --input-ring: rgba(59,130,246,0.25);
   --btn-bg: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
@@ -341,22 +341,44 @@ input[type="file"].custom-file-input:hover::before {
   background: rgba(96,165,250,0.32);
   color: inherit;
 }
-/* Autofill: gunakan trik transisi agar background bawaan browser tidak tampil
-   (tanpa box-shadow inset yang membuat kotak di dalam pill). */
-.login-input-wrap input:-webkit-autofill,
-.login-input-wrap input:-webkit-autofill:hover,
-.login-input-wrap input:-webkit-autofill:focus,
-.login-input-wrap input:-webkit-autofill:active {
-  -webkit-text-fill-color: #0f172a;
-  caret-color: #0f172a;
-  transition: background-color 9999s ease-out 0s;
+/* Match browser autofill to the solid field background in each state. */
+.login-input-wrap input:autofill {
+  background-color: var(--input-bg) !important;
+  background-image: none !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset !important;
+  box-shadow: 0 0 0 1000px var(--input-bg) inset !important;
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  transition: none;
 }
-.dark .login-input-wrap input:-webkit-autofill,
-.dark .login-input-wrap input:-webkit-autofill:hover,
-.dark .login-input-wrap input:-webkit-autofill:focus,
-.dark .login-input-wrap input:-webkit-autofill:active {
-  -webkit-text-fill-color: #f1f5f9;
-  caret-color: #f1f5f9;
+.login-input-wrap input:-webkit-autofill {
+  background-color: var(--input-bg) !important;
+  background-image: none !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset !important;
+  box-shadow: 0 0 0 1000px var(--input-bg) inset !important;
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  transition: none;
+}
+.login-input-wrap:hover input:autofill {
+  background-color: var(--input-bg-hover) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg-hover) inset !important;
+  box-shadow: 0 0 0 1000px var(--input-bg-hover) inset !important;
+}
+.login-input-wrap:hover input:-webkit-autofill {
+  background-color: var(--input-bg-hover) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg-hover) inset !important;
+  box-shadow: 0 0 0 1000px var(--input-bg-hover) inset !important;
+}
+.login-input-wrap:focus-within input:autofill {
+  background-color: var(--input-bg-focus) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg-focus) inset !important;
+  box-shadow: 0 0 0 1000px var(--input-bg-focus) inset !important;
+}
+.login-input-wrap:focus-within input:-webkit-autofill {
+  background-color: var(--input-bg-focus) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg-focus) inset !important;
+  box-shadow: 0 0 0 1000px var(--input-bg-focus) inset !important;
 }
 .login-btn-primary {
   background: var(--btn-bg); box-shadow: var(--btn-shadow);
