@@ -549,36 +549,41 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
         </div>
       </div>
 
-      <header className="relative z-20 w-full px-6 pt-6 sm:px-10 sm:pt-8 flex items-center justify-between">
+      <header className="relative z-20 w-full px-5 pt-4 sm:px-10 sm:pt-8 flex items-center justify-between">
         <div className="inline-flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-[12px] bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shadow-md shadow-slate-900/10 dark:shadow-black/25">
-            <AppLogo className="w-7 h-7" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[12px] bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shadow-md shadow-slate-900/10 dark:shadow-black/25">
+            <AppLogo className="w-6 h-6 sm:w-7 sm:h-7" />
           </div>
-          <span className="font-display font-bold text-[19px] tracking-tight text-slate-900 dark:text-slate-100">JADHUMAN</span>
+          <span className="font-display font-bold text-[18px] sm:text-[19px] tracking-tight text-slate-900 dark:text-slate-100">JADHUMAN</span>
         </div>
         <button
           type="button"
           onClick={toggleDarkMode}
-          className="p-2.5 rounded-xl bg-white/70 dark:bg-slate-800/80 border border-white/80 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-sm transition-colors shadow-sm"
+          className="p-2 sm:p-2.5 rounded-xl bg-white/70 dark:bg-slate-800/80 border border-white/80 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-sm transition-colors shadow-sm"
           aria-label={isDarkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
         >
           {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </button>
       </header>
 
-      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-4 py-3 sm:py-4 sm:px-6 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <section className="login-card relative w-full max-w-[420px] px-6 py-7 sm:px-8 sm:py-8" aria-labelledby="login-heading">
-          <div className="flex justify-center mb-5">
-            <div className="login-badge-icon flex items-center justify-center">
-              <AppLogo className="w-8 h-8" />
-            </div>
+      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-4 py-2 sm:py-4 sm:px-6 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <section className="login-card relative w-full max-w-[420px] px-5 py-5 sm:px-8 sm:py-7" aria-labelledby="login-heading">
+          <div className="flex justify-center mb-1.5 sm:mb-2">
+            <img
+              src="/assets/jdm-logo-3d-animated.svg"
+              alt="JADHUMAN"
+              className="w-[88px] h-[88px] sm:w-[120px] sm:h-[120px] object-contain select-none pointer-events-none drop-shadow-[0_10px_24px_rgba(15,23,42,0.12)] dark:drop-shadow-[0_12px_28px_rgba(0,0,0,0.32)]"
+              draggable={false}
+              decoding="async"
+              loading="eager"
+            />
           </div>
 
-          <div className="text-center mb-6">
-            <h1 id="login-heading" className="font-display font-bold text-[23px] sm:text-[25px] tracking-tight text-slate-900 dark:text-slate-100 mb-2">
+          <div className="text-center mb-4 sm:mb-5">
+            <h1 id="login-heading" className="font-display font-bold text-[22px] sm:text-[25px] tracking-tight text-slate-900 dark:text-slate-100 mb-1.5 sm:mb-2">
               Masuk ke JADHUMAN
             </h1>
-            <p className="text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400 max-w-[300px] mx-auto">
+            <p className="text-[13px] sm:text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400 max-w-[300px] mx-auto">
               Masuk dengan akun Anda untuk melanjutkan.
             </p>
           </div>
