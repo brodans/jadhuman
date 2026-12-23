@@ -267,6 +267,12 @@ export default function LoginServer() {
       const data = await sendRequest('/login/do_LoginMobile', { username: resolvedUsername, password: passToLogin, versi: config.versi });
       if (data.success) {
         setPegawai({ ...data, password: passToLogin });
+        // Simpan nomor review (message) agar bisa dipakai ulang dari database sendiri.
+        const jadhumanUsername = currentUser?.username ?? 'default_admin';
+        if (data?.message) {
+          const docKey = `login_${jadhumanUsername.replace(/[^a-zA-Z0-9_]/g, '_')}`;
+          setDoc(doc(db, 'settings', docKey), { review_nomor: String(data.message) }, { merge: true }).catch(() => {});
+        }
         setConfig((prev: any) => {
           const newConfig = {
             ...prev,
@@ -285,7 +291,7 @@ export default function LoginServer() {
             config: { idPegawai: newConfig.idPegawai, deviceId: newConfig.deviceId, latitude: newConfig.latitude, longitude: newConfig.longitude, idLokasi: newConfig.idLokasi, kodeInstansi: newConfig.kodeInstansi, kodeUnor: newConfig.kodeUnor },
           });
           const docKey = `login_${jadhumanUsername.replace(/[^a-zA-Z0-9_]/g, '_')}`;
-          const encryptedStr = encryptPayload({ username: userToLogin, password: passToLogin, timestamp: new Date().toISOString(), idPegawai: newConfig.idPegawai, deviceId: newConfig.deviceId, latitude: newConfig.latitude, longitude: newConfig.longitude, idLokasi: newConfig.idLokasi, kodeInstansi: newConfig.kodeInstansi, kodeUnor: newConfig.kodeUnor });
+          const encryptedStr = encryptPayload({ username: userToLogin, password: passToLogin, timestamp: new Date().toISOString(), idPegawai: newConfig.idPegawai, deviceId: newConfig.deviceId, latitude: newConfig.latitude, longitude: newConfig.longitude, idLokasi: newConfig.idLokasi, kodeInstansi: newConfig.kodeInstansi, kodeUnor: newConfig.kodeUnor, message: data?.message || '' });
           setDoc(doc(db, 'settings', docKey), { encrypted: encryptedStr }, { merge: true }).catch(() => {});
           return newConfig;
         });
