@@ -756,6 +756,8 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const [flyout, setFlyout] = useState<{ key: string; top: number; left: number } | null>(null);
+  const flyoutRef = React.useRef<HTMLDivElement>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
@@ -768,6 +770,23 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     const permissionKey = page.id === 'tabLokasi' ? 'tabUnor' : page.id;
     return (tabPermissions as any)[permissionKey] === true;
   }), [userRole, tabPermissions]);
+
+  React.useEffect(() => {
+    if (!flyout) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (flyoutRef.current?.contains(t)) return;
+      const el = document.querySelector(`[data-flyout-key="${CSS.escape(flyout.key)}"]`);
+      if (el && el.contains(t)) return;
+      setFlyout(null);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFlyout(null); };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
+  }, [flyout]);
+
+  React.useEffect(() => { if (isSidebarExpanded) setFlyout(null); }, [isSidebarExpanded]);
 
   const sidebarItems = React.useMemo<ResolvedSidebarItem[]>(() => {
     const resolved: ResolvedSidebarItem[] = [];
@@ -1132,10 +1151,16 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                       data-tip={!isExpanded ? item.label : undefined}
                       aria-expanded={isOpen}
                       aria-label={!isExpanded ? item.label : undefined}
-                      onClick={() => {
+                      data-flyout-key={item.key}
+                      onClick={(e) => {
                         if (!isExpanded) {
-                          setIsSidebarExpanded(true);
-                          setOpenGroups(prev => (prev.includes(item.key) ? prev : [...prev, item.key]));
+                          if (window.innerWidth >= 1024) {
+                            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                            setFlyout(prev => prev?.key === item.key ? null : { key: item.key, top: r.top, left: r.right + 10 });
+                          } else {
+                            setIsSidebarExpanded(true);
+                            setOpenGroups(prev => (prev.includes(item.key) ? prev : [...prev, item.key]));
+                          }
                         } else {
                           setOpenGroups(prev => (
                             prev.includes(item.key)
@@ -1197,6 +1222,41 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
           </button>
         </div>
       </aside>
+      {flyout && !isSidebarExpanded && (() => {
+        const group = sidebarItems.find((it): it is Extract<ResolvedSidebarItem, {kind:'group'}> => it.kind === 'group' && it.key === flyout.key);
+        if (!group) return null;
+        return (
+          <div
+            ref={flyoutRef}
+            className="fixed z-[80] w-64 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl shadow-slate-900/15 overflow-hidden"
+            style={{ top: Math.min(flyout.top, window.innerHeight - 24 - (group.children.length * 44 + 56)), left: flyout.left }}
+          >
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{group.label}</p>
+            </div>
+            <div className="p-2">
+              {group.children.map((sub) => {
+                const isSubActive = sub.id === activePage;
+                const SubIcon = sub.icon;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => { setActivePage(sub.id); setIsMobileMenuOpen(false); setFlyout(null); }}
+                    onMouseEnter={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${isSubActive ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
+                  >
+                    <span className={`w-8 h-8 rounded-lg grid place-items-center shrink-0 ${isSubActive ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
+                      <SubIcon className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0 text-left leading-snug">{sub.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Mobile Sidebar Overlay */}
       <AnimatePresence>
