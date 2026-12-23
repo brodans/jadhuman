@@ -12,6 +12,7 @@ import {
 
 export type HariKerja = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 Minggu
 export type AutomationKind = 'presensi' | 'produktifitas';
+export type PhotoKategori = 'presensi' | 'produktifitas';
 export type PresensiTipe = 'presensi';
 export type ProduktifitasTipe = 'mulai_tupoksi' | 'mulai_non_tupoksi';
 
@@ -39,10 +40,13 @@ export interface AutomationStockPhoto {
   id: string;
   nama: string;
   dataUrl: string; // small JPEG data URL
+  kategori: PhotoKategori;
   dibuatPada: number;
 }
 
 export interface AutoProduktifitasItem {
+  /** Referensi ke preset produktivitas yang sudah dibuat */
+  presetId?: string;
   tipe: ProduktifitasTipe;
   idTupoksi?: string;
   namaTupoksi?: string;
@@ -63,6 +67,8 @@ export interface ProduktifitasPresetConfig {
   namaTupoksi?: string;
   tugas?: string;
   keterangan?: string;
+  /** Foto stok kategori produktivitas yang dipilih acak saat aktivitas diakhiri */
+  stockFotoIds?: string[];
 }
 
 export interface AutomationPreset {
@@ -188,18 +194,26 @@ export async function deleteAutomationAccount(accountId: string): Promise<void> 
 
 // ─── Stock Photos ────────────────────────────────────────────────────────────
 
+export function kategoriFoto(photo: { kategori?: string } | null | undefined): PhotoKategori {
+  return photo?.kategori === 'produktifitas' ? 'produktifitas' : 'presensi';
+}
+
 export async function listAutomationPhotos(): Promise<AutomationStockPhoto[]> {
   const snap = await getDocs(collection(db, COLL_PHOTOS));
-  const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as AutomationStockPhoto[];
+  const items = snap.docs.map(d => {
+    const raw = d.data() as any;
+    return { id: d.id, ...raw, kategori: kategoriFoto(raw) } as AutomationStockPhoto;
+  });
   return items.sort((a, b) => (b.dibuatPada || 0) - (a.dibuatPada || 0));
 }
 
-export async function saveAutomationPhoto(data: Omit<AutomationStockPhoto, 'id' | 'dibuatPada'> & { id?: string }): Promise<AutomationStockPhoto> {
+export async function saveAutomationPhoto(data: Omit<AutomationStockPhoto, 'id' | 'dibuatPada' | 'kategori'> & { id?: string; kategori?: PhotoKategori }): Promise<AutomationStockPhoto> {
   const id = data.id ? sanitizeDocId(data.id) : makeId('photo');
   const payload: AutomationStockPhoto = {
     id,
     nama: String(data.nama || 'Foto').trim().slice(0, 80),
     dataUrl: String(data.dataUrl || ''),
+    kategori: data.kategori === 'produktifitas' ? 'produktifitas' : 'presensi',
     dibuatPada: Date.now(),
   };
   await setDoc(doc(db, COLL_PHOTOS, id), { ...payload, _server: serverTimestamp() }, { merge: true });
@@ -237,11 +251,18 @@ export async function saveAutomationPreset(data: Omit<AutomationPreset, 'id' | '
     jamSelesai: String(data.jamSelesai || '09:00'),
     hariAktif: Array.isArray(data.hariAktif) ? data.hariAktif.map(Number) as HariKerja[] : [1,2,3,4,5],
     aktif: data.aktif !== false,
-    presensi: data.kind === 'presensi' ? {
+    createdAt: Number(prev.createdAt || now),
+    updatedAt: now,
+  };
+  // Jangan sertakan field konfigurasi milik jenis lain sebagai `undefined`:
+  // Firestore menolak nilai `undefined` pada setDoc.
+  if (data.kind === 'presensi') {
+    payload.presensi = {
       lokasiIds: Array.isArray(data.presensi?.lokasiIds) ? data.presensi!.lokasiIds.map(String) : [],
       stockFotoIds: Array.isArray(data.presensi?.stockFotoIds) ? data.presensi!.stockFotoIds.map(String) : [],
       autoProduktifitas: Array.isArray(data.presensi?.autoProduktifitas)
         ? data.presensi!.autoProduktifitas.slice(0, 3).map((a: any) => ({
+            presetId: a?.presetId ? String(a.presetId) : '',
             tipe: (a?.tipe === 'mulai_non_tupoksi' ? 'mulai_non_tupoksi' : 'mulai_tupoksi') as ProduktifitasTipe,
             idTupoksi: a?.idTupoksi ? String(a.idTupoksi) : '',
             namaTupoksi: a?.namaTupoksi ? String(a.namaTupoksi) : '',
@@ -249,17 +270,17 @@ export async function saveAutomationPreset(data: Omit<AutomationPreset, 'id' | '
             keterangan: a?.keterangan ? String(a.keterangan) : '',
           }))
         : [],
-    } : undefined,
-    produktifitas: data.kind === 'produktifitas' ? {
+    };
+  } else {
+    payload.produktifitas = {
       tipe: (data.produktifitas?.tipe || 'mulai_tupoksi') as ProduktifitasTipe,
       idTupoksi: data.produktifitas?.idTupoksi ? String(data.produktifitas.idTupoksi) : '',
       namaTupoksi: data.produktifitas?.namaTupoksi ? String(data.produktifitas.namaTupoksi) : '',
       tugas: data.produktifitas?.tugas ? String(data.produktifitas.tugas) : '',
       keterangan: data.produktifitas?.keterangan ? String(data.produktifitas.keterangan) : '',
-    } : undefined,
-    createdAt: Number(prev.createdAt || now),
-    updatedAt: now,
-  };
+      stockFotoIds: Array.isArray(data.produktifitas?.stockFotoIds) ? data.produktifitas!.stockFotoIds.map(String) : [],
+    };
+  }
   await setDoc(ref, { ...payload, _server: serverTimestamp() }, { merge: true });
   return payload;
 }

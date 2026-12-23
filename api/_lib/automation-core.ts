@@ -21,8 +21,9 @@ interface Account {
   bedgenumber: string; enabled: boolean;
 }
 interface Location { id: string; accountId: string; nama: string; latitude: number; longitude: number; }
-interface Photo { id: string; nama: string; dataUrl: string; url?: string; }
+interface Photo { id: string; nama: string; dataUrl: string; url?: string; kategori?: string; }
 interface AutoProduktifitasItem {
+  presetId?: string;
   tipe: 'mulai_tupoksi' | 'mulai_non_tupoksi';
   idTupoksi?: string;
   namaTupoksi?: string;
@@ -34,7 +35,7 @@ interface Preset {
   tipe: string; jamMulai: string; jamSelesai: string; hariAktif: HariKerja[];
   aktif: boolean;
   presensi?: { lokasiIds: string[]; stockFotoIds: string[]; autoProduktifitas?: AutoProduktifitasItem[] };
-  produktifitas?: { tipe: string; idTupoksi?: string; namaTupoksi?: string; tugas?: string; keterangan?: string };
+  produktifitas?: { tipe: string; idTupoksi?: string; namaTupoksi?: string; tugas?: string; keterangan?: string; stockFotoIds?: string[] };
 }
 
 const COLL_ACCOUNTS = 'automation_accounts';
@@ -209,7 +210,7 @@ function parseWibDate(ts: string): number {
   return ms;
 }
 
-async function autoEndOngoingProduktivitas(db: admin.firestore.Firestore, accounts: Account[], tanggal: string) {
+async function autoEndOngoingProduktivitas(db: admin.firestore.Firestore, accounts: Account[], tanggal: string, presets: Preset[], photos: Photo[]) {
   let ended = 0, checked = 0, errors = 0;
   const details: string[] = [];
   for (const acc of accounts) {
@@ -226,6 +227,23 @@ async function autoEndOngoingProduktivitas(db: admin.firestore.Firestore, accoun
         const selesai = x?.tgl_selesai;
         return st === 'BELUM DIAKHIRI' || st === 'PROSES' || selesai === null || selesai === undefined || selesai === '';
       });
+      if (active.length === 0) continue;
+
+      // Cari foto stok produktivitas dari preset yang terakhir memulai aktivitas,
+      // lalu fallback ke seluruh preset produktivitas aktif milik akun ini.
+      const accountProdPresets = presets.filter(p => p.kind === 'produktifitas' && p.accountId === acc.id && p.aktif !== false);
+      let preferredPreset: Preset | undefined;
+      try {
+        const lastSnap = await db.collection(COLL_RUNTIME).doc(`lastprod_${acc.id}`).get();
+        const lastPresetId = lastSnap.exists ? String((lastSnap.data() as any)?.presetId || '') : '';
+        if (lastPresetId) preferredPreset = accountProdPresets.find(p => p.id === lastPresetId);
+      } catch { /* abaikan, pakai fallback */ }
+      const photoSources = preferredPreset ? [preferredPreset] : accountProdPresets;
+      const fotoIds = Array.from(new Set(photoSources.flatMap(p => p.produktifitas?.stockFotoIds || [])));
+      const fotoKandidat = fotoIds
+        .map(id => photos.find(p => p.id === id))
+        .filter((p): p is Photo => !!p && p.kategori === 'produktifitas');
+
       for (const task of active) {
         checked++;
         const taskId = String(task?.id || task?.id_log || task?.id_aktifitas || '').trim();
@@ -240,20 +258,29 @@ async function autoEndOngoingProduktivitas(db: admin.firestore.Firestore, accoun
         const dedupSnap = await dedupRef.get();
         if (dedupSnap.exists && (dedupSnap.data() as any)?.executed) continue;
 
-        const payload = {
-          id_pegawai: acc.idPegawai,
-          id_aktifitas: taskId,
-          id_log: taskId,
-          id: taskId,
-          lampiran: '',
-          lokasi: '',
-        };
-
         if (isDryRun()) {
           details.push(`[DRY] ${acc.nama || acc.nip}: ${taskId} (${Math.floor(elapsedMin)}m)`);
           ended++;
           continue;
         }
+
+        // Pilih acak foto stok produktivitas untuk lampiran pengakhiran aktivitas.
+        let chosenPhoto: Photo | null = null;
+        let lampiranBase64 = '';
+        const shuffled = [...fotoKandidat].sort(() => Math.random() - 0.5);
+        for (const ph of shuffled) {
+          const b64 = await resolvePhotoBase64(ph);
+          if (b64) { chosenPhoto = ph; lampiranBase64 = b64; break; }
+        }
+
+        const payload = {
+          id_pegawai: acc.idPegawai,
+          id_aktifitas: taskId,
+          id_log: taskId,
+          id: taskId,
+          lampiran: lampiranBase64,
+          lokasi: '',
+        };
 
         const endRes = await postPonorogo('/Tupoksi/akhiriAktivitas', payload);
         const ok = isServerAccepted(endRes);
@@ -263,19 +290,20 @@ async function autoEndOngoingProduktivitas(db: admin.firestore.Firestore, accoun
           key: dedupKey, accountId: acc.id, taskId, tanggal,
           executed: ok, executedAt: nowMs, status: ok ? 'success' : 'failed',
           message: msg, elapsedMin: Math.floor(elapsedMin),
+          fotoId: chosenPhoto?.id || '', presetId: preferredPreset?.id || '',
           _server: admin.firestore.FieldValue.serverTimestamp(),
         }, { merge: true });
         await db.collection(COLL_LOGS).doc(`${dedupKey}_${nowMs}`).set({
-          accountId: acc.id, presetId: 'auto-end', presetNama: 'Auto Akhiri Produktivitas (2 jam)',
+          accountId: acc.id, presetId: preferredPreset?.id || 'auto-end',
+          presetNama: preferredPreset ? `Auto Akhiri: ${preferredPreset.nama}` : 'Auto Akhiri Produktivitas (2 jam)',
           accountLabel: acc.label || acc.nama || acc.nip,
           kind: 'produktifitas', tipe: 'auto_end', tanggal,
           status: ok ? 'success' : 'failed', message: msg,
-          detail: JSON.stringify({ taskId, elapsedMin: Math.floor(elapsedMin), res: endRes }).slice(0, 1000),
           executedAt: nowMs, trigger: 'cron',
           _server: admin.firestore.FieldValue.serverTimestamp(),
         }, { merge: true });
 
-        if (ok) { ended++; details.push(`OK ${acc.nama || acc.nip}:${taskId}`); }
+        if (ok) { ended++; details.push(`OK ${acc.nama || acc.nip}:${taskId}${chosenPhoto ? ` [foto]` : ''}`); }
         else { errors++; details.push(`FAIL ${acc.nama || acc.nip}:${taskId} ${msg}`); }
       }
     } catch (e: any) {
@@ -317,7 +345,7 @@ export async function runAutomation() {
   log(`Loaded: ${accounts.length} accounts, ${presets.length} presets, ${locations.length} locations, ${photos.length} photos`);
 
   // Auto-akhiri produktivitas yang sudah berjalan >= 2 jam.
-  const autoEnd = await autoEndOngoingProduktivitas(db, accounts.filter(a => a.enabled), tanggal);
+  const autoEnd = await autoEndOngoingProduktivitas(db, accounts.filter(a => a.enabled), tanggal, presets, photos);
   log(`Auto-end produktivitas: ended=${autoEnd.ended} checked=${autoEnd.checked} errors=${autoEnd.errors}`);
 
   const accById = new Map(accounts.map(a => [a.id, a]));
@@ -367,33 +395,49 @@ export async function runAutomation() {
           for (let i = 0; i < autos.length; i++) {
             const ap = autos[i];
             try {
+              // Jika item merujuk preset produktivitas yang sudah ada, ambil konfigurasi
+              // terbaru dari preset tersebut (termasuk foto stok pengakhiran).
+              const linkedPreset = ap.presetId ? presets.find(p => p.id === ap.presetId && p.kind === 'produktifitas' && p.accountId === preset.accountId) : undefined;
+              const cfg = linkedPreset?.produktifitas;
+              const apTipe = (cfg?.tipe === 'mulai_non_tupoksi' || (!cfg?.tipe && ap.tipe === 'mulai_non_tupoksi')) ? 'mulai_non_tupoksi' : 'mulai_tupoksi';
+              const apNama = linkedPreset?.nama || (apTipe === 'mulai_non_tupoksi' ? (ap.tugas || `Auto Produktifitas ${i+1}`) : (ap.namaTupoksi || `Auto Tupoksi ${i+1}`));
               const apPreset: Preset = {
-                id: `${preset.id}_auto_${i}`,
+                id: linkedPreset?.id || `${preset.id}_auto_${i}`,
                 accountId: preset.accountId,
                 kind: 'produktifitas',
-                nama: ap.tipe === 'mulai_non_tupoksi' ? (ap.tugas || `Auto Produktifitas ${i+1}`) : (ap.namaTupoksi || `Auto Tupoksi ${i+1}`),
-                tipe: ap.tipe,
+                nama: apNama,
+                tipe: apTipe,
                 jamMulai: preset.jamMulai,
                 jamSelesai: preset.jamSelesai,
                 hariAktif: preset.hariAktif,
                 aktif: true,
                 produktifitas: {
-                  tipe: ap.tipe,
-                  idTupoksi: ap.idTupoksi || '',
-                  namaTupoksi: ap.namaTupoksi || '',
-                  tugas: ap.tugas || '',
-                  keterangan: ap.keterangan || `Auto setelah presensi: ${preset.nama}`,
+                  tipe: apTipe,
+                  idTupoksi: cfg?.idTupoksi || ap.idTupoksi || '',
+                  namaTupoksi: cfg?.namaTupoksi || ap.namaTupoksi || '',
+                  tugas: cfg?.tugas || ap.tugas || '',
+                  keterangan: cfg?.keterangan || ap.keterangan || `Auto setelah presensi: ${preset.nama}`,
+                  stockFotoIds: cfg?.stockFotoIds || [],
                 },
               };
               const apRes = await executeProduktifitas(acc, apPreset);
+              if (apRes.ok && !isDryRun()) {
+                await db.collection(COLL_RUNTIME).doc(`lastprod_${acc.id}`).set({
+                  key: `lastprod_${acc.id}`, accountId: acc.id,
+                  presetId: linkedPreset?.id || apPreset.id,
+                  fotoIds: cfg?.stockFotoIds || [],
+                  executedAt: Date.now(),
+                  _server: admin.firestore.FieldValue.serverTimestamp(),
+                }, { merge: true });
+              }
               const apNowMs = Date.now();
               const apLogDoc = {
                 accountId: acc.id,
-                presetId: preset.id,
+                presetId: linkedPreset?.id || preset.id,
                 presetNama: `[Auto dari ${preset.nama}] ${apPreset.nama}`,
                 accountLabel: acc.label || acc.nama || acc.nip,
                 kind: 'produktifitas' as const,
-                tipe: ap.tipe,
+                tipe: apTipe,
                 tanggal,
                 status: apRes.ok ? 'success' : 'failed',
                 message: apRes.message.slice(0, 500),
@@ -420,6 +464,16 @@ export async function runAutomation() {
         status = res.ok ? 'success' : 'failed';
         message = res.message;
         detail = res.detail || '';
+        // Simpan preset terakhir yang memulai produktivitas agar auto-akhiri
+        // memakai foto stok produktivitas dari preset tersebut.
+        if (res.ok && !isDryRun()) {
+          await db.collection(COLL_RUNTIME).doc(`lastprod_${acc.id}`).set({
+            key: `lastprod_${acc.id}`, accountId: acc.id, presetId: preset.id,
+            fotoIds: preset.produktifitas?.stockFotoIds || [],
+            executedAt: Date.now(),
+            _server: admin.firestore.FieldValue.serverTimestamp(),
+          }, { merge: true });
+        }
       } else {
         status = 'skipped';
         message = 'Jenis preset tidak dikenal';

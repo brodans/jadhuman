@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus, Trash2, Pencil, Power, PowerOff, Image as ImageIcon,
-  RefreshCw, CheckCircle2, Check, XCircle, Save, X, Camera, Info, Play, Download, Copy, CalendarDays, Clock, Users, Search,
+  RefreshCw, CheckCircle2, Check, XCircle, Save, X, Camera, Info, Play, Download, Copy, CalendarDays, Clock, Users, Search, ZoomIn,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
@@ -12,15 +12,16 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Checkbox from '../components/ui/Checkbox';
 import DatePicker from '../components/ui/DatePicker';
 import TimePicker from '../components/ui/TimePicker';
+import ImageLightbox from '../components/ui/ImageLightbox';
 import {
   listAutomationAccounts, saveAutomationAccount, deleteAutomationAccount,
   listAutomationPresets, saveAutomationPreset, deleteAutomationPreset,
   listAutomationPhotos, saveAutomationPhoto, deleteAutomationPhoto,
   listAutomationLogs, clearAutomationLogs,
   getAutomationMeta, setSchedulerEnabled,
-  formatHariAktif, tipeLabel, makeId,
+  formatHariAktif, tipeLabel, makeId, kategoriFoto,
   LABEL_HARI, URUTAN_HARI,
-  type AutomationAccount, type AutomationPreset, type AutomationStockPhoto, type AutomationLog, type HariKerja, type AutomationKind, type ProduktifitasTipe,
+  type AutomationAccount, type AutomationPreset, type AutomationStockPhoto, type AutomationLog, type HariKerja, type AutomationKind, type ProduktifitasTipe, type PhotoKategori,
 } from '../lib/automation';
 
 type TabKey = 'akun' | 'preset' | 'foto' | 'log';
@@ -30,6 +31,19 @@ const emptyAccount = (): Partial<AutomationAccount> => ({
   latitude: '', longitude: '', idLokasi: '', kodeInstansi: '', kodeUnor: '',
   workMode: '1', versi: '2.0.0', bedgenumber: '', enabled: true,
 });
+
+const BULAN_INDONESIA = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+function formatTanggalIndo(tanggal?: string): string {
+  const raw = String(tanggal || '').trim();
+  if (!raw) return '-';
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return raw;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12) return raw;
+  return `${day} ${BULAN_INDONESIA[month - 1]} ${year}`;
+}
 
 function Badge({ children, tone = 'slate' }: { children: React.ReactNode; tone?: 'slate'|'emerald'|'amber'|'rose'|'blue'|'violet' }) {
   const cls: Record<string,string> = {
@@ -149,6 +163,14 @@ export default function Automasi() {
   const [confirmBusy, setConfirmBusy] = useState(false);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photoCategory, setPhotoCategory] = useState<PhotoKategori>('presensi');
+  const [photoLightbox, setPhotoLightbox] = useState<{ images: Array<{ src: string; title: string }>; index: number } | null>(null);
+  const openPhotoLightbox = (list: AutomationStockPhoto[], index: number) => {
+    setPhotoLightbox({
+      images: list.map(p => ({ src: photoDisplaySrc(p), title: p.nama || 'Foto Stok' })),
+      index,
+    });
+  };
 
   // Import foto dari riwayat
   const [showImportPhoto, setShowImportPhoto] = useState(false);
@@ -252,7 +274,7 @@ export default function Automasi() {
     setError(''); setSuccess(''); setPresetKind(kind);
     if (preset) {
       setEditingPresetId(preset.id);
-      setPresetForm({ accountId: preset.accountId, nama: preset.nama, tipe: 'presensi', jamMulai: preset.jamMulai, jamSelesai: preset.jamSelesai, hariAktif: [...preset.hariAktif], aktif: preset.aktif, stockFotoIds: [...(preset.presensi?.stockFotoIds || [])], prodTipe: (preset.produktifitas?.tipe || preset.tipe || 'mulai_tupoksi') as ProduktifitasTipe, idTupoksi: preset.produktifitas?.idTupoksi || '', namaTupoksi: preset.produktifitas?.namaTupoksi || '', tugas: preset.produktifitas?.tugas || '', keterangan: preset.produktifitas?.keterangan || '', autoProduktifitas: Array.isArray(preset.presensi?.autoProduktifitas) ? preset.presensi!.autoProduktifitas.map((a: any) => ({ ...a })) : [] });
+      setPresetForm({ accountId: preset.accountId, nama: preset.nama, tipe: 'presensi', jamMulai: preset.jamMulai, jamSelesai: preset.jamSelesai, hariAktif: [...preset.hariAktif], aktif: preset.aktif, stockFotoIds: [...(kind === 'produktifitas' ? (preset.produktifitas?.stockFotoIds || []) : (preset.presensi?.stockFotoIds || []))], prodTipe: (preset.produktifitas?.tipe || preset.tipe || 'mulai_tupoksi') as ProduktifitasTipe, idTupoksi: preset.produktifitas?.idTupoksi || '', namaTupoksi: preset.produktifitas?.namaTupoksi || '', tugas: preset.produktifitas?.tugas || '', keterangan: preset.produktifitas?.keterangan || '', autoProduktifitas: Array.isArray(preset.presensi?.autoProduktifitas) ? preset.presensi!.autoProduktifitas.map((a: any) => ({ ...a })) : [] });
     } else {
       setEditingPresetId(null);
       setPresetForm({ accountId: accounts[0]?.id || '', nama: '', tipe: 'presensi', jamMulai: kind === 'presensi' ? '07:00' : '08:00', jamSelesai: kind === 'presensi' ? '09:00' : '10:00', hariAktif: [1,2,3,4,5] as HariKerja[], aktif: true, stockFotoIds: [], prodTipe: 'mulai_tupoksi' as ProduktifitasTipe, idTupoksi: '', namaTupoksi: '', tugas: '', keterangan: '', autoProduktifitas: [] });
@@ -280,12 +302,31 @@ export default function Automasi() {
       if (!presetForm.hariAktif.length) throw new Error('Pilih minimal satu hari aktif.');
       if (presetKind === 'presensi') {
         if (!presetForm.stockFotoIds.length) throw new Error('Pilih minimal satu foto stok untuk preset presensi.');
-        await saveAutomationPreset({ id: editingPresetId || undefined, accountId: presetForm.accountId, kind: 'presensi', nama: presetForm.nama.trim(), tipe: 'presensi', jamMulai: presetForm.jamMulai, jamSelesai: presetForm.jamSelesai, hariAktif: presetForm.hariAktif, aktif: !!presetForm.aktif, presensi: { lokasiIds: [], stockFotoIds: presetForm.stockFotoIds, autoProduktifitas: (presetForm.autoProduktifitas || []).slice(0,3) } });
+        const seenAutoPreset = new Set<string>();
+        const autoProduktifitas = (presetForm.autoProduktifitas || []).slice(0, 3).map((item: any) => {
+          const presetId = String(item?.presetId || '').trim();
+          if (!presetId) throw new Error('Pilih preset produktivitas untuk setiap auto produktivitas.');
+          if (seenAutoPreset.has(presetId)) throw new Error('Preset produktivitas tidak boleh dipilih lebih dari sekali.');
+          seenAutoPreset.add(presetId);
+          const linked = presets.find(p => p.id === presetId && p.kind === 'produktifitas');
+          if (!linked) throw new Error('Preset produktivitas yang dipilih tidak ditemukan. Muat ulang halaman lalu coba lagi.');
+          if (linked.accountId !== presetForm.accountId) throw new Error('Preset produktivitas harus milik akun yang sama dengan preset presensi.');
+          return {
+            presetId: linked.id,
+            tipe: (linked.produktifitas?.tipe || linked.tipe) as ProduktifitasTipe,
+            idTupoksi: linked.produktifitas?.idTupoksi || '',
+            namaTupoksi: linked.produktifitas?.namaTupoksi || '',
+            tugas: linked.produktifitas?.tugas || '',
+            keterangan: linked.produktifitas?.keterangan || '',
+          };
+        });
+        await saveAutomationPreset({ id: editingPresetId || undefined, accountId: presetForm.accountId, kind: 'presensi', nama: presetForm.nama.trim(), tipe: 'presensi', jamMulai: presetForm.jamMulai, jamSelesai: presetForm.jamSelesai, hariAktif: presetForm.hariAktif, aktif: !!presetForm.aktif, presensi: { lokasiIds: [], stockFotoIds: presetForm.stockFotoIds, autoProduktifitas } });
       } else {
         const prodTipe = presetForm.prodTipe as ProduktifitasTipe;
         if (prodTipe === 'mulai_tupoksi' && !presetForm.idTupoksi && !presetForm.namaTupoksi) throw new Error('Isi ID/Nama Tupoksi.');
         if (prodTipe === 'mulai_non_tupoksi' && !presetForm.tugas) throw new Error('Isi nama tugas non-tupoksi.');
-        await saveAutomationPreset({ id: editingPresetId || undefined, accountId: presetForm.accountId, kind: 'produktifitas', nama: presetForm.nama.trim(), tipe: prodTipe, jamMulai: presetForm.jamMulai, jamSelesai: presetForm.jamSelesai, hariAktif: presetForm.hariAktif, aktif: !!presetForm.aktif, produktifitas: { tipe: prodTipe, idTupoksi: presetForm.idTupoksi, namaTupoksi: presetForm.namaTupoksi, tugas: presetForm.tugas, keterangan: presetForm.keterangan } });
+        if (!presetForm.stockFotoIds.length) throw new Error('Pilih minimal satu foto stok produktivitas untuk pengakhiran aktivitas.');
+        await saveAutomationPreset({ id: editingPresetId || undefined, accountId: presetForm.accountId, kind: 'produktifitas', nama: presetForm.nama.trim(), tipe: prodTipe, jamMulai: presetForm.jamMulai, jamSelesai: presetForm.jamSelesai, hariAktif: presetForm.hariAktif, aktif: !!presetForm.aktif, produktifitas: { tipe: prodTipe, idTupoksi: presetForm.idTupoksi, namaTupoksi: presetForm.namaTupoksi, tugas: presetForm.tugas, keterangan: presetForm.keterangan, stockFotoIds: presetForm.stockFotoIds } });
       }
       setSuccess('Preset tersimpan.'); setShowPresetModal(false); await refreshAll();
     } catch (e: any) { setError(e?.message || 'Gagal menyimpan preset.'); } finally { setBusy(''); }
@@ -405,7 +446,7 @@ export default function Automasi() {
           }
           if (!ref) { fail++; continue; }
           const nama = `riwayat-${item.tanggal}-${ok + 1}.jpg`;
-          await saveAutomationPhoto({ nama, dataUrl: ref });
+          await saveAutomationPhoto({ nama, dataUrl: ref, kategori: importSource });
           ok++;
         } catch { fail++; }
       }
@@ -429,7 +470,7 @@ export default function Automasi() {
             try {
               const dataUrl = String(reader.result || '');
               if (!dataUrl.startsWith('data:image/')) throw new Error('File bukan gambar.');
-              await saveAutomationPhoto({ nama: f.name, dataUrl });
+              await saveAutomationPhoto({ nama: f.name, dataUrl, kategori: photoCategory });
               resolve();
             } catch (e) { reject(e); }
           };
@@ -473,9 +514,14 @@ export default function Automasi() {
   };
 
   // --- Copy from account ---
+  const presensiPhotos = useMemo(() => photos.filter(ph => kategoriFoto(ph) === 'presensi'), [photos]);
+  const produktifitasPhotos = useMemo(() => photos.filter(ph => kategoriFoto(ph) === 'produktifitas'), [photos]);
   const copySourcePresensi = useMemo(() => presets.filter(p => p.accountId === copySourceId && p.kind === 'presensi'), [presets, copySourceId]);
   const copySourceProd = useMemo(() => presets.filter(p => p.accountId === copySourceId && p.kind === 'produktifitas'), [presets, copySourceId]);
-  const copySourcePhotoIds = useMemo(() => Array.from(new Set(copySourcePresensi.flatMap(p => p.presensi?.stockFotoIds || []))), [copySourcePresensi]);
+  const copySourcePhotoIds = useMemo(() => Array.from(new Set([
+    ...copySourcePresensi.flatMap(p => p.presensi?.stockFotoIds || []),
+    ...copySourceProd.flatMap(p => p.produktifitas?.stockFotoIds || []),
+  ])), [copySourcePresensi, copySourceProd]);
   const copySourcePhotos = useMemo(() => copySourcePhotoIds.map(id => photos.find(p => p.id === id)).filter(Boolean) as AutomationStockPhoto[], [copySourcePhotoIds, photos]);
   const copySourceLogs = useMemo(() => logs.filter(l => {
     if (l.accountId !== copySourceId) return false;
@@ -499,22 +545,35 @@ export default function Automasi() {
     setCopyBusy(true); setError(''); setSuccess('');
     try {
       const selectedPhotoIds = copySelectedPhotoIds.filter(id => photos.some(p => p.id === id));
+      const selectedPresensiPhotoIds = selectedPhotoIds.filter(id => kategoriFoto(photos.find(p => p.id === id)) === 'presensi');
+      const selectedProdPhotoIds = selectedPhotoIds.filter(id => kategoriFoto(photos.find(p => p.id === id)) === 'produktifitas');
       const selectedProd = copySourceProd.filter(p => copySelectedProdPresetIds.includes(p.id));
       let created = 0, updated = 0;
       for (const tgt of targets) {
         const tgtPresetsNow = presets.filter(p => p.accountId === tgt.id);
-        if (selectedPhotoIds.length > 0) {
+        if (selectedPresensiPhotoIds.length > 0) {
           const tgtPresensi = tgtPresetsNow.filter(p => p.kind === 'presensi');
           if (tgtPresensi.length > 0) {
             for (const tp of tgtPresensi) {
-              const merged = Array.from(new Set([...(tp.presensi?.stockFotoIds || []), ...selectedPhotoIds]));
+              const merged = Array.from(new Set([...(tp.presensi?.stockFotoIds || []), ...selectedPresensiPhotoIds]));
               await saveAutomationPreset({ ...tp, presensi: { lokasiIds: [], stockFotoIds: merged, autoProduktifitas: tp.presensi?.autoProduktifitas || [] } });
               updated++;
             }
           } else if (copySourcePresensi.length > 0) {
             for (const sp of copySourcePresensi) {
-              await saveAutomationPreset({ id: makeId('preset'), accountId: tgt.id, kind: 'presensi', nama: sp.nama, tipe: sp.tipe as any, jamMulai: sp.jamMulai, jamSelesai: sp.jamSelesai, hariAktif: [...sp.hariAktif], aktif: sp.aktif, presensi: { lokasiIds: [], stockFotoIds: selectedPhotoIds, autoProduktifitas: (sp.presensi?.autoProduktifitas || []).map((a: any) => ({ ...a })) } });
+              await saveAutomationPreset({ id: makeId('preset'), accountId: tgt.id, kind: 'presensi', nama: sp.nama, tipe: sp.tipe as any, jamMulai: sp.jamMulai, jamSelesai: sp.jamSelesai, hariAktif: [...sp.hariAktif], aktif: sp.aktif, presensi: { lokasiIds: [], stockFotoIds: selectedPresensiPhotoIds, autoProduktifitas: [] } });
               created++;
+            }
+          }
+        }
+        if (selectedProdPhotoIds.length > 0) {
+          const tgtProdPresets = tgtPresetsNow.filter(p => p.kind === 'produktifitas');
+          for (const tp of tgtProdPresets) {
+            const prevIds = tp.produktifitas?.stockFotoIds || [];
+            const merged = Array.from(new Set([...prevIds, ...selectedProdPhotoIds]));
+            if (merged.length !== prevIds.length) {
+              await saveAutomationPreset({ ...tp, produktifitas: { ...(tp.produktifitas || { tipe: tp.tipe }), stockFotoIds: merged } as any });
+              updated++;
             }
           }
         }
@@ -522,19 +581,69 @@ export default function Automasi() {
           for (const sp of selectedProd) {
             const exists = tgtPresetsNow.some(tp => tp.kind === 'produktifitas' && tp.tipe === sp.tipe && (tp.produktifitas?.idTupoksi || '') === (sp.produktifitas?.idTupoksi || '') && (tp.produktifitas?.tugas || '') === (sp.produktifitas?.tugas || '') && tp.nama === sp.nama);
             if (exists) continue;
-            await saveAutomationPreset({ id: makeId('preset'), accountId: tgt.id, kind: 'produktifitas', nama: sp.nama, tipe: sp.tipe as any, jamMulai: sp.jamMulai, jamSelesai: sp.jamSelesai, hariAktif: [...sp.hariAktif], aktif: sp.aktif, produktifitas: { ...(sp.produktifitas || { tipe: sp.tipe }) } as any });
+            const spFotoIds = (sp.produktifitas?.stockFotoIds || []).filter(id => photos.some(p => p.id === id && kategoriFoto(p) === 'produktifitas'));
+            const mergedIds = Array.from(new Set([...spFotoIds, ...selectedProdPhotoIds]));
+            await saveAutomationPreset({ id: makeId('preset'), accountId: tgt.id, kind: 'produktifitas', nama: sp.nama, tipe: sp.tipe as any, jamMulai: sp.jamMulai, jamSelesai: sp.jamSelesai, hariAktif: [...sp.hariAktif], aktif: sp.aktif, produktifitas: { ...(sp.produktifitas || { tipe: sp.tipe }), stockFotoIds: mergedIds } as any });
             created++;
           }
         }
         if (copyIncludeAutoProd) {
           const srcAuto = copySourcePresensi.flatMap(p => p.presensi?.autoProduktifitas || []).slice(0, 3);
           if (srcAuto.length > 0) {
-            const tgtPresensiFresh = (await listAutomationPresets(tgt.id)).filter(p => p.kind === 'presensi');
+            const tgtPresetsFresh = await listAutomationPresets(tgt.id);
+            const tgtPresensiFresh = tgtPresetsFresh.filter(p => p.kind === 'presensi');
+            const tgtProdFresh = tgtPresetsFresh.filter(p => p.kind === 'produktifitas');
+            const mappedAuto: any[] = [];
+            for (const a of srcAuto) {
+              if (mappedAuto.length >= 3) break;
+              if (!a.presetId) {
+                const dup = mappedAuto.some(m => !m.presetId && m.tipe === a.tipe && (m.idTupoksi || '') === (a.idTupoksi || '') && (m.tugas || '') === (a.tugas || ''));
+                if (!dup) mappedAuto.push({ ...a });
+                continue;
+              }
+              const srcLinked = copySourceProd.find(p => p.id === a.presetId);
+              if (!srcLinked) continue;
+              let match = tgtProdFresh.find(tp =>
+                tp.nama === srcLinked.nama &&
+                (tp.produktifitas?.tipe || tp.tipe) === (srcLinked.produktifitas?.tipe || srcLinked.tipe) &&
+                (tp.produktifitas?.idTupoksi || '') === (srcLinked.produktifitas?.idTupoksi || '') &&
+                (tp.produktifitas?.tugas || '') === (srcLinked.produktifitas?.tugas || '')
+              );
+              if (!match) {
+                const spFotoIds = (srcLinked.produktifitas?.stockFotoIds || []).filter(id => photos.some(ph => ph.id === id && kategoriFoto(ph) === 'produktifitas'));
+                match = await saveAutomationPreset({
+                  id: makeId('preset'), accountId: tgt.id, kind: 'produktifitas', nama: srcLinked.nama,
+                  tipe: srcLinked.tipe as any, jamMulai: srcLinked.jamMulai, jamSelesai: srcLinked.jamSelesai,
+                  hariAktif: [...srcLinked.hariAktif], aktif: srcLinked.aktif,
+                  produktifitas: { ...(srcLinked.produktifitas || { tipe: srcLinked.tipe }), stockFotoIds: spFotoIds } as any,
+                });
+                tgtProdFresh.push(match);
+                created++;
+              }
+              if (mappedAuto.some(m => m.presetId === match!.id)) continue;
+              mappedAuto.push({
+                presetId: match.id,
+                tipe: (match.produktifitas?.tipe || match.tipe) as ProduktifitasTipe,
+                idTupoksi: match.produktifitas?.idTupoksi || '',
+                namaTupoksi: match.produktifitas?.namaTupoksi || '',
+                tugas: match.produktifitas?.tugas || '',
+                keterangan: match.produktifitas?.keterangan || '',
+              });
+            }
+            const autoSig = (m: any) => m.presetId ? `id:${m.presetId}` : `old:${m.tipe}|${m.idTupoksi || ''}|${m.tugas || ''}`;
             for (const tp of tgtPresensiFresh) {
               const existing = tp.presensi?.autoProduktifitas || [];
               const merged = [...existing];
-              for (const a of srcAuto) { if (merged.length >= 3) break; const dup = merged.some(m => m.tipe === a.tipe && (m.idTupoksi || '') === (a.idTupoksi || '') && (m.tugas || '') === (a.tugas || '')); if (!dup) merged.push({ ...a }); }
-              if (merged.length !== existing.length) { await saveAutomationPreset({ ...tp, presensi: { lokasiIds: [], stockFotoIds: tp.presensi?.stockFotoIds || [], autoProduktifitas: merged } }); updated++; }
+              const seen = new Set(merged.map(autoSig));
+              for (const a of mappedAuto) {
+                if (merged.length >= 3) break;
+                const sig = autoSig(a);
+                if (!seen.has(sig)) { merged.push(a); seen.add(sig); }
+              }
+              if (merged.length !== existing.length) {
+                await saveAutomationPreset({ ...tp, presensi: { lokasiIds: [], stockFotoIds: tp.presensi?.stockFotoIds || [], autoProduktifitas: merged } });
+                updated++;
+              }
             }
           }
         }
@@ -548,6 +657,10 @@ export default function Automasi() {
 
   const presensiPresets = presets.filter(p => p.kind === 'presensi');
   const produktifitasPresets = presets.filter(p => p.kind === 'produktifitas');
+  const produktifitasPresetsForForm = useMemo(
+    () => presets.filter(p => p.kind === 'produktifitas' && p.accountId === presetForm.accountId),
+    [presets, presetForm.accountId],
+  );
 
   const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.label || a.nama} (${a.nip})`, description: a.enabled ? 'Aktif' : 'Nonaktif' }));
 
@@ -644,13 +757,13 @@ export default function Automasi() {
                 <div className="space-y-4">
                   <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Foto Stok Sumber ({copySelectedPhotoIds.length}/{copySourcePhotos.length})</p>
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Foto Stok Sumber — Presensi & Produktivitas ({copySelectedPhotoIds.length}/{copySourcePhotos.length})</p>
                       <div className="flex gap-3 text-[11px] font-semibold">
                         <button type="button" className="text-blue-600 hover:underline" onClick={() => setCopySelectedPhotoIds(copySourcePhotos.map(p => p.id))}>Pilih Semua</button>
                         <button type="button" className="text-slate-500 hover:underline" onClick={() => setCopySelectedPhotoIds([])}>Kosongkan</button>
                       </div>
                     </div>
-                    {copySourcePhotos.length === 0 ? <p className="text-xs text-slate-400">Akun sumber belum punya foto stok di preset presensi.</p> : (
+                    {copySourcePhotos.length === 0 ? <p className="text-xs text-slate-400">Akun sumber belum punya foto stok di preset presensi/produktivitas.</p> : (
                       <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2 max-h-52 overflow-auto pr-1">
                         {copySourcePhotos.map(ph => {
                           const sel = copySelectedPhotoIds.includes(ph.id);
@@ -658,6 +771,7 @@ export default function Automasi() {
                             <button key={ph.id} type="button" onClick={() => setCopySelectedPhotoIds(prev => sel ? prev.filter(x => x !== ph.id) : [...prev, ph.id])}
                               className={`relative rounded-xl overflow-hidden border-2 aspect-square transition-all ${sel ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200 dark:border-slate-700 opacity-70 hover:opacity-100'}`} title={ph.nama}>
                               <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
+                              <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[8px] font-bold uppercase tracking-wide">{kategoriFoto(ph) === 'produktifitas' ? 'Prod' : 'Pres'}</span>
                               {sel && <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>}
                             </button>
                           );
@@ -782,7 +896,11 @@ export default function Automasi() {
                           <p className="text-[11px] text-slate-400 mt-1">Foto: {(p.presensi?.stockFotoIds || []).length} • Auto Produktivitas: {auto.length}</p>
                           {auto.length > 0 && (
                             <div className="flex flex-wrap gap-1.5 mt-2">
-                              {auto.map((a, i) => <span key={i} className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 text-[11px] font-medium">{i+1}. {a.tipe === 'mulai_tupoksi' ? (a.namaTupoksi || 'Tupoksi') : (a.tugas || 'Non-Tupoksi')}</span>)}
+                              {auto.map((a, i) => {
+                                const linked = presets.find(pp => pp.id === a.presetId && pp.kind === 'produktifitas');
+                                const label = linked?.nama || (a.tipe === 'mulai_tupoksi' ? (a.namaTupoksi || 'Tupoksi') : (a.tugas || 'Non-Tupoksi'));
+                                return <span key={i} className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 text-[11px] font-medium">{i+1}. {label}</span>;
+                              })}
                             </div>
                           )}
                         </div>
@@ -821,7 +939,7 @@ export default function Automasi() {
                             {p.aktif ? <Badge tone="emerald">Aktif</Badge> : <Badge tone="slate">Nonaktif</Badge>}
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{acc?.label || acc?.nama || p.accountId} • {p.jamMulai}-{p.jamSelesai} WIB • {formatHariAktif(p.hariAktif)}</p>
-                          <p className="text-[11px] text-slate-400 mt-1">{p.tipe === 'mulai_tupoksi' ? `Tupoksi: ${p.produktifitas?.namaTupoksi || p.produktifitas?.idTupoksi || '-'}` : `Tugas: ${p.produktifitas?.tugas || '-'}`}</p>
+                          <p className="text-[11px] text-slate-400 mt-1">{p.tipe === 'mulai_tupoksi' ? `Tupoksi: ${p.produktifitas?.namaTupoksi || p.produktifitas?.idTupoksi || '-'}` : `Tugas: ${p.produktifitas?.tugas || '-'}`} • Foto Pengakhiran: {(p.produktifitas?.stockFotoIds || []).length}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <Btn variant={p.aktif ? 'warning' : 'success'} onClick={() => void togglePreset(p)} disabled={busy === `toggle-preset-${p.id}`}>{p.aktif ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}{p.aktif ? 'Off' : 'On'}</Btn>
@@ -841,15 +959,26 @@ export default function Automasi() {
       {/* FOTO */}
       {tab === 'foto' && (
         <Card>
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
             <div className="min-w-0">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Foto Stok</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Foto dipilih acak saat presensi otomatis. Upload manual atau ambil dari riwayat.</p>
             </div>
-            <div className="flex gap-2 w-full sm:w-auto shrink-0">
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto shrink-0">
+              <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+                {([
+                  { key: 'presensi' as PhotoKategori, label: `Presensi (${presensiPhotos.length})` },
+                  { key: 'produktifitas' as PhotoKategori, label: `Produktivitas (${produktifitasPhotos.length})` },
+                ]).map(item => (
+                  <button key={item.key} type="button" onClick={() => setPhotoCategory(item.key)}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${photoCategory === item.key ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}>
+                    {item.label}
+                  </button>
+                ))}
+              </div>
               <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden" onChange={e => void onUploadPhotos(e.target.files)} />
               <Btn variant="ghost" className="flex-1 sm:flex-none" onClick={() => { 
                 const to = new Date(); const from = new Date(); from.setDate(to.getDate() - 6);
+                setImportSource(photoCategory);
                 setImportDateFrom(from.toISOString().slice(0,10)); setImportDateTo(to.toISOString().slice(0,10));
                 setImportResults([]); setImportPegawai(null); setImportPegawaiSearch(''); setShowImportPegawaiOptions(false);
                 setShowImportPhoto(true);
@@ -858,25 +987,57 @@ export default function Automasi() {
               <Btn variant="primary" className="flex-1 sm:flex-none" onClick={() => photoInputRef.current?.click()} disabled={busy === 'upload-photo'}><Camera className="w-4 h-4" />{busy === 'upload-photo' ? 'Mengupload...' : 'Upload Foto'}</Btn>
             </div>
           </div>
-          {photos.length === 0 ? (
-            <div className="text-center py-14 text-slate-400">
-              <ImageIcon className="w-12 h-12 mx-auto mb-3 opacity-40" />
-              <p className="text-sm">Belum ada foto stok.</p>
-            </div>
+
+          {photoCategory === 'presensi' ? (
+            presensiPhotos.length === 0 ? (
+              <div className="text-center py-14 text-slate-400">
+                <ImageIcon className="w-12 h-12 mx-auto mb-3 opacity-40" />
+                <p className="text-sm">Belum ada foto stok presensi.</p>
+                <p className="text-xs mt-1">Upload foto atau ambil dari riwayat presensi.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-4">
+                {presensiPhotos.map((ph, idx) => (
+                  <div key={ph.id} className="group rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-900/30">
+                    <button type="button" onClick={() => openPhotoLightbox(presensiPhotos, idx)} className="group/img relative block w-full aspect-square bg-slate-100 dark:bg-slate-800 cursor-zoom-in" title="Klik untuk memperbesar foto">
+                      <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
+                      <span className="absolute inset-0 flex items-center justify-center bg-slate-950/0 group-hover/img:bg-slate-950/25 transition-colors">
+                        <ZoomIn className="w-6 h-6 text-white opacity-0 group-hover/img:opacity-100 transition-opacity drop-shadow-lg" />
+                      </span>
+                    </button>
+                    <div className="p-3 flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate" title={ph.nama}>{ph.nama}</p>
+                      <button onClick={() => removePhoto(ph.id)} className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-4">
-              {photos.map(ph => (
-                <div key={ph.id} className="group rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-900/30">
-                  <div className="aspect-square bg-slate-100 dark:bg-slate-800">
-                    <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
+            produktifitasPhotos.length === 0 ? (
+              <div className="text-center py-14 text-slate-400">
+                <ImageIcon className="w-12 h-12 mx-auto mb-3 opacity-40" />
+                <p className="text-sm">Belum ada foto stok produktivitas.</p>
+                <p className="text-xs mt-1">Upload foto atau ambil dari riwayat produktivitas.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-4">
+                {produktifitasPhotos.map((ph, idx) => (
+                  <div key={ph.id} className="group rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-900/30">
+                    <button type="button" onClick={() => openPhotoLightbox(produktifitasPhotos, idx)} className="group/img relative block w-full aspect-square bg-slate-100 dark:bg-slate-800 cursor-zoom-in" title="Klik untuk memperbesar foto">
+                      <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
+                      <span className="absolute inset-0 flex items-center justify-center bg-slate-950/0 group-hover/img:bg-slate-950/25 transition-colors">
+                        <ZoomIn className="w-6 h-6 text-white opacity-0 group-hover/img:opacity-100 transition-opacity drop-shadow-lg" />
+                      </span>
+                    </button>
+                    <div className="p-3 flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate" title={ph.nama}>{ph.nama}</p>
+                      <button onClick={() => removePhoto(ph.id)} className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </div>
                   </div>
-                  <div className="p-3 flex items-center justify-between gap-2">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate" title={ph.nama}>{ph.nama}</p>
-                    <button onClick={() => removePhoto(ph.id)} className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"><Trash2 className="w-3.5 h-3.5" /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )
           )}
         </Card>
       )}
@@ -924,10 +1085,9 @@ export default function Automasi() {
                           <span className="font-medium text-slate-600 dark:text-slate-300">{l.accountLabel || '-'}</span>
                           <span className="mx-1.5 text-slate-300 dark:text-slate-600">•</span>
                           {l.kind === 'produktifitas' ? `${tipeLabel(l.kind, l.tipe)} • ` : ''}
-                          {l.tanggal || '-'}
+                          {formatTanggalIndo(l.tanggal)}
                         </p>
                         <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 break-words leading-relaxed">{l.message}</p>
-                        {l.detail && <p className="text-[11px] text-slate-400 mt-1.5 break-all leading-relaxed">{l.detail}</p>}
                       </div>
                       <div className="text-[11px] text-slate-400 shrink-0 flex items-center gap-1.5 sm:pt-0.5">
                         <Clock className="w-3.5 h-3.5" />
@@ -959,8 +1119,18 @@ export default function Automasi() {
 
       <ConfirmDialog open={confirm.open} onClose={() => setConfirm(c => ({ ...c, open: false }))} onConfirm={() => void runConfirm()} title={confirm.title} message={confirm.message} tone={confirm.tone} busy={confirmBusy} />
 
+      {photoLightbox && photoLightbox.images.length > 0 && (
+        <ImageLightbox
+          src={photoLightbox.images[photoLightbox.index]?.src || photoLightbox.images[0].src}
+          title={photoLightbox.images[photoLightbox.index]?.title || 'Foto Stok'}
+          images={photoLightbox.images}
+          currentIndex={photoLightbox.index}
+          onClose={() => setPhotoLightbox(null)}
+        />
+      )}
+
       {/* IMPORT FOTO DARI RIWAYAT */}
-      <Modal open={showImportPhoto} onClose={() => setShowImportPhoto(false)} title="Ambil Foto dari Riwayat" subtitle="Ambil foto dari riwayat presensi/produktifitas pegawai langsung dari database." maxWidth="max-w-4xl"
+      <Modal open={showImportPhoto} onClose={() => setShowImportPhoto(false)} title="Ambil Foto dari Riwayat" subtitle="Ambil foto dari riwayat presensi/produktivitas pegawai langsung dari database. Kategori foto stok mengikuti sumber riwayat yang dipilih." maxWidth="max-w-4xl"
         footer={
           <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-xs text-slate-400">{importResults.length > 0 ? `${importResults.filter(r=>r.selected).length} dari ${importResults.length} foto dipilih` : 'Pilih pegawai & rentang tanggal, lalu cari foto.'}</p>
@@ -972,7 +1142,7 @@ export default function Automasi() {
         }>
         <div className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Field label="Sumber Riwayat">
+            <Field label="Sumber Riwayat" hint={`Foto akan masuk ke stok ${importSource === 'presensi' ? 'Presensi' : 'Produktivitas'}`}>
               <div className="grid grid-cols-2 gap-2">
                 {([['presensi','Riwayat Presensi'],['produktifitas','Riwayat Produktivitas']] as const).map(([val, label]) => (
                   <button key={val} type="button" onClick={() => setImportSource(val)}
@@ -1146,20 +1316,20 @@ export default function Automasi() {
               <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Foto Stok (wajib, pilih minimal 1)</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{presetForm.stockFotoIds.length} dari {photos.length} foto dipilih</p>
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Foto Stok Presensi (wajib, pilih minimal 1)</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{presetForm.stockFotoIds.length} dari {presensiPhotos.length} foto presensi dipilih</p>
                   </div>
-                  {photos.length > 0 && (
+                  {presensiPhotos.length > 0 && (
                     <div className="flex items-center gap-2">
-                      <button type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: photos.map(p => p.id) }))} className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline">Pilih Semua</button>
+                      <button type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: presensiPhotos.map(p => p.id) }))} className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline">Pilih Semua</button>
                       <span className="text-slate-300 dark:text-slate-600">|</span>
                       <button type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: [] }))} className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:underline">Hapus Semua</button>
                     </div>
                   )}
                 </div>
-                {photos.length === 0 ? <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/20 p-3 text-xs text-amber-700 dark:text-amber-300">Belum ada foto stok. Upload di tab Foto Stok.</div> : (
+                {presensiPhotos.length === 0 ? <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/20 p-3 text-xs text-amber-700 dark:text-amber-300">Belum ada foto stok presensi. Upload di tab Foto Stok kategori Presensi.</div> : (
                   <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
-                    {photos.map(ph => {
+                    {presensiPhotos.map(ph => {
                       const sel = presetForm.stockFotoIds.includes(ph.id);
                       return (
                         <button key={ph.id} type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: sel ? f.stockFotoIds.filter((x: string) => x !== ph.id) : [...f.stockFotoIds, ph.id] }))}
@@ -1177,45 +1347,55 @@ export default function Automasi() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-slate-800 dark:text-slate-100">Auto Produktivitas Setelah Presensi</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Otomatis jalankan 1-3 produktivitas setelah presensi sukses.</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Otomatis jalankan 1-3 preset produktivitas yang sudah dibuat setelah presensi sukses.</p>
                   </div>
-                  <div className="flex gap-2">
-                    {(presetForm.autoProduktifitas || []).length > 0 && <Btn variant="ghost" onClick={() => void fetchTupoksiForPreset()} disabled={loadingTupoksi}><Download className={`w-4 h-4 ${loadingTupoksi ? 'animate-pulse' : ''}`} />Muat Tupoksi</Btn>}
-                    <Btn variant="primary" onClick={() => setPresetForm((f: any) => ({ ...f, autoProduktifitas: [...(f.autoProduktifitas || []), { tipe: 'mulai_tupoksi', idTupoksi: '', namaTupoksi: '', tugas: '', keterangan: '' }].slice(0,3) }))} disabled={(presetForm.autoProduktifitas || []).length >= 3}><Plus className="w-4 h-4" />Tambah</Btn>
-                  </div>
+                  <Btn variant="primary" className="shrink-0" onClick={() => setPresetForm((f: any) => ({ ...f, autoProduktifitas: [...(f.autoProduktifitas || []), { presetId: '' }].slice(0, 3) }))} disabled={(presetForm.autoProduktifitas || []).length >= 3 || produktifitasPresetsForForm.length === 0}><Plus className="w-4 h-4" />Tambah</Btn>
                 </div>
-                {(presetForm.autoProduktifitas || []).length === 0 ? <p className="text-xs text-slate-400 italic">Belum ada auto produktivitas. Tambahkan hingga 3 item.</p> : (
+                {produktifitasPresetsForForm.length === 0 && (
+                  <div className="rounded-xl border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+                    Belum ada preset produktivitas untuk akun ini. Buat preset produktivitas terlebih dahulu, lalu pilih di sini.
+                  </div>
+                )}
+                {(presetForm.autoProduktifitas || []).length === 0 ? <p className="text-xs text-slate-400 italic">Belum ada auto produktivitas. Tambahkan hingga 3 preset.</p> : (
                   <div className="space-y-3">
-                    {(presetForm.autoProduktifitas || []).map((ap: any, idx: number) => (
-                      <div key={idx} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Produktivitas #{idx + 1}</span>
-                          <button type="button" className="text-rose-500 text-xs font-semibold hover:underline" onClick={() => setPresetForm((f: any) => ({ ...f, autoProduktifitas: f.autoProduktifitas.filter((_: any, i: number) => i !== idx) }))}>Hapus</button>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <Field label="Tipe">
-                            <Select value={ap.tipe} onChange={v => setPresetForm((f: any) => { const arr = [...f.autoProduktifitas]; arr[idx] = { ...arr[idx], tipe: v }; return { ...f, autoProduktifitas: arr }; })} options={[{ value: 'mulai_tupoksi', label: 'Mulai Tupoksi' }, { value: 'mulai_non_tupoksi', label: 'Mulai Non-Tupoksi' }]} />
-                          </Field>
-                          {ap.tipe === 'mulai_tupoksi' ? (
-                            <Field label="Pilih Tupoksi">
-                              <Select value={ap.idTupoksi || ''} onChange={v => {
-                                const opt = tupoksiOptions.find((t: any) => String(t.id_tupoksi || t.id || t.idTupoksi) === String(v));
-                                setPresetForm((f: any) => { const arr = [...f.autoProduktifitas]; arr[idx] = { ...arr[idx], idTupoksi: v, namaTupoksi: opt ? String(opt.nama_tupoksi || opt.nama || opt.tugas || opt.deskripsi || '') : arr[idx].namaTupoksi }; return { ...f, autoProduktifitas: arr }; });
-                              }} placeholder="Pilih tupoksi..." options={[{ value: '', label: '-- Pilih tupoksi --' }, ...tupoksiOptions.map((t: any, i: number) => { const id = String(t.id_tupoksi || t.id || t.idTupoksi || i); const nm = String(t.nama_tupoksi || t.nama || t.tugas || t.deskripsi || `Tupoksi ${id}`); return { value: id, label: nm }; })]} searchable />
-                            </Field>
-                          ) : (
-                            <Field label="Nama Tugas"><TextInput value={ap.tugas || ''} onChange={e => setPresetForm((f: any) => { const arr = [...f.autoProduktifitas]; arr[idx] = { ...arr[idx], tugas: e.target.value }; return { ...f, autoProduktifitas: arr }; })} placeholder="Tugas non-tupoksi" /></Field>
-                          )}
-                          {ap.tipe === 'mulai_tupoksi' && <>
-                            <Field label="ID Tupoksi"><TextInput value={ap.idTupoksi || ''} onChange={e => setPresetForm((f: any) => { const arr = [...f.autoProduktifitas]; arr[idx] = { ...arr[idx], idTupoksi: e.target.value }; return { ...f, autoProduktifitas: arr }; })} /></Field>
-                            <Field label="Nama Tupoksi"><TextInput value={ap.namaTupoksi || ''} onChange={e => setPresetForm((f: any) => { const arr = [...f.autoProduktifitas]; arr[idx] = { ...arr[idx], namaTupoksi: e.target.value }; return { ...f, autoProduktifitas: arr }; })} /></Field>
-                          </>}
-                          <div className={ap.tipe === 'mulai_tupoksi' ? 'md:col-span-2' : ''}>
-                            <Field label="Keterangan"><TextInput value={ap.keterangan || ''} onChange={e => setPresetForm((f: any) => { const arr = [...f.autoProduktifitas]; arr[idx] = { ...arr[idx], keterangan: e.target.value }; return { ...f, autoProduktifitas: arr }; })} placeholder="Keterangan (opsional)" /></Field>
+                    {(presetForm.autoProduktifitas || []).map((ap: any, idx: number) => {
+                      const linked = produktifitasPresetsForForm.find(p => p.id === ap.presetId);
+                      const selectedOtherIds = (presetForm.autoProduktifitas || [])
+                        .filter((_: any, i: number) => i !== idx)
+                        .map((x: any) => x.presetId)
+                        .filter(Boolean);
+                      const options = produktifitasPresetsForForm
+                        .filter(p => p.id === ap.presetId || !selectedOtherIds.includes(p.id))
+                        .map(p => ({
+                          value: p.id,
+                          label: p.nama,
+                          description: `${tipeLabel('produktifitas', p.produktifitas?.tipe || p.tipe)} • ${p.jamMulai}-${p.jamSelesai} WIB`,
+                        }));
+                      return (
+                        <div key={idx} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Produktivitas #{idx + 1}</span>
+                            <button type="button" className="text-rose-500 text-xs font-semibold hover:underline" onClick={() => setPresetForm((f: any) => ({ ...f, autoProduktifitas: f.autoProduktifitas.filter((_: any, i: number) => i !== idx) }))}>Hapus</button>
                           </div>
+                          <Field label="Pilih Preset Produktivitas">
+                            <Select value={ap.presetId || ''} onChange={v => setPresetForm((f: any) => { const arr = [...f.autoProduktifitas]; arr[idx] = { ...arr[idx], presetId: v }; return { ...f, autoProduktifitas: arr }; })}
+                              placeholder="-- Pilih preset produktivitas --" options={[{ value: '', label: '-- Pilih preset produktivitas --' }, ...options]} searchable />
+                          </Field>
+                          {linked ? (
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                              <Badge tone="slate">{tipeLabel('produktifitas', linked.produktifitas?.tipe || linked.tipe)}</Badge>
+                              <span>{linked.jamMulai}-{linked.jamSelesai} WIB</span>
+                              <span>•</span>
+                              <span>{formatHariAktif(linked.hariAktif)}</span>
+                              <span>•</span>
+                              <span>Foto Pengakhiran: {(linked.produktifitas?.stockFotoIds || []).length}</span>
+                            </div>
+                          ) : (
+                            <p className="text-[11px] text-slate-400 italic">Pilih salah satu preset produktivitas yang sudah dibuat.</p>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1242,6 +1422,38 @@ export default function Automasi() {
                 <Field label="Nama Tugas Non-Tupoksi"><TextInput value={presetForm.tugas || ''} onChange={e => setPresetForm((f: any) => ({ ...f, tugas: e.target.value }))} placeholder="Contoh: Rapat koordinasi" /></Field>
               )}
               <Field label="Keterangan"><TextArea value={presetForm.keterangan || ''} onChange={e => setPresetForm((f: any) => ({ ...f, keterangan: e.target.value }))} rows={3} placeholder="Keterangan (opsional)" /></Field>
+
+              <div className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Foto Stok Pengakhiran Produktivitas (wajib, pilih minimal 1)</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Foto dipilih acak saat aktivitas diakhiri otomatis setelah 2 jam. {presetForm.stockFotoIds.length} dari {produktifitasPhotos.length} foto produktivitas dipilih</p>
+                  </div>
+                  {produktifitasPhotos.length > 0 && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: produktifitasPhotos.map(p => p.id) }))} className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline">Pilih Semua</button>
+                      <span className="text-slate-300 dark:text-slate-600">|</span>
+                      <button type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: [] }))} className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:underline">Hapus Semua</button>
+                    </div>
+                  )}
+                </div>
+                {produktifitasPhotos.length === 0 ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/20 p-3 text-xs text-amber-700 dark:text-amber-300">Belum ada foto stok produktivitas. Upload di tab Foto Stok kategori Produktivitas.</div>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                    {produktifitasPhotos.map(ph => {
+                      const sel = presetForm.stockFotoIds.includes(ph.id);
+                      return (
+                        <button key={ph.id} type="button" onClick={() => setPresetForm((f: any) => ({ ...f, stockFotoIds: sel ? f.stockFotoIds.filter((x: string) => x !== ph.id) : [...f.stockFotoIds, ph.id] }))}
+                          className={`relative rounded-xl overflow-hidden border-2 aspect-square transition-all ${sel ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200 dark:border-slate-700 opacity-70 hover:opacity-100'}`} title={ph.nama}>
+                          <img src={photoDisplaySrc(ph)} alt={ph.nama} className="w-full h-full object-cover" loading="lazy" />
+                          {sel && <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
