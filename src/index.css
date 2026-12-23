@@ -330,19 +330,19 @@ input[type="file"].custom-file-input:hover::before {
   /* Grain halus untuk mencegah color-banding (garis-garis) pada gradient 8-bit. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
   /* Gradient hanya 2 stop agar turunannya konstan — tidak ada patahan/Mach band. */
-  --sky-bg: var(--grain), linear-gradient(180deg, #a9dafb 0%, #f7fcff 100%);
-  --sky-glow: radial-gradient(circle, rgba(255,255,255,0.65) 0%, rgba(230,246,255,0.32) 45%, rgba(255,255,255,0) 75%);
+  --sky-bg: var(--grain), linear-gradient(180deg, #9fcaf2 0%, #eef6ff 100%);
+  --sky-glow: radial-gradient(circle, rgba(255,255,255,0.62) 0%, rgba(214,234,252,0.34) 45%, rgba(255,255,255,0) 75%);
   --ring-border: rgba(255,255,255,0.52);
   --ring-border-2: rgba(255,255,255,0.38);
   --ring-border-3: rgba(255,255,255,0.24);
-  --cloud-color: radial-gradient(circle at 50% 42%, rgba(255,255,255,0.95) 0%, rgba(250,253,255,0.78) 45%, rgba(240,249,255,0.35) 70%, rgba(235,246,255,0) 100%);
-  --card-bg: var(--grain), linear-gradient(180deg, rgba(226,246,255,0.86) 0%, rgba(255,255,255,0.98) 100%);
+  --cloud-color: radial-gradient(circle at 50% 42%, rgba(255,255,255,0.95) 0%, rgba(245,250,255,0.78) 45%, rgba(226,239,252,0.35) 70%, rgba(226,239,252,0) 100%);
+  --card-bg: var(--grain), linear-gradient(180deg, rgba(224,238,252,0.88) 0%, rgba(255,255,255,0.98) 100%);
   --card-border: rgba(148,163,184,0.35);
   --card-shadow: 0 20px 50px -15px rgba(30,64,115,0.18), 0 8px 24px -8px rgba(56,132,196,0.1), inset 0 1px 0 rgba(255,255,255,0.9);
   --input-bg: #ffffff;
   --input-bg-focus: #ffffff;
-  --input-border-focus: #7dd3fc;
-  --input-ring: rgba(125,211,252,0.28);
+  --input-border-focus: #5aa7e8;
+  --input-ring: rgba(5,103,196,0.16);
   --btn-bg: linear-gradient(180deg, #1476d4 0%, #0567c4 100%);
   --btn-bg-hover: linear-gradient(180deg, #2689e5 0%, #0b73d2 100%);
   --btn-shadow: 0 10px 20px -6px rgba(5,103,196,0.38), inset 0 1px 0 rgba(255,255,255,0.22);
