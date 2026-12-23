@@ -206,6 +206,9 @@ export default function ReviewProduktivitas() {
   // Pegawai Autocomplete Search state
   const [pegawaiList, setPegawaiList] = useState<any[]>([]);
   const [loadingPegawai, setLoadingPegawai] = useState(false);
+  const [searchMode, setSearchMode] = useState<'pegawai' | 'atasan'>('pegawai');
+  const [selectedBawahan, setSelectedBawahan] = useState<any>(null);
+  const pegawaiDbRef = useRef<any[]>([]);
   const {
     searchPegawai,
     setSearchPegawai,
@@ -238,6 +241,7 @@ export default function ReviewProduktivitas() {
     setLoadingPegawai(true);
     loadPegawaiDatabase().then(dbList => {
       if (cancelled) return;
+      pegawaiDbRef.current = dbList;
       const reviewPegawaiList = toPegawaiSearchList(dbList);
       setPegawaiList(reviewPegawaiList);
 
@@ -261,9 +265,14 @@ export default function ReviewProduktivitas() {
       const found = reviewPegawaiList.find((p: any) => p.id === targetId);
       if (found) {
         setSelectedPegawai(found);
-        if (found.kode_unor) {
-          setLocalKodeInstansi(found.kode_unor);
-        }
+        const kode = found.kode_unor || (found as any).kode_instansi || config.kodeInstansi || '';
+        const nomor = pegawai?.message || '5002';
+        if (kode) setLocalKodeInstansi(kode);
+        void handleFetchReview(found.id, kode, nomor);
+      }
+      if (pegawai) {
+        const fullUser = dbList.find((p: any) => p.id === pegawai.id || p.nip === pegawai.nip) || pegawai;
+        setSelectedBawahan(fullUser);
       }
     }).catch(err => {
       console.error('Failed loading pegawais', err);
@@ -319,11 +328,60 @@ export default function ReviewProduktivitas() {
 
 
 
-  const handleFetchReview = async (
+  const resolveAtasanFor = (person: any) => {
+    const db = pegawaiDbRef.current.length > 0 ? pegawaiDbRef.current : pegawaiList;
+    const full = db.find((p: any) => p.id === person?.id || (person?.nip && p.nip === person.nip)) || person;
+    return findAtasanLangsung(full, db);
+  };
+
+  const applyTarget = (atasan: any, bawahan: any | null) => {
+    const kode = atasan?.kode_unor || atasan?.kode_instansi || atasan?.unor || localKodeInstansi || config.kodeInstansi || '';
+    const nomor = atasan?.message || pegawai?.message || localNomor || '5002';
+    setSelectedPegawai(atasan);
+    setSelectedBawahan(bawahan);
+    setIdPegawai(atasan?.id || '');
+    setLocalKodeInstansi(kode);
+    setLocalNomor(nomor);
+    setSearchPegawai('');
+    setShowPegawaiDropdown(false);
+    if (atasan?.id) {
+      void handleFetchReview(atasan.id, kode, nomor);
+    }
+  };
+
+  const handlePickPerson = (p: any) => {
+    if (searchMode === 'atasan') {
+      applyTarget(p, null);
+      return;
+    }
+
+    // Mode cari pegawai: pilih pegawai -> otomatis cari atasan langsung
+    const full = pegawaiDbRef.current.find((x: any) => x.id === p.id || (p.nip && x.nip === p.nip)) || p;
+    const atasan = resolveAtasanFor(full);
+    if (atasan) {
+      const atasanForList = pegawaiList.find((x: any) => x.id === atasan.id) || {
+        id: atasan.id,
+        nip: atasan.nip,
+        nama: atasan.nama,
+        nama_jabatan: atasan.nama_jabatan || atasan.jabatan,
+        jabatan: atasan.jabatan || atasan.nama_jabatan,
+        nama_instansi: atasan.nama_instansi || atasan.instansi,
+        kode_unor: atasan.kode_unor || atasan.unor,
+      };
+      applyTarget(atasanForList, full);
+    } else {
+      // Fallback: jika atasan tidak ditemukan, pakai pegawai terpilih sebagai target
+      setSelectedBawahan(full);
+      applyTarget(p, full);
+      setError('Atasan langsung tidak ditemukan otomatis. Pegawai terpilih dipakai sebagai target review.');
+    }
+  };
+
+  async function handleFetchReview(
     targetId = idPegawai,
     targetKodeInstansi = localKodeInstansi,
     targetNomor = localNomor,
-  ) => {
+  ) {
     if (!targetId) {
       setError('ID Pegawai harus diisi');
       return;
@@ -687,12 +745,38 @@ export default function ReviewProduktivitas() {
     <div className="w-full mx-auto space-y-5 bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm relative">
       {/* Input Section */}
       <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
-        <div className={`space-y-2 relative ${showPegawaiDropdown ? 'z-[60]' : 'z-20'}`} ref={pegawaiDropdownRef}>
-          <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
-            <User className="w-4 h-4 text-blue-500" /> {canSearchReview ? 'Cari & Pilih Atasan' : 'Atasan Langsung (Terkunci)'}
-          </label>
+        <div className={`space-y-3 relative ${showPegawaiDropdown ? 'z-[60]' : 'z-20'}`} ref={pegawaiDropdownRef}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <User className="w-4 h-4 text-blue-500" /> {canSearchReview ? 'Cari Target Review' : 'Atasan Langsung (Terkunci)'}
+            </label>
+            {canSearchReview && (
+              <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1 gap-1 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => { setSearchMode('pegawai'); setSearchPegawai(''); setShowPegawaiDropdown(false); }}
+                  className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${searchMode === 'pegawai' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                >
+                  Cari Pegawai
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setSearchMode('atasan'); setSearchPegawai(''); setShowPegawaiDropdown(false); }}
+                  className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${searchMode === 'atasan' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
+                >
+                  Cari Atasan
+                </button>
+              </div>
+            )}
+          </div>
+
           {canSearchReview ? (
           <>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            {searchMode === 'pegawai'
+              ? 'Pilih pegawai, lalu atasan langsungnya akan terdeteksi otomatis sebagai target review.'
+              : 'Pilih atasan langsung secara manual untuk ditampilkan produktivitas bawahannya.'}
+          </p>
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
@@ -706,16 +790,18 @@ export default function ReviewProduktivitas() {
                   setShowPegawaiDropdown(true);
                 }}
                 onFocus={() => setShowPegawaiDropdown(true)}
-                placeholder={selectedPegawai ? `${selectedPegawai.nama} (NIP: ${selectedPegawai.nip})` : "Ketik nama, NIP, atau jabatan..."}
+                placeholder={searchMode === 'pegawai' ? 'Ketik nama/NIP pegawai...' : 'Ketik nama/NIP atasan...'}
                 className="w-full pl-10 pr-12 py-2.5 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:ring-2 focus:ring-blue-500/50 outline-none transition-all shadow-sm"
               />
-              {selectedPegawai && (
+              {(searchPegawai || selectedPegawai || selectedBawahan) && (
                 <button
                   type="button"
                   onClick={() => {
                     setSelectedPegawai(null);
+                    setSelectedBawahan(null);
                     setIdPegawai('');
                     setSearchPegawai('');
+                    setShowPegawaiDropdown(false);
                   }}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
@@ -756,15 +842,7 @@ export default function ReviewProduktivitas() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedPegawai(p);
-                      setIdPegawai(p.id);
-                      setSearchPegawai('');
-                      setShowPegawaiDropdown(false);
-                      if (p.kode_unor) {
-                        setLocalKodeInstansi(p.kode_unor);
-                      }
-                    }}
+                    onClick={() => handlePickPerson(p)}
                     className="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer block"
                   >
                     <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{p.nama}</span>
@@ -804,17 +882,22 @@ export default function ReviewProduktivitas() {
           )}
 
           {/* Detailed chosen pegawai info */}
-          {selectedPegawai && (
-            <div className="p-3 bg-blue-50/40 dark:bg-slate-900/30 border border-blue-100/50 dark:border-slate-700/50 rounded-xl mt-2 flex flex-col sm:flex-row justify-between sm:items-center gap-2 animate-fade-in">
-              <div>
-                <span className="text-[10px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wide block">Terpilih:</span>
-                <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 block">{selectedPegawai.nama}</span>
-                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block">NIP: {selectedPegawai.nip || '-'}</span>
-              </div>
-              {selectedPegawai.nama_instansi && (
-                <div className="text-left sm:text-right">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide block">Instansi/Unit Kerja:</span>
-                  <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 block">{selectedPegawai.nama_instansi}</span>
+          {(selectedPegawai || selectedBawahan) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-1">
+              {selectedBawahan && (
+                <div className="p-3 bg-slate-50 dark:bg-slate-900/30 border border-slate-200/70 dark:border-slate-700/60 rounded-xl animate-fade-in">
+                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide block">Pegawai Dipilih</span>
+                  <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 block">{selectedBawahan.nama}</span>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block">NIP: {selectedBawahan.nip || '-'}</span>
+                  {(selectedBawahan.nama_instansi || selectedBawahan.instansi) && <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">{selectedBawahan.nama_instansi || selectedBawahan.instansi}</span>}
+                </div>
+              )}
+              {selectedPegawai && (
+                <div className="p-3 bg-blue-50/60 dark:bg-blue-900/20 border border-blue-100/70 dark:border-blue-700/50 rounded-xl animate-fade-in">
+                  <span className="text-[10px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wide block">Atasan / Target Review</span>
+                  <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 block">{selectedPegawai.nama}</span>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block">NIP: {selectedPegawai.nip || '-'}</span>
+                  {(selectedPegawai.nama_instansi || selectedPegawai.instansi) && <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">{selectedPegawai.nama_instansi || selectedPegawai.instansi}</span>}
                 </div>
               )}
             </div>
