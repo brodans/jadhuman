@@ -997,8 +997,61 @@ input[type="file"].custom-file-input:hover::before {
 }
 .sb-sublink .sb-label { font-weight: 500; }
 
-.is-collapsed .sb-sub,
+.is-collapsed .sb-sub {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.is-collapsed .sb-parent[aria-expanded="true"] + .sb-sub { grid-template-rows: 1fr; }
 .is-collapsed .sb-chev { display: none; }
+.is-collapsed .sb-sub-inner {
+  margin: 0 4px 3px;
+  padding: 3px 0 5px 13px;
+}
+.is-collapsed .sb-sub-inner:before {
+  left: 5px;
+  top: 4px;
+  bottom: 7px;
+  background: #ffffff38;
+}
+.is-collapsed .sb-sublink {
+  width: 100%;
+  min-height: 32px;
+  margin: 1px 0;
+  padding: 4px 3px;
+  gap: 5px;
+  border-radius: 9px;
+  justify-content: flex-start;
+}
+.is-collapsed .sb-sublink .sb-label {
+  display: block;
+  font-size: .63rem;
+  line-height: 1.15;
+  white-space: normal;
+  text-align: left;
+}
+.sb-sub-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--sb-group);
+  background: #ffffff0d;
+  border: 1px solid #ffffff14;
+}
+.sb-sub-icon svg { width: 10px; height: 10px; }
+.is-collapsed .sb-sub-icon { width: 17px; height: 17px; border-radius: 5px; }
+.is-collapsed .sb-sub-icon svg { width: 9px; height: 9px; }
+.is-collapsed .sb-sublink[aria-current="page"] {
+  background: #0f5faa;
+  color: #ffffff;
+}
+.is-collapsed .sb-sublink[aria-current="page"] .sb-sub-icon {
+  color: #ffffff;
+  background: #073b6a;
+  border-color: #a7ccee3d;
+}
 
 /* Mode ikon: active tetap terlihat sebagai tombol ikon, bukan pill terpotong. */
 .sb.is-collapsed .sb-link {

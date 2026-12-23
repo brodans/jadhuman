@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
   Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
-  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield,
+  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, ListTree,
   type LucideIcon
 } from 'lucide-react';
 import { useDarkMode } from './hooks/useDarkMode';
@@ -1168,6 +1168,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                                 onMouseEnter={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
                                 onFocus={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
                               >
+                                <span className="sb-sub-icon"><ListTree aria-hidden="true" /></span>
                                 <span className="sb-label">{sub.label}</span>
                               </button>
                             );
