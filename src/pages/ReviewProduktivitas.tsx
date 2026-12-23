@@ -1157,12 +1157,7 @@ export default function ReviewProduktivitas() {
                 </div>
               </div>
               
-              <div className="flex items-center gap-2 self-start md:self-center">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Status Data:</span>
-                <span className="bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold px-2 py-1 rounded-md uppercase">
-                  {unorData.message || 'Sukses'}
-                </span>
-              </div>
+
             </div>
           )}
 
