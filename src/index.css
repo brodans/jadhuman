@@ -1029,7 +1029,7 @@ input[type="file"].custom-file-input:hover::before {
   white-space: normal;
   text-align: left;
 }
-.sb-sub-icon {
+.sb-sub-icon { display: none;
   width: 18px;
   height: 18px;
   border-radius: 6px;
@@ -1041,7 +1041,7 @@ input[type="file"].custom-file-input:hover::before {
   border: 1px solid #ffffff14;
 }
 .sb-sub-icon svg { width: 10px; height: 10px; }
-.is-collapsed .sb-sub-icon { width: 17px; height: 17px; border-radius: 5px; }
+.is-collapsed .sb-sub-icon { display: grid; width: 17px; height: 17px; border-radius: 5px; }
 .is-collapsed .sb-sub-icon svg { width: 9px; height: 9px; }
 .is-collapsed .sb-sublink[aria-current="page"] {
   background: #0f5faa;

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
   Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
-  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, ListTree,
+  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, Fingerprint,
   type LucideIcon
 } from 'lucide-react';
 import { useDarkMode } from './hooks/useDarkMode';
@@ -74,7 +74,7 @@ import { loadSession, touchSession, clearAllSessions } from './lib/sessionManage
 
 const PAGES = [
   { id: 'tabLogin', icon: Home, label: 'Beranda', component: LoginServer, path: '/beranda' },
-  { id: 'tabAbsen', icon: Camera, label: 'Submit Presensi', component: Presensi, path: '/submit-presensi' },
+  { id: 'tabAbsen', icon: Fingerprint, label: 'Submit Presensi', component: Presensi, path: '/submit-presensi' },
   { id: 'tabLog', icon: FileText, label: 'History Presensi', component: LogPresensi, path: '/history-presensi' },
   { id: 'tabInputAktivitas', icon: Edit3, label: 'Produktivitas Harian', component: Produktivitas, path: '/produktivitas-harian' },
   { id: 'tabAktivitas', icon: Activity, label: 'History Produktivitas', component: LogProduktivitas, path: '/history-produktivitas' },
@@ -1171,7 +1171,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                                 onMouseEnter={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
                                 onFocus={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
                               >
-                                <span className="sb-sub-icon"><ListTree aria-hidden="true" /></span>
+                                <span className="sb-sub-icon" aria-hidden="true"><sub.icon /></span>
                                 <span className="sb-label">{sub.label}</span>
                               </button>
                             );
