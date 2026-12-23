@@ -239,7 +239,7 @@ export default function ReviewProduktivitas() {
   useEffect(() => {
     let cancelled = false;
     setLoadingPegawai(true);
-    loadPegawaiDatabase().then(dbList => {
+    loadPegawaiDatabase().then(async dbList => {
       if (cancelled) return;
       pegawaiDbRef.current = dbList;
       const reviewPegawaiList = toPegawaiSearchList(dbList);
@@ -270,9 +270,16 @@ export default function ReviewProduktivitas() {
           const parts = raw.split('.');
           return parts.length >= 2 ? `${parts[0]}.${parts[1]}.00.00.00` : raw;
         })()) || config.kodeInstansi || '';
-        const nomor = pegawai?.message || '5002';
+        let nomor = pegawai?.message || '5002';
+        try {
+          const res = await sendRequest("/Tupoksi/get_unor1", { kode_instansi: kode });
+          const n = res?.data?.[0]?.nomor ?? res?.nomor;
+          if (n) nomor = String(n);
+        } catch {}
+        if (cancelled) return;
         setSelectedPegawai(found);
         if (kode) setLocalKodeInstansi(kode);
+        setLocalNomor(nomor);
         void handleFetchReview(found.id, kode, nomor);
       }
       if (pegawai) {
@@ -352,10 +359,23 @@ export default function ReviewProduktivitas() {
     return findAtasanLangsung(full, db);
   };
 
-  const applyTarget = (atasan: any, bawahan: any | null) => {
+  const resolveNomorForKodeInstansi = async (kode: string, fallback: string) => {
+    if (!kode) return fallback;
+    try {
+      const res = await sendRequest("/Tupoksi/get_unor1", { kode_instansi: kode });
+      const n = res?.data?.[0]?.nomor ?? res?.nomor;
+      if (n) return String(n);
+    } catch {
+      // abaikan, pakai fallback
+    }
+    return fallback;
+  };
+
+  const applyTarget = async (atasan: any, bawahan: any | null) => {
     const fullAtasan = pegawaiDbRef.current.find((p: any) => p.id === atasan?.id || (atasan?.nip && p.nip === atasan?.nip)) || atasan;
     const kode = normalizeKodeInstansi(fullAtasan) || normalizeKodeInstansi(atasan) || localKodeInstansi || config.kodeInstansi || '';
-    const nomor = atasan?.message || pegawai?.message || localNomor || '5002';
+    const fallbackNomor = pegawai?.message || localNomor || '5002';
+    const nomor = await resolveNomorForKodeInstansi(kode, fallbackNomor);
     setSelectedPegawai(atasan);
     setSelectedBawahan(bawahan);
     setIdPegawai(atasan?.id || '');
@@ -401,6 +421,7 @@ export default function ReviewProduktivitas() {
     targetId = idPegawai,
     targetKodeInstansi = localKodeInstansi,
     targetNomor = localNomor,
+    _retry = false,
   ) {
     if (!targetId) {
       setError('ID Pegawai harus diisi');
@@ -428,9 +449,20 @@ export default function ReviewProduktivitas() {
         sendRequest("/Tupoksi/get_aktifitas", payload).catch(err => ({ error: err.message }))
       ]);
 
+      // Jika nomor dari get_unor berbeda, sinkronkan lalu ambil ulang sekali dengan nomor yang benar.
+      const nomorFromUnor = unorRes?.data?.[0]?.nomor ?? unorRes?.nomor ?? null;
+      if (!_retry && nomorFromUnor && String(nomorFromUnor) !== String(targetNomor || '')) {
+        const correctedNomor = String(nomorFromUnor);
+        setLocalNomor(correctedNomor);
+        await handleFetchReview(targetId, targetKodeInstansi, correctedNomor, true);
+        return;
+      }
+
       // Handle Unor response
       if (unorRes && !unorRes.error) {
         setUnorData(unorRes);
+        const n = unorRes?.data?.[0]?.nomor ?? unorRes?.nomor;
+        if (n) setLocalNomor(String(n));
       }
 
       // Handle Dashboard response
@@ -455,7 +487,7 @@ export default function ReviewProduktivitas() {
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   // View specific activity details
   const handleViewDetail = async (activity: any) => {
