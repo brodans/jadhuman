@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
   Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
-  Edit3, BarChart3, Building2, Network, Bot, Settings, KeyRound, Code2, Shield
+  Edit3, BarChart3, Building2, Network, Bot, Settings, KeyRound, Code2, Shield,
+  type LucideIcon
 } from 'lucide-react';
 import { useDarkMode } from './hooks/useDarkMode';
 import { AppProvider, useAppContext } from './context/AppContext';
@@ -99,11 +100,23 @@ const PAGE_TONES: Record<string, string> = {
   tabAutomasi: 'gear',
 };
 
-const SIDEBAR_GROUPS = [
-  { label: 'Menu Utama', ids: ['tabLogin', 'tabAbsen', 'tabLog', 'tabIzin'] },
-  { label: 'Produktivitas', ids: ['tabInputAktivitas', 'tabAktivitas', 'tabReview'] },
-  { label: 'Data & Instansi', ids: ['tabLogPresensiInstansi', 'tabDatabase', 'tabUnor', 'tabReport'] },
-  { label: 'Otomasi', ids: ['tabAutomasi'] },
+type PageDef = typeof PAGES[number];
+type SidebarMenuItemDef =
+  | { kind: 'page'; id: string }
+  | { kind: 'group'; key: string; label: string; icon: LucideIcon; tone: string; children: string[] };
+type ResolvedSidebarItem =
+  | { kind: 'page'; page: PageDef }
+  | { kind: 'group'; key: string; label: string; icon: LucideIcon; tone: string; children: PageDef[] };
+
+const SIDEBAR_MENU: SidebarMenuItemDef[] = [
+  { kind: 'page', id: 'tabLogin' },
+  { kind: 'group', key: 'presensi', label: 'Presensi', icon: Camera, tone: 'cart', children: ['tabAbsen', 'tabLog'] },
+  { kind: 'group', key: 'produktivitas', label: 'Produktivitas', icon: Activity, tone: 'tag', children: ['tabInputAktivitas', 'tabAktivitas', 'tabReview'] },
+  { kind: 'page', id: 'tabIzin' },
+  { kind: 'page', id: 'tabLogPresensiInstansi' },
+  { kind: 'page', id: 'tabDatabase' },
+  { kind: 'group', key: 'struktur-laporan', label: 'Struktur & Laporan', icon: BarChart3, tone: 'folder', children: ['tabUnor', 'tabReport'] },
+  { kind: 'page', id: 'tabAutomasi' },
 ];
 
 function Clock() {
@@ -738,6 +751,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const { pegawai, setPegawai, setConfig, setLoginForm, activePage, setActivePage, tabPermissions, currentUser, userRole, setCurrentUser, autoLoginTrigger, developerMode, setDeveloperMode } = useAppContext();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
@@ -750,18 +764,42 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     return (tabPermissions as any)[page.id] === true;
   }), [userRole, tabPermissions]);
 
-  const sidebarSections = React.useMemo(() => {
-    const knownIds = new Set(SIDEBAR_GROUPS.flatMap(group => group.ids));
-    const sections = SIDEBAR_GROUPS.map(group => ({
-      label: group.label,
-      pages: group.ids
-        .map(id => visiblePages.find(page => page.id === id))
-        .filter((page): page is typeof PAGES[number] => Boolean(page)),
-    }));
-    const rest = visiblePages.filter(page => !knownIds.has(page.id));
-    if (rest.length > 0) sections.push({ label: 'Lainnya', pages: rest });
-    return sections.filter(section => section.pages.length > 0);
+  const sidebarItems = React.useMemo<ResolvedSidebarItem[]>(() => {
+    const resolved: ResolvedSidebarItem[] = [];
+    for (const item of SIDEBAR_MENU) {
+      if (item.kind === 'page') {
+        const page = visiblePages.find(p => p.id === item.id);
+        if (page) resolved.push({ kind: 'page', page });
+      } else {
+        const children = item.children
+          .map(id => visiblePages.find(p => p.id === id))
+          .filter((page): page is PageDef => Boolean(page));
+        if (children.length > 0) {
+          resolved.push({
+            kind: 'group',
+            key: item.key,
+            label: item.label,
+            icon: item.icon,
+            tone: item.tone,
+            children,
+          });
+        }
+      }
+    }
+    return resolved;
   }, [visiblePages]);
+
+  const activeParentKey = React.useMemo(() => {
+    const parent = SIDEBAR_MENU.find(
+      item => item.kind === 'group' && item.children.includes(activePage)
+    );
+    return parent && parent.kind === 'group' ? parent.key : null;
+  }, [activePage]);
+
+  React.useEffect(() => {
+    if (!activeParentKey) return;
+    setOpenGroups(prev => (prev.includes(activeParentKey) ? prev : [...prev, activeParentKey]));
+  }, [activeParentKey]);
 
   React.useEffect(() => {
     if (visiblePages.length === 0) return;
@@ -959,6 +997,17 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         aria-label="Navigasi utama"
         className={`sb ${!isExpanded ? 'is-collapsed' : ''} fixed inset-y-0 left-0 lg:relative lg:inset-y-auto lg:left-auto flex flex-col h-full max-w-[85vw] transition-all duration-300 ease-in-out z-40 shadow-2xl lg:shadow-none ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
+        {/* Floating toggle buka/tutup sidebar */}
+        <button
+          type="button"
+          className="sb-float-toggle"
+          onClick={() => setIsSidebarExpanded(prev => !prev)}
+          aria-label={isSidebarExpanded ? 'Kecilkan sidebar' : 'Lebarkan sidebar'}
+          aria-expanded={isSidebarExpanded}
+        >
+          {isSidebarExpanded ? <ChevronLeft aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+        </button>
+
         {/* Sidebar Header */}
         <div className="sb-top">
           <button
@@ -985,46 +1034,24 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
             </span>
           </button>
 
-          <div className="sb-top-actions">
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(false)}
-              aria-label="Tutup menu"
-              className="sb-mobile-close"
-            >
-              <X aria-hidden="true" />
-            </button>
-            {isExpanded ? (
-              <button
-                type="button"
-                onClick={() => setIsSidebarExpanded(false)}
-                aria-label="Kecilkan sidebar"
-                aria-expanded="true"
-                className="sb-collapse sb-desktop-toggle"
-              >
-                <ChevronLeft aria-hidden="true" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsSidebarExpanded(true)}
-                aria-label="Lebarkan sidebar"
-                aria-expanded="false"
-                className="sb-collapse sb-desktop-toggle"
-              >
-                <ChevronRight aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-label="Tutup menu"
+            className="sb-mobile-close"
+          >
+            <X aria-hidden="true" />
+          </button>
         </div>
 
         {/* Navigation Links */}
         <nav className="sb-nav" aria-label="Menu">
           <div className="sb-scroll">
-            {sidebarSections.map((section) => (
-              <div key={section.label} className="sb-section">
-                <p className="sb-group">{section.label}</p>
-                {section.pages.map((page) => {
+            <div className="sb-section">
+              <p className="sb-group">Menu Utama</p>
+              {sidebarItems.map((item) => {
+                if (item.kind === 'page') {
+                  const page = item.page;
                   const Icon = page.icon;
                   const isActive = page.id === activePage;
                   return (
@@ -1047,9 +1074,68 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                       <span className="sb-label">{page.label}</span>
                     </button>
                   );
-                })}
-              </div>
-            ))}
+                }
+
+                const GroupIcon = item.icon;
+                const isOpen = openGroups.includes(item.key);
+                const isActiveGroup = item.children.some(page => page.id === activePage);
+                return (
+                  <React.Fragment key={item.key}>
+                    <button
+                      type="button"
+                      className="sb-link sb-parent"
+                      data-tone={item.tone}
+                      data-active={isActiveGroup ? 'true' : undefined}
+                      data-tip={!isExpanded ? item.label : undefined}
+                      aria-expanded={isOpen}
+                      aria-label={!isExpanded ? item.label : undefined}
+                      onClick={() => {
+                        if (!isExpanded) {
+                          setIsSidebarExpanded(true);
+                          setOpenGroups(prev => (prev.includes(item.key) ? prev : [...prev, item.key]));
+                        } else {
+                          setOpenGroups(prev => (
+                            prev.includes(item.key)
+                              ? prev.filter(key => key !== item.key)
+                              : [...prev, item.key]
+                          ));
+                        }
+                      }}
+                    >
+                      <span className="sb-chip"><GroupIcon aria-hidden="true" /></span>
+                      <span className="sb-label">{item.label}</span>
+                      <ChevronRight className="sb-chev" aria-hidden="true" />
+                    </button>
+                    <div className="sb-sub">
+                      <div>
+                        <div className="sb-sub-inner">
+                          {item.children.map((sub) => {
+                            const isSubActive = sub.id === activePage;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                className="sb-link sb-sublink"
+                                aria-current={isSubActive ? 'page' : undefined}
+                                aria-label={!isExpanded ? sub.label : undefined}
+                                onClick={() => {
+                                  setActivePage(sub.id);
+                                  setIsMobileMenuOpen(false);
+                                }}
+                                onMouseEnter={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
+                                onFocus={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
+                              >
+                                <span className="sb-label">{sub.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </React.Fragment>
+                );
+              })}
+            </div>
           </div>
         </nav>
 
