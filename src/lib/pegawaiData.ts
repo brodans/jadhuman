@@ -81,6 +81,7 @@ export function toPegawaiSearchList(records: PegawaiRecord[]) {
       nama: item?.nama || '',
       nama_instansi: item?.nama_instansi || item?.unor || item?.nama_unit_kerja || '',
       kode_unor: item?.kode_unor || item?.unor || '',
+      kode_instansi: item?.kode_instansi || '',
       jabatan: item?.nama_jabatan || item?.jabatan || '',
       opd: resolveOpdName(item) || item?.nama_instansi || item?.instansi || item?.unor || '',
     }))

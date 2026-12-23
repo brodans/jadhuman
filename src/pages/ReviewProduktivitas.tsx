@@ -264,9 +264,14 @@ export default function ReviewProduktivitas() {
       // Auto select default or found supervisor if matched
       const found = reviewPegawaiList.find((p: any) => p.id === targetId);
       if (found) {
-        setSelectedPegawai(found);
-        const kode = found.kode_unor || (found as any).kode_instansi || config.kodeInstansi || '';
+        const fullFound = dbList.find((p: any) => p.id === found.id || (found.nip && p.nip === found.nip)) || found;
+        const kode = (fullFound as any).kode_instansi || ((() => {
+          const raw = String((fullFound as any).kode_unor || found.kode_unor || '').trim();
+          const parts = raw.split('.');
+          return parts.length >= 2 ? `${parts[0]}.${parts[1]}.00.00.00` : raw;
+        })()) || config.kodeInstansi || '';
         const nomor = pegawai?.message || '5002';
+        setSelectedPegawai(found);
         if (kode) setLocalKodeInstansi(kode);
         void handleFetchReview(found.id, kode, nomor);
       }
@@ -328,6 +333,19 @@ export default function ReviewProduktivitas() {
 
 
 
+  const normalizeKodeInstansi = (person: any) => {
+    const direct = person?.kode_instansi || '';
+    if (direct) return String(direct);
+    const raw = String(person?.kode_unor || person?.unor || '').trim();
+    const parts = raw.split('.');
+    if (parts.length >= 2) {
+      // Format umum: A.BB.CC.DD.EE -> A.BB.00.00.00 (level instansi)
+      const [a, b] = parts;
+      if (a && b) return `${a}.${b}.00.00.00`;
+    }
+    return raw;
+  };
+
   const resolveAtasanFor = (person: any) => {
     const db = pegawaiDbRef.current.length > 0 ? pegawaiDbRef.current : pegawaiList;
     const full = db.find((p: any) => p.id === person?.id || (person?.nip && p.nip === person.nip)) || person;
@@ -335,7 +353,8 @@ export default function ReviewProduktivitas() {
   };
 
   const applyTarget = (atasan: any, bawahan: any | null) => {
-    const kode = atasan?.kode_unor || atasan?.kode_instansi || atasan?.unor || localKodeInstansi || config.kodeInstansi || '';
+    const fullAtasan = pegawaiDbRef.current.find((p: any) => p.id === atasan?.id || (atasan?.nip && p.nip === atasan?.nip)) || atasan;
+    const kode = normalizeKodeInstansi(fullAtasan) || normalizeKodeInstansi(atasan) || localKodeInstansi || config.kodeInstansi || '';
     const nomor = atasan?.message || pegawai?.message || localNomor || '5002';
     setSelectedPegawai(atasan);
     setSelectedBawahan(bawahan);
@@ -344,6 +363,7 @@ export default function ReviewProduktivitas() {
     setLocalNomor(nomor);
     setSearchPegawai('');
     setShowPegawaiDropdown(false);
+    setError('');
     if (atasan?.id) {
       void handleFetchReview(atasan.id, kode, nomor);
     }
