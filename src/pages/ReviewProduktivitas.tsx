@@ -209,6 +209,7 @@ export default function ReviewProduktivitas() {
   const [searchMode, setSearchMode] = useState<'pegawai' | 'atasan'>('pegawai');
   const [selectedBawahan, setSelectedBawahan] = useState<any>(null);
   const pegawaiDbRef = useRef<any[]>([]);
+  const unorNomorMapRef = useRef<Record<string, string>>({});
   const {
     searchPegawai,
     setSearchPegawai,
@@ -270,7 +271,8 @@ export default function ReviewProduktivitas() {
           const parts = raw.split('.');
           return parts.length >= 2 ? `${parts[0]}.${parts[1]}.00.00.00` : raw;
         })()) || config.kodeInstansi || '';
-        const nomor = pegawai?.message || '5002';
+        const nomorFromUnor = await resolveNomorFromUnor(fullFound);
+        const nomor = nomorFromUnor || pegawai?.message || '5002';
         if (cancelled) return;
         setSelectedPegawai(found);
         if (kode) setLocalKodeInstansi(kode);
@@ -354,11 +356,66 @@ export default function ReviewProduktivitas() {
     return findAtasanLangsung(full, db);
   };
 
-  const applyTarget = (atasan: any, bawahan: any | null) => {
+  const loadUnorNomorMap = async () => {
+    if (Object.keys(unorNomorMapRef.current).length > 0) return unorNomorMapRef.current;
+    try {
+      const res = await fetch('/data/unor.json');
+      const raw = await res.json();
+      const keys: string[] = raw.k || [];
+      const table: any[] = raw.s || [];
+      const rows: any[] = raw.d || [];
+      const resolve = (v: any): any => {
+        if (v === null || v === undefined) return v;
+        if (Array.isArray(v)) return v.map(resolve);
+        if (typeof v === 'object') {
+          if ('$' in v && typeof v.$ === 'number') return table[v.$] ?? v;
+          const o: any = {};
+          for (const [kk, vv] of Object.entries(v)) o[kk] = resolve(vv);
+          return o;
+        }
+        return v;
+      };
+      const map: Record<string, string> = {};
+      for (const row of rows) {
+        const obj: any = {};
+        for (let i = 0; i < keys.length; i++) {
+          if (i < row.length && row[i] !== null && row[i] !== undefined) obj[keys[i]] = resolve(row[i]);
+        }
+        const kode = String(obj.kode || '').trim();
+        const nomor = obj.nomor !== undefined && obj.nomor !== null ? String(obj.nomor).trim() : '';
+        if (kode && nomor) map[kode] = nomor;
+      }
+      unorNomorMapRef.current = map;
+      return map;
+    } catch {
+      return unorNomorMapRef.current;
+    }
+  };
+
+  const resolveNomorFromUnor = async (person: any) => {
+    const kodeUnor = String(person?.kode_unor || '').trim();
+    const map = await loadUnorNomorMap();
+    if (kodeUnor && map[kodeUnor]) return map[kodeUnor];
+    const kodeInstansi = normalizeKodeInstansi(person);
+    if (kodeInstansi && map[kodeInstansi]) return map[kodeInstansi];
+    if (kodeUnor) {
+      const parts = kodeUnor.split('.');
+      for (let i = parts.length - 1; i >= 2; i--) {
+        const parent = [...parts];
+        for (let j = i; j < parts.length; j++) parent[j] = '00';
+        const pk = parent.join('.');
+        if (map[pk]) return map[pk];
+      }
+    }
+    return '';
+  };
+
+  const applyTarget = async (atasan: any, bawahan: any | null) => {
     const fullAtasan = pegawaiDbRef.current.find((p: any) => p.id === atasan?.id || (atasan?.nip && p.nip === atasan?.nip)) || atasan;
     const kode = normalizeKodeInstansi(fullAtasan) || normalizeKodeInstansi(atasan) || localKodeInstansi || config.kodeInstansi || '';
-    // Nomor review adalah nomor sesi/login (message) dari akun yang sedang login.
-    const nomor = pegawai?.message || localNomor || '5002';
+    // Nomor review: utamakan nomor UNOR target (dari database unor) agar bisa dipakai lintas akun/sesi.
+    const nomorFromUnor = await resolveNomorFromUnor(fullAtasan);
+    const nomor = nomorFromUnor || pegawai?.message || localNomor || '5002';
     setSelectedPegawai(atasan);
     setSelectedBawahan(bawahan);
     setIdPegawai(atasan?.id || '');
