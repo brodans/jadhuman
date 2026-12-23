@@ -1134,8 +1134,11 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                       aria-label={!isExpanded ? item.label : undefined}
                       onClick={() => {
                         if (!isExpanded) {
-                          setIsSidebarExpanded(true);
-                          setOpenGroups(prev => (prev.includes(item.key) ? prev : [...prev, item.key]));
+                          setOpenGroups(prev => (
+                            prev.includes(item.key)
+                              ? prev.filter(key => key !== item.key)
+                              : [...prev, item.key]
+                          ));
                         } else {
                           setOpenGroups(prev => (
                             prev.includes(item.key)
