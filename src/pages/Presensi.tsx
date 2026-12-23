@@ -1085,14 +1085,14 @@ export default function Presensi() {
     {/* Confirmation Modal */}
     <AnimatePresence>
       {isConfirmOpen && (
-        <div className="modal-layer fixed inset-0 z-[150] flex items-center justify-center p-4">
+        <div className="modal-layer fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4">
           {/* Backdrop */}
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsConfirmOpen(false)}
-            className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
+            className="absolute inset-0 bg-slate-950/50 backdrop-blur-[3px]"
           />
           
           {/* Modal Card */}
@@ -1101,57 +1101,59 @@ export default function Presensi() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: "spring", duration: 0.3 }}
-            className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800/80 overflow-hidden flex flex-col z-10 animate-in fade-in zoom-in-95 duration-200"
+            className="relative z-10 flex w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] p-4 shadow-[0_18px_44px_-14px_rgba(3,55,102,0.4)] sm:p-5"
           >
-            <div className="w-full flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3 mb-5">
-              <span className="font-bold text-slate-800 dark:text-white text-sm">Konfirmasi Kirim Presensi</span>
+            <div className="mb-3 flex w-full items-center justify-between border-b border-[var(--app-border)] pb-2.5">
+              <span className="text-[13px] font-bold text-[var(--app-fg)]">Konfirmasi Kirim Presensi</span>
               <button 
+                type="button"
+                aria-label="Tutup"
                 onClick={() => setIsConfirmOpen(false)} 
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors"
+                className="grid size-7 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"
               >
-                <X className="w-4.5 h-4.5" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="flex items-center gap-3 bg-blue-50 dark:bg-blue-950/20 text-blue-800 dark:text-blue-400 p-4 rounded-2xl mb-5 border border-blue-100 dark:border-blue-900/30">
-              <AlertTriangle className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
-              <p className="text-xs font-semibold leading-relaxed">
-                Mohon periksa kembali detail presensi Anda di bawah ini sebelum mengirim data.
+            <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50 p-2.5 text-blue-800 dark:border-blue-900/30 dark:bg-blue-950/20 dark:text-blue-300">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
+              <p className="text-[11px] font-semibold leading-snug">
+                Mohon periksa kembali detail presensi Anda sebelum mengirim data.
               </p>
             </div>
 
             {/* Info Table / Details */}
-            <div className="space-y-3.5 bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 mb-6">
+            <div className="mb-4 space-y-2 rounded-xl border border-[var(--app-border)] bg-slate-50 p-3 dark:bg-slate-950/40">
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nama Pegawai</span>
-                <span className="text-sm font-bold text-slate-800 dark:text-white">{(selectedTargetPegawai || pegawai)?.nama || 'Tidak Tersedia'}</span>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nama Pegawai</span>
+                <span className="text-xs font-bold text-[var(--app-fg)]">{(selectedTargetPegawai || pegawai)?.nama || 'Tidak Tersedia'}</span>
               </div>
               <div className="h-px bg-slate-200/50 dark:bg-slate-800/60" />
               
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">NIP</span>
-                <span className="text-sm font-semibold font-mono text-slate-700 dark:text-slate-300">{(selectedTargetPegawai || pegawai)?.nip || '-'}</span>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">NIP</span>
+                <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">{(selectedTargetPegawai || pegawai)?.nip || '-'}</span>
               </div>
               <div className="h-px bg-slate-200/50 dark:bg-slate-800/60" />
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tanggal</span>
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{displayTanggal}</span>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Tanggal</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{displayTanggal}</span>
               </div>
               <div className="h-px bg-slate-200/50 dark:bg-slate-800/60" />
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Waktu</span>
-                <span className="text-sm font-semibold font-mono text-slate-700 dark:text-slate-300">{timeStr}</span>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Waktu</span>
+                <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">{timeStr}</span>
               </div>
             </div>
 
             {/* Actions */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setIsConfirmOpen(false)}
-                className="w-full py-3 px-4 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-sm transition-colors cursor-pointer text-center"
+                className="h-9 w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-card)] px-3 text-xs font-semibold text-[var(--app-fg)] transition-colors hover:bg-[var(--app-accent)]"
               >
                 Batal
               </button>
@@ -1161,9 +1163,9 @@ export default function Presensi() {
                   setIsConfirmOpen(false);
                   submitAbsen();
                 }}
-                className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--app-primary)] px-3 text-xs font-semibold text-white transition-all hover:brightness-95"
               >
-                <Check className="w-4 h-4" />
+                <Check className="w-3.5 h-3.5" />
                 Ya, Kirim
               </button>
             </div>

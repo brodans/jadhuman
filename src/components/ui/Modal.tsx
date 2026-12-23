@@ -12,7 +12,7 @@ interface ModalProps {
   footer?: ReactNode;
 }
 
-export default function Modal({ open, onClose, title, subtitle, children, maxWidth = 'max-w-2xl', footer }: ModalProps) {
+export default function Modal({ open, onClose, title, subtitle, children, maxWidth = 'max-w-lg', footer }: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -28,27 +28,32 @@ export default function Modal({ open, onClose, title, subtitle, children, maxWid
   return (
     <AnimatePresence>
       {open && (
-        <div className="modal-layer fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="modal-layer fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4">
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-slate-900/45 backdrop-blur-sm" onClick={onClose} />
+            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[3px]" onClick={onClose} />
           <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className={`relative w-full ${maxWidth} max-h-[90vh] overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xl flex flex-col`}
+            initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            className={`relative w-full ${maxWidth} max-h-[88dvh] overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-14px_rgba(3,55,102,0.35)] flex flex-col`}
           >
             {(title || subtitle) && (
-              <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200 dark:border-slate-700">
+              <div className="flex items-start justify-between gap-3 border-b border-[var(--app-border)] px-4 py-3 sm:px-5">
                 <div className="min-w-0">
-                  {title && <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">{title}</h3>}
-                  {subtitle && <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
+                  {title && <h3 className="text-[15px] font-bold leading-snug tracking-[-0.01em] text-[var(--app-fg)]">{title}</h3>}
+                  {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-[var(--app-muted-fg)]">{subtitle}</p>}
                 </div>
-                <button onClick={onClose} className="shrink-0 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-700 transition-colors">
-                  <X className="w-5 h-5" />
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Tutup"
+                  className="-mr-1 -mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             )}
-            <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-            {footer && <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/20">{footer}</div>}
+            <div className="flex-1 overflow-y-auto px-4 py-4 custom-scrollbar sm:px-5">{children}</div>
+            {footer && <div className="border-t border-[var(--app-border)] bg-slate-50/60 px-4 py-3 dark:bg-slate-900/20 sm:px-5">{footer}</div>}
           </motion.div>
         </div>
       )}

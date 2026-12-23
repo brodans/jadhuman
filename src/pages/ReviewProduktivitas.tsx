@@ -1418,20 +1418,20 @@ export default function ReviewProduktivitas() {
 
       {/* 5. BATCH PROGRESS MODAL */}
       {batchModalOpen && (
-        <div className="modal-layer fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl max-w-lg w-full overflow-hidden flex flex-col">
+        <div className="modal-layer fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/50 backdrop-blur-[3px] animate-fade-in">
+          <div className="bg-[var(--app-card)] rounded-2xl border border-[var(--app-border)] shadow-[0_18px_44px_-14px_rgba(3,55,102,0.4)] max-w-md w-full overflow-hidden flex flex-col">
             
             {/* Header */}
-            <div className="p-5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+            <div className="px-4 py-3 border-b border-[var(--app-border)] bg-slate-50/70 dark:bg-slate-900/40">
               <div className="flex items-center gap-2.5">
-                <RefreshCw className={`w-5 h-5 text-emerald-600 ${batchPhase === 'processing' ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 text-emerald-600 ${batchPhase === 'processing' ? 'animate-spin' : ''}`} />
                 <div>
-                  <h4 className="font-bold text-slate-800 dark:text-white text-sm sm:text-base">
+                  <h4 className="text-[13px] font-bold text-[var(--app-fg)]">
                     {batchPhase === 'confirm' && 'Konfirmasi Persetujuan Massal'}
                     {batchPhase === 'processing' && 'Memproses Persetujuan Massal'}
                     {batchPhase === 'done' && 'Persetujuan Massal Selesai'}
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
                     {batchPhase === 'confirm' && `Anda akan menyetujui ${batchProgress.total} aktivitas yang masih pending.`}
                     {batchPhase === 'processing' && 'Harap tunggu, sistem sedang menyetujui aktivitas secara otomatis.'}
                     {batchPhase === 'done' && 'Semua proses persetujuan massal telah selesai diproses.'}
@@ -1441,12 +1441,12 @@ export default function ReviewProduktivitas() {
             </div>
 
             {/* Body */}
-            <div className="p-6 space-y-5">
+            <div className="p-4 space-y-3">
               
               {/* Progress Bar (Only during processing or done) */}
               {batchPhase !== 'confirm' && (
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <div className="flex justify-between items-center text-[11px] font-bold text-slate-700 dark:text-slate-300">
                     <span>Progres Persetujuan</span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-mono">
                       {batchProgress.current} dari {batchProgress.total} ({batchProgress.total > 0 ? Math.round((batchProgress.current / batchProgress.total) * 100) : 0}%)
@@ -1454,7 +1454,7 @@ export default function ReviewProduktivitas() {
                   </div>
                   
                   {/* Visual Progress Bar */}
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-3.5 overflow-hidden border border-slate-200/50 dark:border-slate-700/50">
+                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden border border-slate-200/50 dark:border-slate-700/50">
                     <div 
                       className="bg-emerald-600 h-full rounded-full transition-all duration-300"
                       style={{ width: `${batchProgress.total > 0 ? (batchProgress.current / batchProgress.total) * 100 : 0}%` }}
@@ -1464,7 +1464,7 @@ export default function ReviewProduktivitas() {
               )}
 
               {/* Items List (shows all items with their status) */}
-              <div className="space-y-2 max-h-[220px] overflow-y-auto custom-scrollbar border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-900/10">
+              <div className="space-y-2 max-h-[220px] overflow-y-auto custom-scrollbar border border-[var(--app-border)] rounded-xl p-2.5 bg-slate-50/50 dark:bg-slate-900/10">
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold tracking-wider block mb-2">
                   {batchPhase === 'confirm' ? 'Aktivitas yang akan Disetujui:' : 'Antrean Aktivitas:'}
                 </span>
@@ -1526,20 +1526,20 @@ export default function ReviewProduktivitas() {
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end bg-slate-50 dark:bg-slate-900/20 gap-2">
+            <div className="px-4 py-3 border-t border-[var(--app-border)] flex items-center justify-end bg-slate-50/60 dark:bg-slate-900/20 gap-2">
               {batchPhase === 'confirm' && (
                 <>
                   <button
                     onClick={() => setBatchModalOpen(false)}
-                    className="border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350 font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="h-9 border border-[var(--app-border)] bg-[var(--app-card)] text-slate-600 dark:text-slate-300 font-semibold px-3.5 rounded-lg text-xs cursor-pointer hover:bg-[var(--app-accent)] transition-colors"
                   >
                     Batal
                   </button>
                   <button
                     onClick={handleApproveAllPending}
-                    className="bg-emerald-600 hover:bg-emerald-750 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer shadow-md shadow-emerald-600/15 flex items-center gap-1.5"
+                    className="inline-flex h-9 items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 rounded-lg text-xs cursor-pointer shadow-sm transition-colors"
                   >
-                    <Check className="w-4 h-4" />
+                    <Check className="w-3.5 h-3.5" />
                     <span>Ya, Setujui Semua</span>
                   </button>
                 </>
@@ -1552,7 +1552,7 @@ export default function ReviewProduktivitas() {
               {batchPhase === 'done' && (
                 <button
                   onClick={() => setBatchModalOpen(false)}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer shadow-md shadow-emerald-600/15"
+                  className="h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 rounded-lg text-xs cursor-pointer shadow-sm transition-colors"
                 >
                   Selesai & Tutup
                 </button>

@@ -213,7 +213,58 @@ function IzinForm() {
       </div>
       {errorMsg && <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm">{errorMsg}</div>}{successMsg && <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl text-sm">{successMsg}</div>}
       <button type="button" disabled={loading} onClick={() => { setErrorMsg(validationError); if (!validationError) setIsConfirmOpen(true); }} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2">{loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />} {loading ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Izin'}</button>
-      <AnimatePresence>{isConfirmOpen && <div className="modal-layer fixed inset-0 z-[150] flex items-center justify-center p-4"><motion.div className="absolute inset-0 bg-slate-950/80" onClick={() => setIsConfirmOpen(false)} /><motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl z-10"><div className="flex justify-between mb-4"><b>Konfirmasi Pengajuan Izin</b><button type="button" onClick={() => setIsConfirmOpen(false)}><X className="w-4 h-4" /></button></div><p className="text-sm text-slate-600 dark:text-slate-300 mb-5">{activePegawai?.nama} - {selectedJenisNama}<br />{form.tgl_mulai} s/d {form.tgl_selesai}<br />{form.keterangan}</p><div className="grid grid-cols-2 gap-3"><button type="button" onClick={() => setIsConfirmOpen(false)} className="py-3 border rounded-xl font-bold">Batal</button><button type="button" onClick={handleSubmit} className="py-3 bg-blue-600 text-white rounded-xl font-bold flex items-center justify-center gap-1"><Check className="w-4 h-4" /> Ya, Kirim</button></div></motion.div></div>}</AnimatePresence>
+      <AnimatePresence>
+        {isConfirmOpen && (
+          <div className="modal-layer fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-950/50 backdrop-blur-[3px]"
+              onClick={() => setIsConfirmOpen(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              className="relative z-10 w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-14px_rgba(3,55,102,0.4)]"
+            >
+              <div className="flex items-center justify-between border-b border-[var(--app-border)] px-4 py-3">
+                <span className="text-[13px] font-bold text-[var(--app-fg)]">Konfirmasi Pengajuan Izin</span>
+                <button
+                  type="button"
+                  aria-label="Tutup"
+                  onClick={() => setIsConfirmOpen(false)}
+                  className="grid size-7 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="space-y-1 px-4 py-3.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="font-semibold text-[var(--app-fg)]">{activePegawai?.nama} - {selectedJenisNama}</p>
+                <p>{form.tgl_mulai} s/d {form.tgl_selesai}</p>
+                {form.keterangan && <p className="text-[11px] text-slate-500 dark:text-slate-400">{form.keterangan}</p>}
+              </div>
+              <div className="grid grid-cols-2 gap-2 border-t border-[var(--app-border)] bg-slate-50/60 px-4 py-3 dark:bg-slate-900/20">
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmOpen(false)}
+                  className="h-9 rounded-lg border border-[var(--app-border)] bg-[var(--app-card)] text-xs font-semibold text-[var(--app-fg)] transition-colors hover:bg-[var(--app-accent)]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--app-primary)] text-xs font-semibold text-white transition-all hover:brightness-95"
+                >
+                  <Check className="w-3.5 h-3.5" /> Ya, Kirim
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
