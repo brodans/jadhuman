@@ -975,26 +975,9 @@ input[type="file"].custom-file-input:hover::before {
   border-radius: 10px;
   white-space: normal;
 }
-.sb-sublink:before {
-  content: "";
-  position: absolute;
-  left: -21px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-top: -3.5px;
-  border-radius: 50%;
-  background: var(--shell-frame);
-  border: 1.5px solid var(--sb-guide);
-  transition: background-color .2s, border-color .2s, transform .3s var(--sb-spring), box-shadow .2s;
-}
-.sb-sublink:hover:before { border-color: var(--sb-pill-text); transform: scale(1.12); }
-.sb-sublink[aria-current="page"]:before {
-  background: var(--sb-gold);
-  border-color: var(--sb-gold);
-  transform: scale(1.18);
-  box-shadow: 0 0 0 3px #fcc00033;
-}
+.sb-sublink:before { display: none; }
+.sb-sublink:hover:before,
+.sb-sublink[aria-current="page"]:before { display: none; }
 .sb-sublink .sb-label { font-weight: 500; }
 
 .is-collapsed .sb-sub {
@@ -1004,21 +987,21 @@ input[type="file"].custom-file-input:hover::before {
 .is-collapsed .sb-parent[aria-expanded="true"] + .sb-sub { grid-template-rows: 1fr; }
 .is-collapsed .sb-chev { display: none; }
 .is-collapsed .sb-sub-inner {
-  margin: 0 4px 3px;
-  padding: 3px 0 5px 13px;
+  margin: 0 2px 2px;
+  padding: 2px 0 3px 8px;
 }
 .is-collapsed .sb-sub-inner:before {
-  left: 5px;
-  top: 4px;
-  bottom: 7px;
+  left: 2px;
+  top: 3px;
+  bottom: 5px;
   background: #ffffff38;
 }
 .is-collapsed .sb-sublink {
   width: 100%;
-  min-height: 32px;
-  margin: 1px 0;
-  padding: 4px 3px;
-  gap: 5px;
+  min-height: 29px;
+  margin: 0;
+  padding: 3px 2px 3px 5px;
+  gap: 4px;
   border-radius: 9px;
   justify-content: flex-start;
 }
@@ -1041,7 +1024,7 @@ input[type="file"].custom-file-input:hover::before {
   border: 1px solid #ffffff14;
 }
 .sb-sub-icon svg { width: 10px; height: 10px; }
-.is-collapsed .sb-sub-icon { display: grid; width: 17px; height: 17px; border-radius: 5px; }
+.is-collapsed .sb-sub-icon { display: grid; width: 16px; height: 16px; border-radius: 5px; }
 .is-collapsed .sb-sub-icon svg { width: 9px; height: 9px; }
 .is-collapsed .sb-sublink[aria-current="page"] {
   background: #0f5faa;
