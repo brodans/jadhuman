@@ -1008,6 +1008,9 @@ input[type="file"].custom-file-input:hover::before {
   padding: 1px 0 2px;
 }
 .is-collapsed .sb-sub-inner:before { display: none; }
+.is-collapsed .sb-sublink:before,
+.is-collapsed .sb-sublink:hover:before,
+.is-collapsed .sb-sublink[aria-current="page"]:before { display: none !important; }
 .is-collapsed .sb-sublink {
   width: 100%;
   min-height: 30px;
