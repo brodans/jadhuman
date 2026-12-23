@@ -544,7 +544,7 @@ export default function LogPresensiInstansi() {
                           <span className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm block leading-snug break-words">{item.nama_pegawai || '-'}</span>
                         </td>
                         <td className="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap align-top">
-                          <span className="font-semibold font-mono text-[10px] sm:text-xs text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30 px-2 py-0.5 sm:px-2 sm:py-1 rounded-lg whitespace-nowrap inline-block">
+                          <span className="font-mono text-[10px] sm:text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
                             {item.imei || '-'}
                           </span>
                         </td>
