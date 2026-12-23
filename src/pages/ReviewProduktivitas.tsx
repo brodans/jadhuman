@@ -270,17 +270,7 @@ export default function ReviewProduktivitas() {
           const parts = raw.split('.');
           return parts.length >= 2 ? `${parts[0]}.${parts[1]}.00.00.00` : raw;
         })()) || config.kodeInstansi || '';
-        const rawKodeUnor = String((fullFound as any).kode_unor || found.kode_unor || '').trim();
-        const kodeParts = rawKodeUnor.split('.');
-        const derivedNomor = kodeParts.length >= 3 ? `50${String(kodeParts[2] || '00').padStart(2, '0').slice(-2)}` : '';
-        let nomor = derivedNomor || pegawai?.message || '5002';
-        if (!derivedNomor) {
-          try {
-            const res = await sendRequest("/Tupoksi/get_unor1", { kode_instansi: kode });
-            const n = res?.data?.[0]?.nomor ?? res?.nomor;
-            if (n) nomor = String(n);
-          } catch {}
-        }
+        const nomor = pegawai?.message || '5002';
         if (cancelled) return;
         setSelectedPegawai(found);
         if (kode) setLocalKodeInstansi(kode);
@@ -358,42 +348,17 @@ export default function ReviewProduktivitas() {
     return raw;
   };
 
-  // Nomor review mengikuti kode bidang (segmen ke-3) pada kode_unor:
-  // 5.19.02.00.00 -> 5002, 5.19.03.00.00 -> 5003, 5.07.01.01.00 -> 5001, dst.
-  const deriveNomorReview = (person: any) => {
-    const raw = String(person?.kode_unor || person?.unor || person?.kode_instansi || '').trim();
-    const parts = raw.split('.');
-    if (parts.length >= 3 && parts[0]) {
-      const bidang = String(parts[2] || '00').padStart(2, '0').slice(-2);
-      return `50${bidang}`;
-    }
-    return '';
-  };
-
   const resolveAtasanFor = (person: any) => {
     const db = pegawaiDbRef.current.length > 0 ? pegawaiDbRef.current : pegawaiList;
     const full = db.find((p: any) => p.id === person?.id || (person?.nip && p.nip === person.nip)) || person;
     return findAtasanLangsung(full, db);
   };
 
-  const resolveNomorForKodeInstansi = async (kode: string, fallback: string) => {
-    if (!kode) return fallback;
-    try {
-      const res = await sendRequest("/Tupoksi/get_unor1", { kode_instansi: kode });
-      const n = res?.data?.[0]?.nomor ?? res?.nomor;
-      if (n) return String(n);
-    } catch {
-      // abaikan, pakai fallback
-    }
-    return fallback;
-  };
-
-  const applyTarget = async (atasan: any, bawahan: any | null) => {
+  const applyTarget = (atasan: any, bawahan: any | null) => {
     const fullAtasan = pegawaiDbRef.current.find((p: any) => p.id === atasan?.id || (atasan?.nip && p.nip === atasan?.nip)) || atasan;
     const kode = normalizeKodeInstansi(fullAtasan) || normalizeKodeInstansi(atasan) || localKodeInstansi || config.kodeInstansi || '';
-    const derivedNomor = deriveNomorReview(fullAtasan) || deriveNomorReview(atasan);
-    const fallbackNomor = derivedNomor || pegawai?.message || localNomor || '5002';
-    const nomor = derivedNomor || await resolveNomorForKodeInstansi(kode, fallbackNomor);
+    // Nomor review adalah nomor sesi/login (message) dari akun yang sedang login.
+    const nomor = pegawai?.message || localNomor || '5002';
     setSelectedPegawai(atasan);
     setSelectedBawahan(bawahan);
     setIdPegawai(atasan?.id || '');
@@ -439,7 +404,6 @@ export default function ReviewProduktivitas() {
     targetId = idPegawai,
     targetKodeInstansi = localKodeInstansi,
     targetNomor = localNomor,
-    _retry = false,
   ) {
     if (!targetId) {
       setError('ID Pegawai harus diisi');
@@ -467,20 +431,9 @@ export default function ReviewProduktivitas() {
         sendRequest("/Tupoksi/get_aktifitas", payload).catch(err => ({ error: err.message }))
       ]);
 
-      // Jika nomor dari get_unor berbeda, sinkronkan lalu ambil ulang sekali dengan nomor yang benar.
-      const nomorFromUnor = unorRes?.data?.[0]?.nomor ?? unorRes?.nomor ?? null;
-      if (!_retry && nomorFromUnor && String(nomorFromUnor) !== String(targetNomor || '')) {
-        const correctedNomor = String(nomorFromUnor);
-        setLocalNomor(correctedNomor);
-        await handleFetchReview(targetId, targetKodeInstansi, correctedNomor, true);
-        return;
-      }
-
       // Handle Unor response
       if (unorRes && !unorRes.error) {
         setUnorData(unorRes);
-        const n = unorRes?.data?.[0]?.nomor ?? unorRes?.nomor;
-        if (n) setLocalNomor(String(n));
       }
 
       // Handle Dashboard response
