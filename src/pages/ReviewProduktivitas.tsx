@@ -840,7 +840,7 @@ export default function ReviewProduktivitas() {
         <div className={`space-y-3 relative ${showPegawaiDropdown ? 'z-[60]' : 'z-20'}`} ref={pegawaiDropdownRef}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <User className="w-4 h-4 text-blue-500" /> {canSearchReview ? 'Cari Target Review' : 'Atasan Langsung (Terkunci)'}
+              <User className="w-4 h-4 text-blue-500" /> {canSearchReview ? 'Cari Target Review' : 'Target Review'}
             </label>
             {canSearchReview && (
               <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1 gap-1 w-full sm:w-auto">
@@ -942,28 +942,19 @@ export default function ReviewProduktivitas() {
           )}
           </>
           ) : (
-            /* Jika tidak ada izin, tampilkan info atasan langsung (terkunci) + tombol langsung */
-            <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-              <div className="flex-1 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700/50 rounded-xl">
-                {selectedPegawai ? (
-                  <div>
-                    <p className="text-[10px] font-bold text-blue-500 dark:text-blue-400 uppercase tracking-wide">Atasan Langsung</p>
-                    <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">{selectedPegawai.nama}</p>
-                    <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">NIP: {selectedPegawai.nip || '-'}</p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 italic">Mendeteksi atasan langsung...</p>
-                )}
-              </div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {selectedPegawai ? 'Target review ditentukan otomatis ke atasan langsung Anda.' : 'Mendeteksi atasan langsung...'}
+              </p>
               <button
                 onClick={() => handleFetchReview()}
                 disabled={loading}
-                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-4 sm:px-6 py-2.5 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer text-sm shrink-0"
-                aria-label={loading ? 'Memuat' : 'Cek Produktivitas'}
-                title={loading ? 'Memuat' : 'Cek Produktivitas'}
+                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-4 py-2.5 rounded-xl shadow-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer text-sm shrink-0"
+                aria-label={loading ? 'Memuat' : 'Refresh Produktivitas'}
+                title={loading ? 'Memuat' : 'Refresh Produktivitas'}
               >
-                {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                <span className="hidden sm:inline">{loading ? 'Memuat...' : 'Cek Produktivitas'}</span>
+                {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                <span className="hidden sm:inline">{loading ? 'Memuat...' : 'Refresh'}</span>
               </button>
             </div>
           )}
