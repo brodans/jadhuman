@@ -1026,17 +1026,10 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
             }}
             aria-label="JADHUMAN, ke Beranda"
           >
-            <span className="relative flex items-center flex-none">
+            <span className="flex items-center flex-none">
               <AppLogo className="sb-logo-img" />
-              <span
-                className={`sb-brand-dot ${userRole === 'admin' ? 'bg-indigo-400' : 'bg-slate-400'}`}
-                aria-hidden="true"
-              />
             </span>
-            <span className="sb-brand-text">
-              JADHUMAN
-              <span className="sb-role">{userRole === 'admin' ? 'Admin' : 'User'}</span>
-            </span>
+            <span className="sb-brand-text">JADHUMAN</span>
           </button>
 
           <button

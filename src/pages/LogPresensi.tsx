@@ -315,14 +315,14 @@ export default function LogPresensi() {
           <button
             className={`min-w-0 flex-1 px-2 py-3.5 sm:py-4 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all duration-300 relative ${
               activeSubTab === 'lengkap'
-                ? 'text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-900/10'
+                ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/10'
                 : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50'
             }`}
             onClick={() => setActiveSubTab('lengkap')}
           >
             <FileText className={`w-4 h-4 ${activeSubTab === 'lengkap' ? 'animate-bounce-subtle' : ''}`} /> Log Lengkap
             {activeSubTab === 'lengkap' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-purple-600 dark:bg-purple-400 rounded-t-full"></div>
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t-full"></div>
             )}
           </button>
         )}
@@ -634,7 +634,7 @@ export default function LogPresensi() {
           <div className="space-y-6">
             <div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileText className="w-5 h-5 text-purple-500" /> Tarik Log Rentang Tanggal
+                <FileText className="w-5 h-5 text-blue-500" /> Tarik Log Rentang Tanggal
               </h3>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 Pilih rentang tanggal untuk melihat riwayat presensi
@@ -649,7 +649,7 @@ export default function LogPresensi() {
             <button 
               onClick={fetchLengkap}
               disabled={loadingLengkap}
-              className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-sm transition-all mt-2 flex items-center justify-center gap-2 active:scale-[0.98]"
+              className="w-full bg-[var(--app-primary)] hover:brightness-95 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-sm transition-all mt-2 flex items-center justify-center gap-2 active:scale-[0.98]"
             >
               {loadingLengkap ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
