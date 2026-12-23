@@ -1246,13 +1246,13 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
             ref={flyoutRef}
             onMouseEnter={cancelCloseFlyout}
             onMouseLeave={scheduleCloseFlyout}
-            className="fixed z-[80] w-64 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl shadow-slate-900/15 overflow-hidden"
-            style={{ top: Math.min(flyout.top, window.innerHeight - 24 - (group.children.length * 44 + 56)), left: flyout.left }}
+            className="fixed z-[80] w-56 rounded-xl border border-white/10 shadow-2xl shadow-black/25 overflow-hidden"
+            style={{ top: Math.min(flyout.top, window.innerHeight - 16 - (group.children.length * 38 + 44)), left: flyout.left, background: 'var(--shell-frame)', color: 'var(--sb-text)' }}
           >
-            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{group.label}</p>
+            <div className="px-3.5 py-2.5 border-b border-white/10">
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[color:var(--sb-group)]">{group.label}</p>
             </div>
-            <div className="p-2">
+            <div className="p-1.5">
               {group.children.map((sub) => {
                 const isSubActive = sub.id === activePage;
                 const SubIcon = sub.icon;
@@ -1262,12 +1262,12 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                     type="button"
                     onClick={() => { setActivePage(sub.id); setIsMobileMenuOpen(false); setFlyout(null); }}
                     onMouseEnter={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${isSubActive ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${isSubActive ? 'bg-[var(--sb-pill)] text-white font-semibold shadow-sm' : 'text-[color:var(--sb-text)] hover:bg-white/8 hover:text-white'}`}
                   >
-                    <span className={`w-8 h-8 rounded-lg grid place-items-center shrink-0 ${isSubActive ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
-                      <SubIcon className="w-4 h-4" />
+                    <span className={`w-7 h-7 rounded-md grid place-items-center shrink-0 ${isSubActive ? 'bg-[#073b6a] text-white border border-white/15' : 'bg-white/8 text-[color:var(--sb-chip-icon)] border border-white/10'}`}>
+                      <SubIcon className="w-3.5 h-3.5" />
                     </span>
-                    <span className="min-w-0 text-left leading-snug">{sub.label}</span>
+                    <span className="min-w-0 text-left leading-snug truncate">{sub.label}</span>
                   </button>
                 );
               })}
