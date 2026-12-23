@@ -1102,6 +1102,13 @@ input[type="file"].custom-file-input:hover::before {
   .sb-float-toggle { display: none; }
 }
 
+
+/* Dark mode: hindari hitam polos, gunakan navy gelap (tanpa merusak opacity variant) */
+.dark [class*="dark:bg-slate-950"]:not([class*="dark:bg-slate-950/"]) { background-color: #08111f !important; }
+.dark [class*="dark:bg-slate-900"]:not([class*="dark:bg-slate-900/"]) { background-color: #0d1828 !important; }
+.dark [class*="dark:bg-black"]:not([class*="dark:bg-black/"]) { background-color: #08111f !important; }
+.dark [class*="dark:border-slate-800"]:not([class*="dark:border-slate-800/"]) { border-color: #1a2940 !important; }
+.dark [class*="dark:border-slate-700"]:not([class*="dark:border-slate-700/"]) { border-color: #22344d !important; }
 /* ─── Mobile Sidebar: drawer penuh, rapi, dan tidak menggeser konten ── */
 .sb-scroll {
   -webkit-overflow-scrolling: touch;
