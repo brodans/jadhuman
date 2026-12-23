@@ -792,11 +792,6 @@ export default function ReviewProduktivitas() {
 
           {canSearchReview ? (
           <>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {searchMode === 'pegawai'
-              ? 'Pilih pegawai, lalu atasan langsungnya akan terdeteksi otomatis sebagai target review.'
-              : 'Pilih atasan langsung secara manual untuk ditampilkan produktivitas bawahannya.'}
-          </p>
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
