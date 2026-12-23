@@ -412,12 +412,23 @@ export default function ReviewProduktivitas() {
 
   const applyTarget = async (atasan: any, bawahan: any | null) => {
     const fullAtasan = pegawaiDbRef.current.find((p: any) => p.id === atasan?.id || (atasan?.nip && p.nip === atasan?.nip)) || atasan;
-    const kode = normalizeKodeInstansi(fullAtasan) || normalizeKodeInstansi(atasan) || localKodeInstansi || config.kodeInstansi || '';
-    // Nomor review: utamakan nomor UNOR target (dari database unor) agar bisa dipakai lintas akun/sesi.
+    const fullBawahan = bawahan
+      ? (pegawaiDbRef.current.find((p: any) => p.id === bawahan?.id || (bawahan?.nip && p.nip === bawahan?.nip)) || bawahan)
+      : null;
+    // Kode instansi = konteks OPD yang direview.
+    // - mode pegawai (ada bawahan): pakai kode instansi bawahan/OPD yang direview
+    // - mode atasan langsung: pakai kode instansi atasan sendiri
+    const kode =
+      normalizeKodeInstansi(fullBawahan || fullAtasan) ||
+      normalizeKodeInstansi(bawahan || atasan) ||
+      localKodeInstansi ||
+      config.kodeInstansi ||
+      '';
+    // Nomor review = nomor UNOR reviewer/atasan (dari database unor), fallback ke sesi login.
     const nomorFromUnor = await resolveNomorFromUnor(fullAtasan);
     const nomor = nomorFromUnor || pegawai?.message || localNomor || '5002';
     setSelectedPegawai(atasan);
-    setSelectedBawahan(bawahan);
+    setSelectedBawahan(fullBawahan || bawahan);
     setIdPegawai(atasan?.id || '');
     setLocalKodeInstansi(kode);
     setLocalNomor(nomor);
