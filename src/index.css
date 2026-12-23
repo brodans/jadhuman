@@ -1010,7 +1010,7 @@ input[type="file"].custom-file-input:hover::before {
 .is-collapsed .sb-sub-inner:before { display: none; }
 .is-collapsed .sb-sublink {
   width: 100%;
-  min-height: 34px;
+  min-height: 30px;
   margin: 1px 0;
   padding: 2px;
   gap: 0;
@@ -1031,16 +1031,17 @@ input[type="file"].custom-file-input:hover::before {
 }
 .sb:not(.is-collapsed) .sb-sub-icon { display: none; }
 .sb-sub-icon svg { width: 10px; height: 10px; }
-.is-collapsed .sb-sub-icon { display: grid; width: 30px; height: 30px; border-radius: 9px; }
-.is-collapsed .sb-sub-icon svg { width: 15px; height: 15px; }
+.is-collapsed .sb-sub-icon { display: grid; width: 26px; height: 26px; border-radius: 8px; }
+.is-collapsed .sb-sub-icon svg { width: 13px; height: 13px; }
 .is-collapsed .sb-sublink[aria-current="page"] {
-  background: #0f5faa;
-  color: #ffffff;
+  background: transparent;
+  color: #f6d36a;
 }
 .is-collapsed .sb-sublink[aria-current="page"] .sb-sub-icon {
-  color: #ffffff;
-  background: #073b6a;
-  border-color: #a7ccee3d;
+  color: #f6d36a;
+  background: rgba(252, 192, 0, 0.10);
+  border-color: rgba(252, 192, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
 }
 
 /* Mode ikon: active tetap terlihat sebagai tombol ikon, bukan pill terpotong. */
