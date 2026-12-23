@@ -990,7 +990,7 @@ export default function ReviewProduktivitas() {
               <Layers className="w-3.5 h-3.5 text-blue-500" /> Kode Instansi:
             </span>
             
-            {isEditingKodeInstansi ? (
+            {canSearchReview && isEditingKodeInstansi ? (
               <div className="flex items-center gap-1 ml-2 flex-1 justify-end">
                 <input
                   type="text"
@@ -1019,14 +1019,16 @@ export default function ReviewProduktivitas() {
                 <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 truncate" title={localKodeInstansi || '-'}>
                   {localKodeInstansi || '-'}
                 </span>
-                <button
-                  onClick={() => setIsEditingKodeInstansi(true)}
-                  className="p-1 text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-700/50 rounded transition-colors shrink-0"
-                  title="Ubah Kode Instansi"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                </button>
-                {localKodeInstansi !== (config.kodeInstansi || '') && (
+                {canSearchReview && (
+                  <button
+                    onClick={() => setIsEditingKodeInstansi(true)}
+                    className="p-1 text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-700/50 rounded transition-colors shrink-0"
+                    title="Ubah Kode Instansi"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {canSearchReview && localKodeInstansi !== (config.kodeInstansi || '') && (
                   <button
                     onClick={() => setLocalKodeInstansi(config.kodeInstansi || '')}
                     className="text-[10px] text-blue-500 hover:underline hover:text-blue-600 shrink-0 font-medium"
@@ -1044,7 +1046,7 @@ export default function ReviewProduktivitas() {
               <Key className="w-3.5 h-3.5 text-blue-500" /> Nomor:
             </span>
             
-            {isEditingNomor ? (
+            {canSearchReview && isEditingNomor ? (
               <div className="flex items-center gap-1 ml-2 flex-1 justify-end">
                 <input
                   type="text"
@@ -1073,14 +1075,16 @@ export default function ReviewProduktivitas() {
                 <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 truncate" title={localNomor || '-'}>
                   {localNomor || '-'}
                 </span>
-                <button
-                  onClick={() => setIsEditingNomor(true)}
-                  className="p-1 text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-700/50 rounded transition-colors shrink-0"
-                  title="Ubah Nomor"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                </button>
-                {localNomor !== (pegawai?.message || '5002') && (
+                {canSearchReview && (
+                  <button
+                    onClick={() => setIsEditingNomor(true)}
+                    className="p-1 text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-700/50 rounded transition-colors shrink-0"
+                    title="Ubah Nomor"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {canSearchReview && localNomor !== (pegawai?.message || '5002') && (
                   <button
                     onClick={() => {
                       const defaultNomor = pegawai?.message || '5002';
