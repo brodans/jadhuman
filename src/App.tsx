@@ -69,7 +69,7 @@ import { db } from './lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { sendRequest } from './api';
 import { decryptPayload } from './lib/encryption';
-import { getServerLoginCache } from './lib/cacheManager';
+import { getServerLoginCache, clearServerLoginCache } from './lib/cacheManager';
 import { loadSession, touchSession, clearAllSessions } from './lib/sessionManager';
 
 const PAGES = [
@@ -824,6 +824,24 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     setTimeout(() => setCurrentUser(null), 450);
   };
 
+  const handleServerSessionLogout = () => {
+    if (currentUser?.username) clearServerLoginCache(currentUser.username);
+    setPegawai(null);
+    setConfig(prev => ({
+      ...prev,
+      idPegawai: '',
+      deviceId: '',
+      latitude: '',
+      longitude: '',
+      idLokasi: '',
+      kodeInstansi: '',
+      kodeUnor: '',
+    }));
+    setLoginForm({ username: '', password: '' });
+    setActivePage('tabLogin');
+    setIsMobileMenuOpen(false);
+  };
+
   const lastHandledAutoLogin = React.useRef(0);
   React.useEffect(() => {
     if (autoLoginTrigger === 0) return;
@@ -1267,10 +1285,10 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                 {
                   id: 'logout',
                   label: 'Keluar Sesi',
-                  hint: 'Akhiri sesi untuk ganti akun',
+                  hint: 'Akhiri sesi server, tetap masuk JADHUMAN',
                   icon: <LogOut className="w-4 h-4 text-rose-500" />,
                   tone: 'danger' as const,
-                  onClick: handleLogout,
+                  onClick: handleServerSessionLogout,
                 },
               ] as AkunDropdownItem[]}
             />
