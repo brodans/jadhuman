@@ -997,11 +997,7 @@ input[type="file"].custom-file-input:hover::before {
 }
 .sb-sublink .sb-label { font-weight: 500; }
 
-.is-collapsed .sb-sub {
-  display: grid;
-  grid-template-rows: 0fr;
-}
-.is-collapsed .sb-parent[aria-expanded="true"] + .sb-sub { grid-template-rows: 1fr; }
+.is-collapsed .sb-sub,
 .is-collapsed .sb-chev { display: none; }
 .is-collapsed .sb-sub-inner {
   margin: 0 1px 1px;
