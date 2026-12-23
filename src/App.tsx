@@ -2,7 +2,7 @@ import React, { Suspense, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
-  Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X, Search,
+  Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
   Edit3, BarChart3, Building2, Network, Bot, Settings, KeyRound, Code2, Shield
 } from 'lucide-react';
 import { useDarkMode } from './hooks/useDarkMode';
@@ -114,16 +114,23 @@ function Clock() {
     return () => clearInterval(timer);
   }, []);
 
+  const tanggal = time.toLocaleDateString('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Jakarta',
+  });
+  const jam = time.toLocaleTimeString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour12: false,
+  });
+
   return (
-    <div className="hidden sm:flex items-center gap-2.5 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-slate-200/50 dark:border-slate-700/50 shadow-sm transition-all hover:shadow-md">
-      <span className="relative flex h-2.5 w-2.5">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-      </span>
-      <span className="text-xs font-mono font-medium tracking-tight text-slate-700 dark:text-slate-200">
-        {time.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false })} 
-      </span>
-      <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">WIB</span>
+    <div className="hidden xl:inline-flex h-10 items-center gap-2.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] px-3.5 text-xs whitespace-nowrap text-[var(--app-muted-fg)] shadow-sm transition-colors">
+      <span className="font-medium">{tanggal}</span>
+      <span aria-hidden="true" className="h-4 w-px bg-[var(--app-border)]" />
+      <span className="text-[0.9375rem] font-bold tabular-nums text-[var(--app-fg)]">{jam}</span>
+      <span className="-ml-1 text-[10px] font-bold uppercase">WIB</span>
     </div>
   );
 }
@@ -731,7 +738,6 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const { pegawai, setPegawai, setConfig, setLoginForm, activePage, setActivePage, tabPermissions, currentUser, userRole, setCurrentUser, autoLoginTrigger, developerMode, setDeveloperMode } = useAppContext();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
-  const [sidebarQuery, setSidebarQuery] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
@@ -744,21 +750,18 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     return (tabPermissions as any)[page.id] === true;
   }), [userRole, tabPermissions]);
 
-  const sidebarQueryNormalized = sidebarQuery.trim().toLowerCase();
   const sidebarSections = React.useMemo(() => {
     const knownIds = new Set(SIDEBAR_GROUPS.flatMap(group => group.ids));
-    const matchesQuery = (label: string) => !sidebarQueryNormalized || label.toLowerCase().includes(sidebarQueryNormalized);
     const sections = SIDEBAR_GROUPS.map(group => ({
       label: group.label,
       pages: group.ids
         .map(id => visiblePages.find(page => page.id === id))
-        .filter((page): page is typeof PAGES[number] => Boolean(page))
-        .filter(page => matchesQuery(page.label)),
+        .filter((page): page is typeof PAGES[number] => Boolean(page)),
     }));
-    const rest = visiblePages.filter(page => !knownIds.has(page.id) && matchesQuery(page.label));
+    const rest = visiblePages.filter(page => !knownIds.has(page.id));
     if (rest.length > 0) sections.push({ label: 'Lainnya', pages: rest });
     return sections.filter(section => section.pages.length > 0);
-  }, [visiblePages, sidebarQueryNormalized]);
+  }, [visiblePages]);
 
   React.useEffect(() => {
     if (visiblePages.length === 0) return;
@@ -949,12 +952,12 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const isExpanded = isSidebarExpanded || isMobileMenuOpen;
 
   return (
-    <div className="bg-slate-50 dark:bg-[#0B1120] text-slate-800 dark:text-slate-200 font-sans h-[100dvh] w-full flex transition-colors duration-300 overflow-hidden relative">
+    <div className="bg-[var(--shell-frame)] text-[var(--app-fg)] font-sans h-[100dvh] w-full flex transition-colors duration-300 overflow-hidden relative lg:p-3 lg:pl-0">
       
       {/* Sidebar — gaya warna & model mengikuti SIPD Kemendagri */}
       <aside
         aria-label="Navigasi utama"
-        className={`sb ${!isExpanded ? 'is-collapsed' : ''} fixed inset-y-0 left-0 lg:relative lg:inset-y-auto lg:left-auto flex flex-col h-full transition-all duration-300 ease-in-out z-40 shadow-2xl lg:shadow-none ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+        className={`sb ${!isExpanded ? 'is-collapsed' : ''} fixed inset-y-0 left-0 lg:relative lg:inset-y-auto lg:left-auto flex flex-col h-full max-w-[85vw] transition-all duration-300 ease-in-out z-40 shadow-2xl lg:shadow-none ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         {/* Sidebar Header */}
         <div className="sb-top">
@@ -982,59 +985,37 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen(false)}
-            aria-label="Tutup menu"
-            className="sb-mobile-close"
-          >
-            <X aria-hidden="true" />
-          </button>
-
-          {!isExpanded && (
+          <div className="sb-top-actions">
             <button
               type="button"
-              onClick={() => setIsSidebarExpanded(true)}
-              aria-label="Lebarkan sidebar"
-              aria-expanded="false"
-              className="sb-collapse"
+              onClick={() => setIsMobileMenuOpen(false)}
+              aria-label="Tutup menu"
+              className="sb-mobile-close"
             >
-              <ChevronRight aria-hidden="true" />
+              <X aria-hidden="true" />
             </button>
-          )}
-        </div>
-
-        {/* Search & Collapse Tools */}
-        <div className="sb-tools">
-          <div className="sb-search">
-            <Search aria-hidden="true" />
-            <input
-              type="search"
-              value={sidebarQuery}
-              onChange={(event) => setSidebarQuery(event.target.value)}
-              placeholder="Cari menu..."
-              aria-label="Cari menu"
-            />
-            {sidebarQuery && (
+            {isExpanded ? (
               <button
                 type="button"
-                className="sb-search-clear"
-                aria-label="Hapus pencarian"
-                onClick={() => setSidebarQuery('')}
+                onClick={() => setIsSidebarExpanded(false)}
+                aria-label="Kecilkan sidebar"
+                aria-expanded="true"
+                className="sb-collapse sb-desktop-toggle"
               >
-                <X aria-hidden="true" />
+                <ChevronLeft aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsSidebarExpanded(true)}
+                aria-label="Lebarkan sidebar"
+                aria-expanded="false"
+                className="sb-collapse sb-desktop-toggle"
+              >
+                <ChevronRight aria-hidden="true" />
               </button>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setIsSidebarExpanded(false)}
-            aria-label="Kecilkan sidebar"
-            aria-expanded="true"
-            className="sb-collapse"
-          >
-            <ChevronLeft aria-hidden="true" />
-          </button>
         </div>
 
         {/* Navigation Links */}
@@ -1042,7 +1023,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
           <div className="sb-scroll">
             {sidebarSections.map((section) => (
               <div key={section.label} className="sb-section">
-                {!sidebarQueryNormalized && <p className="sb-group">{section.label}</p>}
+                <p className="sb-group">{section.label}</p>
                 {section.pages.map((page) => {
                   const Icon = page.icon;
                   const isActive = page.id === activePage;
@@ -1069,9 +1050,6 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                 })}
               </div>
             ))}
-            {sidebarQueryNormalized && sidebarSections.length === 0 && (
-              <p className="sb-empty">Menu tidak ditemukan</p>
-            )}
           </div>
         </nav>
 
@@ -1095,27 +1073,43 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {isMobileMenuOpen && (
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-30 lg:hidden"
+            className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-30 lg:hidden"
             onClick={() => setIsMobileMenuOpen(false)}
           />
         )}
       </AnimatePresence>
 
-      {/* Main Content Area */}
-      <div className={`flex-1 flex flex-col min-w-0 h-[100dvh] relative overflow-hidden transition-all duration-300 ${isMobileMenuOpen ? 'blur-sm pointer-events-none lg:blur-none lg:pointer-events-auto' : ''}`}>
+      {/* Main Content Area — canvas SIPD */}
+      <div className={`flex-1 flex flex-col min-w-0 h-[100dvh] lg:h-auto relative overflow-hidden bg-[var(--app-canvas)] lg:rounded-[22px] lg:border lg:border-white/10 lg:shadow-[0_18px_44px_-20px_rgba(3,55,102,0.28)] transition-all duration-300 ${isMobileMenuOpen ? 'blur-sm pointer-events-none lg:blur-none lg:pointer-events-auto' : ''}`}>
         
-        {/* Glassmorphism Header */}
-        <header className="h-[72px] bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 sm:px-8 transition-colors duration-300 shrink-0 z-20 shadow-sm dark:shadow-slate-900/50">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setIsMobileMenuOpen(true)} aria-label="Buka menu" className="lg:hidden p-2 -ml-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors active:scale-95">
+        {/* Header */}
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--app-border)]/70 bg-[var(--app-canvas)] px-3 py-2.5 transition-colors duration-300 sm:px-4 lg:flex-nowrap lg:py-3 lg:pl-6 lg:pr-5 z-20">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Buka menu"
+              className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)] active:scale-95 lg:hidden"
+            >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex flex-col">
-              <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 truncate max-w-[150px] sm:max-w-none font-display tracking-tight">{activePageData.label}</h2>
-            </div>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (visiblePages.some(page => page.id === 'tabLogin')) setActivePage('tabLogin');
+                }}
+                aria-label="Beranda"
+                className="hidden sm:grid size-8 shrink-0 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"
+              >
+                <Home className="w-4 h-4" />
+              </button>
+              <ChevronRight className="hidden sm:block w-3.5 h-3.5 shrink-0 text-[var(--app-muted-fg)]/50" aria-hidden="true" />
+              <h2 className="truncate text-base sm:text-lg font-bold tracking-[-0.015em] text-[var(--app-fg)]">{activePageData.label}</h2>
+            </nav>
           </div>
           
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex basis-full items-center justify-end gap-2 sm:gap-2.5 lg:basis-auto">
             <Clock />
             
             {/* Akun Dropdown */}
@@ -1174,16 +1168,16 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
             <button 
               onClick={toggleDarkMode} 
               aria-label={isDarkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
-              className="p-2 sm:p-2.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 flex-shrink-0 active:scale-95 border border-transparent dark:hover:border-slate-700"
+              className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-primary)]/40 active:scale-95"
             >
-              {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              {isDarkMode ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
             </button>
           </div>
         </header>
 
         {/* Scrollable Page Content */}
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto custom-scrollbar relative">
-          <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 w-full">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto custom-scrollbar relative">
+          <main className="flex-1 min-w-0 overflow-x-hidden px-4 py-5 sm:px-6 lg:py-5 w-full">
             <div className="mx-auto min-w-0 w-full max-w-[1600px]">
               <PageErrorBoundary key={activePageData.id} pageId={activePageData.id}>
                 <Suspense fallback={<PageLoading pageId={activePageData.id} />}>

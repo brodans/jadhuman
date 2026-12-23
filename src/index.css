@@ -3,9 +3,73 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-slate-850: #162032;
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* ─── Tipografi SIPD: Inter Variable ───────────────────────────── */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+  /* ─── Palet warna SIPD Kemendagri ──────────────────────────────── */
+  --color-slate-50: #f6f8fb;
+  --color-slate-100: #eef2f7;
+  --color-slate-200: #e5e7eb;
+  --color-slate-300: #cfd8e3;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #5b6b80;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #14171d;
+  --color-slate-850: #10131a;
+  --color-slate-900: #0f1218;
+  --color-slate-950: #0b0d12;
+
+  --color-blue-50: #e8f1fb;
+  --color-blue-100: #d6e7f9;
+  --color-blue-200: #b3d2f2;
+  --color-blue-300: #84b6e8;
+  --color-blue-400: #4f8fd6;
+  --color-blue-500: #0e7ad9;
+  --color-blue-600: #0567c4;
+  --color-blue-700: #045aa8;
+  --color-blue-800: #054b86;
+  --color-blue-900: #033766;
+  --color-blue-950: #032a4d;
+
+  --color-emerald-50: #e7fdf1;
+  --color-emerald-100: #d0f8e4;
+  --color-emerald-200: #a6efcd;
+  --color-emerald-300: #74e2b1;
+  --color-emerald-400: #3dcf93;
+  --color-emerald-500: #1eb87f;
+  --color-emerald-600: #159468;
+  --color-emerald-700: #127757;
+  --color-emerald-800: #105e46;
+  --color-emerald-900: #0e4d3b;
+  --color-emerald-950: #06291f;
+
+  --color-rose-50: #fff1f4;
+  --color-rose-100: #ffe0e6;
+  --color-rose-200: #ffc5cf;
+  --color-rose-300: #ff9daf;
+  --color-rose-400: #fb6d89;
+  --color-rose-500: #f1416c;
+  --color-rose-600: #dc2b58;
+  --color-rose-700: #b82048;
+  --color-rose-800: #991e3f;
+  --color-rose-900: #7f1d38;
+  --color-rose-950: #450a1a;
+
+  --color-amber-50: #fff8eb;
+  --color-amber-100: #ffedc7;
+  --color-amber-200: #ffd98a;
+  --color-amber-300: #ffbf4d;
+  --color-amber-400: #fcc000;
+  --color-amber-500: #e5a800;
+  --color-amber-600: #c48a00;
+  --color-amber-700: #9c6a04;
+  --color-amber-800: #7a5310;
+  --color-amber-900: #5e4012;
+
+  --radius-3xl: 1.375rem;
 }
 
 @layer base {
@@ -27,8 +91,8 @@
     height: -webkit-fill-available;
     color-scheme: light;
   }
-  html.dark { color-scheme: dark; background-color: #0B1120; }
-  html { background-color: #f8fafc; }
+  html.dark { color-scheme: dark; background-color: #0b0d12; }
+  html { background-color: #f6f8fb; }
 
   body {
     font-family: var(--font-sans);
@@ -45,9 +109,10 @@
     /* Hilangkan highlight biru saat tap di mobile */
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
-    background-color: #f8fafc;
+    background-color: #f6f8fb;
+    color: #0f1225;
   }
-  html.dark body { background-color: #0B1120; }
+  html.dark body { background-color: #0b0d12; color: #edeff3; }
 
   /* Box-sizing global */
   *, *::before, *::after {
@@ -56,8 +121,22 @@
 
   /* Ring Aksesibilitas Terpusat */
   :focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #0567c4;
     outline-offset: 2px;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: #0567c43d;
+    color: #0f1225;
+  }
+  html.dark ::selection {
+    background: #4f8fd647;
+    color: #edeff3;
   }
 
   /* Root container full viewport */
@@ -447,9 +526,23 @@ input[type="file"].custom-file-input:hover::before {
   --sb-ease-out: cubic-bezier(.16, 1, .3, 1);
   --sb-ease-std: cubic-bezier(.4, 0, .2, 1);
   --sb-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --app-canvas: #f6f8fb;
+  --app-card: #ffffff;
+  --app-fg: #0f1225;
+  --app-border: #e5e7eb;
+  --app-muted-fg: #5b6b80;
+  --app-primary: #0567c4;
+  --app-accent: #e8f1fb;
 }
 .dark {
   --shell-frame: #070b14;
+  --app-canvas: #0b0d12;
+  --app-card: #14171d;
+  --app-fg: #edeff3;
+  --app-border: #262b34;
+  --app-muted-fg: #94a3b8;
+  --app-primary: #4f8fd6;
+  --app-accent: #14294a;
   --sb-pill-shadow: 0 13px 26px -13px #000000b8;
   --sb-search-bg: #ffffff0d;
   --sb-search-line: #ffffff29;
@@ -491,6 +584,7 @@ input[type="file"].custom-file-input:hover::before {
 }
 .sb-brand {
   min-width: 0;
+  flex: 1;
   color: var(--sb-text-strong);
   white-space: nowrap;
   border-radius: 10px;
@@ -587,6 +681,12 @@ input[type="file"].custom-file-input:hover::before {
 .sb-collapse svg { width: 18px; height: 18px; }
 .sb-tools .sb-collapse { border-radius: 12px; width: 40px; height: 40px; }
 
+.sb-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
 .sb-mobile-close {
   width: 34px;
   height: 34px;
@@ -662,7 +762,7 @@ input[type="file"].custom-file-input:hover::before {
 .sb-nav {
   flex: 1;
   min-height: 0;
-  margin: 0 -4px;
+  margin: 14px -4px 0;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -839,4 +939,7 @@ input[type="file"].custom-file-input:hover::before {
 
 @media (min-width: 1024px) {
   .sb-mobile-close { display: none; }
+}
+@media (max-width: 1023px) {
+  .sb-desktop-toggle { display: none !important; }
 }
