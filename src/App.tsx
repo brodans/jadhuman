@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
   Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
-  Edit3, BarChart3, Building2, Network, Bot, Settings, KeyRound, Code2, Shield,
+  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield,
   type LucideIcon
 } from 'lucide-react';
 import { useDarkMode } from './hooks/useDarkMode';
@@ -21,6 +21,7 @@ const pageImporters = {
   tabReview: () => import('./pages/ReviewProduktivitas'),
   tabDatabase: () => import('./pages/Database'),
   tabUnor: () => import('./pages/Unor'),
+  tabLokasi: () => import('./pages/Lokasi'),
   tabReport: () => import('./pages/Laporan'),
   tabAutomasi: () => import('./pages/Automasi'),
 } satisfies Record<string, () => Promise<PageModule>>;
@@ -55,6 +56,7 @@ const LogPresensiInstansi = lazyPage('tabLogPresensiInstansi');
 const ReviewProduktivitas = lazyPage('tabReview');
 const Database = lazyPage('tabDatabase');
 const Unor = lazyPage('tabUnor');
+const Lokasi = lazyPage('tabLokasi');
 const Laporan = lazyPage('tabReport');
 const Automasi = lazyPage('tabAutomasi');
 
@@ -80,7 +82,8 @@ const PAGES = [
   { id: 'tabIzin', icon: FileCheck, label: 'Izin/Cuti', component: Izin, path: '/izin-cuti' },
   { id: 'tabLogPresensiInstansi', icon: Building2, label: 'History Presensi Instansi', component: LogPresensiInstansi, path: '/history-presensi-instansi' },
   { id: 'tabDatabase', icon: DatabaseIcon, label: 'Database Pegawai', component: Database, path: '/database-pegawai' },
-  { id: 'tabUnor', icon: Network, label: 'Struktur Instansi', component: Unor, path: '/struktur-organisasi' },
+  { id: 'tabUnor', icon: Network, label: 'Struktur', component: Unor, path: '/struktur-organisasi' },
+  { id: 'tabLokasi', icon: MapPin, label: 'Lokasi', component: Lokasi, path: '/lokasi-instansi' },
   { id: 'tabReport', icon: FileText, label: 'Laporan', component: Laporan, path: '/laporan' },
   { id: 'tabAutomasi', icon: Bot, label: 'Automasi', component: Automasi, path: '/automasi' }
 ];
@@ -96,6 +99,7 @@ const PAGE_TONES: Record<string, string> = {
   tabLogPresensiInstansi: 'folder',
   tabDatabase: 'gear',
   tabUnor: 'swap',
+  tabLokasi: 'folder',
   tabReport: 'user',
   tabAutomasi: 'gear',
 };
@@ -115,7 +119,7 @@ const SIDEBAR_MENU: SidebarMenuItemDef[] = [
   { kind: 'page', id: 'tabIzin' },
   { kind: 'page', id: 'tabLogPresensiInstansi' },
   { kind: 'page', id: 'tabDatabase' },
-  { kind: 'group', key: 'struktur-laporan', label: 'Struktur & Laporan', icon: BarChart3, tone: 'folder', children: ['tabUnor', 'tabReport'] },
+  { kind: 'group', key: 'struktur-lokasi', label: 'Struktur & Lokasi', icon: Building2, tone: 'folder', children: ['tabUnor', 'tabLokasi', 'tabReport'] },
   { kind: 'page', id: 'tabAutomasi' },
 ];
 
@@ -761,7 +765,8 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const visiblePages = React.useMemo(() => PAGES.filter(page => {
     if (userRole === 'admin') return true;
     if (page.id === 'tabLogin') return true; // Beranda selalu aktif
-    return (tabPermissions as any)[page.id] === true;
+    const permissionKey = page.id === 'tabLokasi' ? 'tabUnor' : page.id;
+    return (tabPermissions as any)[permissionKey] === true;
   }), [userRole, tabPermissions]);
 
   const sidebarItems = React.useMemo<ResolvedSidebarItem[]>(() => {

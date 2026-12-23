@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import {
   Building2, Search, X, ChevronRight, ChevronDown,
   Layers, Filter, Info, MapPin, AlertCircle,
-  Map as MapIcon, Check, ExternalLink
+  Check, ExternalLink
 } from 'lucide-react';
 import type { DataInstansi } from '../data/data_instansi';
 import type { DataUnor } from '../data/data_unor';
@@ -804,10 +804,10 @@ function DetailPanel({ node }: { node: TreeNode }) {
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export default function Unor() {
+export default function Unor({ view = 'struktur' }: { view?: 'struktur' | 'lokasi' }) {
   const { userRole, tabPermissions } = useAppContext();
   const canSearchUnor = userRole === 'admin' || tabPermissions.allowSearchUnor;
-  const [activeView, setActiveView] = useState<'struktur' | 'lokasi'>('struktur');
+  const activeView = view;
   const { instansi: dataInstansi, unor: dataUnor, loading: loadingStructure } = useStructureData(activeView === 'struktur');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -853,32 +853,10 @@ export default function Unor() {
     <div className="bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
 
 
-      {/* Tab Navigation */}
-      <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl" role="tablist" aria-label="Struktur dan lokasi">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeView === 'struktur'}
-          onClick={() => setActiveView('struktur')}
-          className={`flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition-all duration-200 ${activeView === 'struktur' ? 'bg-white text-blue-600 shadow-sm dark:bg-slate-700 dark:text-blue-400' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
-        >
-          <Building2 className="w-4 h-4" /> Struktur
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeView === 'lokasi'}
-          onClick={() => setActiveView('lokasi')}
-          className={`flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition-all duration-200 ${activeView === 'lokasi' ? 'bg-white text-teal-600 shadow-sm dark:bg-slate-700 dark:text-teal-400' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
-        >
-          <MapIcon className="w-4 h-4" /> Lokasi
-        </button>
-      </div>
-
-      {/* Tab Lokasi */}
+      {/* Konten Lokasi */}
       {activeView === 'lokasi' && <LokasiPanel />}
 
-      {/* Tab Struktur */}
+      {/* Konten Struktur */}
       {activeView === 'struktur' && (
         <div className="space-y-4">
           {/* Toolbar */}

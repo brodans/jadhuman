@@ -210,6 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     'tabLogPresensiInstansi': '/history-presensi-instansi',
     'tabDatabase': '/database-pegawai',
     'tabUnor': '/struktur-organisasi',
+    'tabLokasi': '/lokasi-instansi',
     'tabReport': '/laporan',
     'tabAutomasi': '/automasi'
   };

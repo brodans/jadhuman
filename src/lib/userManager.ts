@@ -144,7 +144,7 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   tabPengajuanIzin: 'Pengajuan Izin / Cuti',
   tabLogPresensiInstansi: 'History Presensi Instansi',
   tabDatabase: 'Database Pegawai',
-  tabUnor: 'Struktur Instansi',
+  tabUnor: 'Struktur & Lokasi Instansi',
   tabReport: 'Laporan',
   tabAutomasi: 'Automasi Presensi & Produktivitas',
   tabLogPresensiTerkini: 'Presensi Terkini',
