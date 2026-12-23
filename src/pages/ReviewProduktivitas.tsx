@@ -431,12 +431,20 @@ export default function ReviewProduktivitas() {
 
   const handlePickPerson = (p: any) => {
     if (searchMode === 'atasan') {
-      applyTarget(p, null);
+      void applyTarget(p, null);
       return;
     }
 
-    // Mode cari pegawai: pilih pegawai -> otomatis cari atasan langsung
+    // Mode cari pegawai:
+    // - jika pegawai STRUKTURAL/pimpinan, jadikan dia target reviewer (melihat bawahan-bawahannya)
+    // - jika non-struktural, otomatis cari atasan langsung sebagai reviewer
     const full = pegawaiDbRef.current.find((x: any) => x.id === p.id || (p.nip && x.nip === p.nip)) || p;
+    const isStruktural = String(full?.tipe_jabatan || '').toUpperCase() === 'STRUKTURAL';
+    if (isStruktural) {
+      void applyTarget(p, null);
+      return;
+    }
+
     const atasan = resolveAtasanFor(full);
     if (atasan) {
       const atasanForList = pegawaiList.find((x: any) => x.id === atasan.id) || {
@@ -448,11 +456,11 @@ export default function ReviewProduktivitas() {
         nama_instansi: atasan.nama_instansi || atasan.instansi,
         kode_unor: atasan.kode_unor || atasan.unor,
       };
-      applyTarget(atasanForList, full);
+      void applyTarget(atasanForList, full);
     } else {
       // Fallback: jika atasan tidak ditemukan, pakai pegawai terpilih sebagai target
       setSelectedBawahan(full);
-      applyTarget(p, full);
+      void applyTarget(p, full);
       setError('Atasan langsung tidak ditemukan otomatis. Pegawai terpilih dipakai sebagai target review.');
     }
   };
