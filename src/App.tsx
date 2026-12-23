@@ -1285,7 +1285,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                 {
                   id: 'logout',
                   label: 'Keluar Sesi',
-                  hint: 'Akhiri sesi server, tetap masuk JADHUMAN',
+                  hint: 'Akhiri sesi server',
                   icon: <LogOut className="w-4 h-4 text-rose-500" />,
                   tone: 'danger' as const,
                   onClick: handleServerSessionLogout,

@@ -110,6 +110,13 @@ export default function LoginServer() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fullPegawaiInfo, setFullPegawaiInfo] = useState<any>(null);
 
+  useEffect(() => {
+    if (!pegawai) {
+      setLoginOutput(null);
+      setIsAutoLoginRunning(false);
+    }
+  }, [pegawai]);
+
   // Kredensial / IMEI
   const [isKredensialOpen, setIsKredensialOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
