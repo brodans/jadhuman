@@ -758,6 +758,19 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [flyout, setFlyout] = useState<{ key: string; top: number; left: number } | null>(null);
   const flyoutRef = React.useRef<HTMLDivElement>(null);
+  const flyoutCloseTimer = React.useRef<number | null>(null);
+  const openFlyoutFor = (key: string, el: HTMLElement) => {
+    if (flyoutCloseTimer.current) { window.clearTimeout(flyoutCloseTimer.current); flyoutCloseTimer.current = null; }
+    const r = el.getBoundingClientRect();
+    setFlyout({ key, top: r.top, left: r.right + 10 });
+  };
+  const scheduleCloseFlyout = () => {
+    if (flyoutCloseTimer.current) window.clearTimeout(flyoutCloseTimer.current);
+    flyoutCloseTimer.current = window.setTimeout(() => setFlyout(null), 140);
+  };
+  const cancelCloseFlyout = () => {
+    if (flyoutCloseTimer.current) { window.clearTimeout(flyoutCloseTimer.current); flyoutCloseTimer.current = null; }
+  };
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
@@ -1152,11 +1165,14 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
                       aria-expanded={isOpen}
                       aria-label={!isExpanded ? item.label : undefined}
                       data-flyout-key={item.key}
+                      onMouseEnter={(e) => {
+                        if (!isExpanded && window.innerWidth >= 1024) openFlyoutFor(item.key, e.currentTarget as HTMLElement);
+                      }}
+                      onMouseLeave={() => { if (!isExpanded && window.innerWidth >= 1024) scheduleCloseFlyout(); }}
                       onClick={(e) => {
                         if (!isExpanded) {
                           if (window.innerWidth >= 1024) {
-                            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                            setFlyout(prev => prev?.key === item.key ? null : { key: item.key, top: r.top, left: r.right + 10 });
+                            openFlyoutFor(item.key, e.currentTarget as HTMLElement);
                           } else {
                             setIsSidebarExpanded(true);
                             setOpenGroups(prev => (prev.includes(item.key) ? prev : [...prev, item.key]));
@@ -1228,6 +1244,8 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         return (
           <div
             ref={flyoutRef}
+            onMouseEnter={cancelCloseFlyout}
+            onMouseLeave={scheduleCloseFlyout}
             className="fixed z-[80] w-64 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl shadow-slate-900/15 overflow-hidden"
             style={{ top: Math.min(flyout.top, window.innerHeight - 24 - (group.children.length * 44 + 56)), left: flyout.left }}
           >

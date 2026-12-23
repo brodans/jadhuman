@@ -935,13 +935,13 @@ input[type="file"].custom-file-input:hover::before {
 .sb-parent[aria-expanded="true"] .sb-chev { transform: rotate(90deg); }
 .sb-parent:hover .sb-chev,
 .sb-parent[data-active="true"] .sb-chev { color: var(--sb-text-strong); }
-.sb-parent[data-active="true"] { color: var(--sb-text-strong); }
-.sb-parent[data-active="true"] .sb-label { font-weight: 700; }
+.sb-parent[data-active="true"] { color: #d7ebff; }
+.sb-parent[data-active="true"] .sb-label { font-weight: 700; color: #d7ebff; }
 .sb-parent[data-active="true"] .sb-chip {
-  background: #ffffff1a;
-  border-color: #ffffff26;
-  color: var(--sb-text-strong);
-  box-shadow: inset 0 1px #ffffff1f;
+  background: #0f5faa;
+  border-color: #a7ccee3d;
+  color: #ffffff;
+  box-shadow: inset 0 1px #ffffff24;
 }
 
 .sb-sub {
