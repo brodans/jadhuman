@@ -1170,7 +1170,7 @@ export default function ReviewProduktivitas() {
                   <button
                     onClick={handleOpenBatchModal}
                     disabled={batchModalOpen && batchPhase === 'processing'}
-                    className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-sm shadow-emerald-600/10 transition-all cursor-pointer"
+                    className="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-4 py-2.5 sm:py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-sm shadow-emerald-600/10 transition-all cursor-pointer"
                     title="Setujui semua aktivitas pending secara massal"
                     aria-label="Setujui semua pending"
                   >
@@ -1193,10 +1193,10 @@ export default function ReviewProduktivitas() {
                   </button>
                 )}
 
-                <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
+                <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl w-full sm:w-auto">
                   <button
                     onClick={() => setFilterStatus('ALL')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       filterStatus === 'ALL' 
                         ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-sm' 
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1206,7 +1206,7 @@ export default function ReviewProduktivitas() {
                   </button>
                   <button
                     onClick={() => setFilterStatus('PENDING')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       filterStatus === 'PENDING' 
                         ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/20' 
                         : 'text-amber-600 dark:text-amber-500 hover:bg-amber-500/5'
@@ -1216,7 +1216,7 @@ export default function ReviewProduktivitas() {
                   </button>
                   <button
                     onClick={() => setFilterStatus('DISETUJUI')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       filterStatus === 'DISETUJUI' 
                         ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20' 
                         : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600/5'
@@ -1226,7 +1226,7 @@ export default function ReviewProduktivitas() {
                   </button>
                   <button
                     onClick={() => setFilterStatus('DITOLAK')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       filterStatus === 'DITOLAK' 
                         ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/20' 
                         : 'text-rose-600 dark:text-rose-400 hover:bg-rose-600/5'
