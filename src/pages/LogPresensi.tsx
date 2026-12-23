@@ -345,7 +345,7 @@ export default function LogPresensi() {
                   </>
                 ) : (
                   <>
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" />
                     <span>Data Login Anda</span>
                   </>
                 )}
@@ -381,7 +381,7 @@ export default function LogPresensi() {
                       setSelectedPegawai(null);
                       setSearchPegawai('');
                     }}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-rose-500 hover:text-rose-600 font-bold text-[10px]"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600 font-bold text-[10px]"
                   >
                     Reset
                   </button>
@@ -426,7 +426,7 @@ export default function LogPresensi() {
         ) : (
           /* Info banner: hanya menampilkan data sendiri */
           <div className="mb-6 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-2xl border border-blue-200/60 dark:border-blue-700/50 flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0 inline-block" />
             <div>
               <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Data Login Anda</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">{pegawai.nama} • NIP: {pegawai.nip}</p>
@@ -512,7 +512,7 @@ export default function LogPresensi() {
             </div>
 
             {errorHariIni && (
-              <div className="p-4 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/50 font-mono text-sm rounded-xl flex gap-3 items-start">
+              <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/50 font-mono text-sm rounded-xl flex gap-3 items-start">
                 <AlertTriangle className="w-5 h-5 shrink-0" />
                 <span className="leading-relaxed">{errorHariIni}</span>
               </div>
@@ -660,7 +660,7 @@ export default function LogPresensi() {
             </button>
             
             {errorLengkap && (
-              <div className="mt-4 p-4 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/50 font-mono text-sm rounded-xl flex gap-3 items-start">
+              <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/50 font-mono text-sm rounded-xl flex gap-3 items-start">
                 <AlertTriangle className="w-5 h-5 shrink-0" />
                 <span className="leading-relaxed">{errorLengkap}</span>
               </div>

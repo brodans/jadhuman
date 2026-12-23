@@ -941,7 +941,7 @@ export default function ReviewProduktivitas() {
       </div>
 
       {error && (
-        <div className="p-4 bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-500/20 rounded-xl text-sm font-semibold flex items-start gap-2">
+        <div className="p-4 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20 rounded-xl text-sm font-semibold flex items-start gap-2">
           <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
           <div>{error}</div>
         </div>
@@ -973,7 +973,7 @@ export default function ReviewProduktivitas() {
           
           {/* 1. Unor Banner Info */}
           {unorData && (
-            <div className="bg-gradient-to-r from-blue-500/10 to-indigo-500/10 dark:from-blue-500/5 dark:to-indigo-500/5 border border-blue-100 dark:border-blue-900/20 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="bg-gradient-to-r from-blue-500/10 to-blue-500/5 dark:from-blue-500/5 dark:to-blue-500/5 border border-blue-100 dark:border-blue-900/20 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Unit Kerja Pegawai</span>
                 <h4 className="text-md font-bold text-slate-800 dark:text-white leading-snug">

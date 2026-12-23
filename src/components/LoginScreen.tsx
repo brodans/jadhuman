@@ -521,7 +521,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
 
   return (
     <div className="login-sky relative h-[100dvh] overflow-hidden flex flex-col font-sans antialiased">
-      <div className="login-sky-glow" aria-hidden="true" />
+      <div className="login-blue-glow" aria-hidden="true" />
       <div className="login-orbitals" aria-hidden="true">
         <div className="login-orbital-ring login-orbital-ring-1" />
         <div className="login-orbital-ring login-orbital-ring-2" />
@@ -614,7 +614,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
               <label htmlFor="login-username" className="block text-xs font-medium text-slate-600 dark:text-slate-300 px-0.5">
                 ID Pengguna
               </label>
-              <div className="login-input-wrap flex items-center px-3.5 h-[48px] rounded-[14px] bg-white/75 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 dark:focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all overflow-hidden">
+              <div className="login-input-wrap flex items-center px-3.5 h-[48px] rounded-[14px] bg-white/75 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-blue-500 dark:focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden">
                 <User className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 shrink-0 mr-2.5" />
                 <input
                   id="login-username"
@@ -643,7 +643,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   </span>
                 )}
               </div>
-              <div className="login-input-wrap flex items-center px-3.5 h-[48px] rounded-[14px] bg-white/75 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 dark:focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all overflow-hidden">
+              <div className="login-input-wrap flex items-center px-3.5 h-[48px] rounded-[14px] bg-white/75 dark:bg-slate-900/65 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-blue-500 dark:focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden">
                 <Lock className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 shrink-0 mr-2.5" />
                 <input
                   id="login-password"

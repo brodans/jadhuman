@@ -381,9 +381,9 @@ export default function Laporan() {
                     setReportFormat('pdf');
                     setPdfUrl(null);
                   }}
-                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'pdf' ? 'border-red-500 bg-red-50/20 text-red-700 dark:text-red-400 font-extrabold ring-1 ring-red-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
+                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'pdf' ? 'border-blue-500 bg-blue-50/20 text-blue-700 dark:text-blue-400 font-extrabold ring-1 ring-blue-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
                 >
-                  <FileText className="w-3.5 h-3.5 text-red-500" /> Dokumen PDF
+                  <FileText className="w-3.5 h-3.5 text-blue-500" /> Dokumen PDF
                 </button>
                 <button
                   type="button"
@@ -391,9 +391,9 @@ export default function Laporan() {
                     setReportFormat('xls');
                     setPdfUrl(null);
                   }}
-                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'xls' ? 'border-emerald-500 bg-emerald-50/20 text-emerald-700 dark:text-emerald-400 font-extrabold ring-1 ring-emerald-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
+                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'xls' ? 'border-blue-500 bg-blue-50/20 text-blue-700 dark:text-blue-400 font-extrabold ring-1 ring-blue-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" /> Excel Spreadsheet
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-blue-500" /> Excel Spreadsheet
                 </button>
               </div>
             </div>
@@ -647,7 +647,7 @@ export default function Laporan() {
             <button
               type="submit"
               disabled={generating}
-              className={`w-full text-white py-3.5 px-4 rounded-2xl text-xs font-extrabold tracking-wide transition-all shadow-md cursor-pointer flex items-center justify-center gap-2 ${reportFormat === 'xls' ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/10' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/10'}`}
+              className={`w-full text-white py-3.5 px-4 rounded-2xl text-xs font-extrabold tracking-wide transition-all shadow-md cursor-pointer flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 shadow-blue-500/10`}
             >
               {generating ? (
                 <>
@@ -672,7 +672,7 @@ export default function Laporan() {
 
           {pdfUrl && reportFormat === 'xls' && (
             <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col items-center justify-center text-center gap-5 animate-in fade-in zoom-in-95 duration-200 min-h-[200px]">
-              <div className="w-20 h-20 rounded-3xl bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-100 dark:border-emerald-900 shadow-inner">
+              <div className="w-20 h-20 rounded-3xl bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-900 shadow-inner">
                 <Download className="w-10 h-10 animate-bounce" />
               </div>
               <div>
@@ -685,7 +685,7 @@ export default function Laporan() {
               <a
                 href={pdfUrl}
                 download={`${reportType}-${dateStart}-ke-${dateEnd}.xls`}
-                className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white px-6 py-3.5 rounded-2xl text-xs font-black transition-all shadow-md shadow-emerald-500/10 cursor-pointer"
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white px-6 py-3.5 rounded-2xl text-xs font-black transition-all shadow-md shadow-blue-500/10 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 Unduh File Excel (.xls)
@@ -728,7 +728,7 @@ export default function Laporan() {
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-3">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse" />
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 truncate">
                   {reportType.replace(/-/g, ' ')}
                 </span>

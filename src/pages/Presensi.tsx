@@ -635,11 +635,11 @@ export default function Presensi() {
             <div className="h-px bg-slate-200/60 dark:bg-slate-700/50" />
 
             <div className="flex items-start gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-blue-600 dark:text-blue-400 mt-0.5 shrink-0">
                 <MapPin className="w-4 h-4" />
               </div>
               <div className="flex-1">
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Detail Lokasi Presensi</span>
+                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest">Detail Lokasi Presensi</span>
                 {selectedTargetLocation ? (
                   <div className="mt-0.5">
                     <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200">{selectedTargetLocation.nama}</h5>
@@ -688,7 +688,7 @@ export default function Presensi() {
         </div>
         <div className="w-px h-10 bg-slate-200 dark:bg-slate-700 hidden sm:block"></div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
             <Clock className="w-4 h-4" />
           </div>
           <div>
@@ -766,13 +766,13 @@ export default function Presensi() {
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Range Presensi Masuk</div>
                       {jadwalMasuk !== '-' && (
-                        <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <div className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
                           Tepat waktu ≤ <span className="font-mono">{jadwalMasuk}</span>
                         </div>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
-                      <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md">{jamMasukBuka}</span>
+                      <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-md">{jamMasukBuka}</span>
                       <span className="text-slate-400">–</span>
                       <span className="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">{jamMasukTutup}</span>
                     </div>
@@ -788,13 +788,13 @@ export default function Presensi() {
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Range Presensi Pulang</div>
                       {jadwalPulang !== '-' && (
-                        <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <div className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
                           Normal ≥ <span className="font-mono">{jadwalPulang}</span>
                         </div>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
-                      <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md">{jamPulangBuka}</span>
+                      <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-md">{jamPulangBuka}</span>
                       <span className="text-slate-400">–</span>
                       <span className="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">{jamPulangTutup}</span>
                     </div>
@@ -919,7 +919,7 @@ export default function Presensi() {
               </div>
             </div>
             <div className="flex justify-center gap-3 flex-wrap">
-              <button type="button" onClick={startCamera} className="bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 border border-slate-200 dark:border-slate-700 hover:border-emerald-200 dark:hover:border-emerald-800 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95">
+              <button type="button" onClick={startCamera} className="bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 hover:border-blue-200 dark:hover:border-blue-800 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95">
                 <CameraIcon className="w-4 h-4" /> Buka Kamera
               </button>
               <button type="button" onClick={() => fileInputRef.current?.click()} className="bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 hover:border-blue-200 dark:hover:border-blue-800 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95">

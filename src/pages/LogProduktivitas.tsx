@@ -144,8 +144,8 @@ export default function LogProduktivitas() {
 
   return (
     <div className="w-full mx-auto space-y-4 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-      <h3 className="text-lg font-bold text-slate-800 dark:text-white border-b-2 border-orange-500 pb-2 mb-4 flex items-center gap-2">
-        <Activity className="w-5 h-5 text-orange-500" /> Tarik Log Produktivitas
+      <h3 className="text-lg font-bold text-slate-800 dark:text-white border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
+        <Activity className="w-5 h-5 text-blue-500" /> Tarik Log Produktivitas
       </h3>
 
       {/* Search Pegawai Section - hanya tampil jika punya izin */}
@@ -159,12 +159,12 @@ export default function LogProduktivitas() {
             <h4 className="text-sm font-bold text-slate-850 dark:text-slate-200 flex items-center gap-1.5">
               {selectedPegawai ? (
                 <>
-                  <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse inline-block" />
                   <span>Menelusuri Pegawai Lain</span>
                 </>
               ) : (
                 <>
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" />
                   <span>Data Login Anda</span>
                 </>
               )}
@@ -191,7 +191,7 @@ export default function LogProduktivitas() {
                 }}
                 onFocus={() => setShowPegawaiDropdown(true)}
                 placeholder="Cari nama, NIP, atau jabatan..."
-                className="w-full bg-white dark:bg-slate-800 text-slate-850 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-14 py-2 text-xs font-bold focus:outline-none focus:border-orange-500 shadow-sm"
+                className="w-full bg-white dark:bg-slate-800 text-slate-850 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-14 py-2 text-xs font-bold focus:outline-none focus:border-blue-500 shadow-sm"
               />
               {selectedPegawai && (
                 <button
@@ -200,7 +200,7 @@ export default function LogProduktivitas() {
                     setSelectedPegawai(null);
                     setSearchPegawai('');
                   }}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-rose-500 hover:text-rose-600 font-bold text-[10px]"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600 font-bold text-[10px]"
                 >
                   Reset
                 </button>
@@ -244,8 +244,8 @@ export default function LogProduktivitas() {
       </div>
       ) : (
         /* Info banner: hanya menampilkan data sendiri */
-        <div className="mb-6 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-2xl border border-orange-200/60 dark:border-orange-700/50 flex items-center gap-3">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 inline-block" />
+        <div className="mb-6 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-2xl border border-blue-200/60 dark:border-blue-700/50 flex items-center gap-3">
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0 inline-block" />
           <div>
             <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Data Login Anda</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{pegawai.nama} • NIP: {pegawai.nip}</p>
@@ -260,7 +260,7 @@ export default function LogProduktivitas() {
       <button 
         onClick={() => { void fetchAktivitas(); }}
         disabled={loading}
-        className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition-colors mt-6 flex items-center justify-center gap-2"
+        className="w-full bg-[var(--app-primary)] hover:brightness-95 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition-colors mt-6 flex items-center justify-center gap-2"
       >
         <Search className="w-5 h-5" /> {loading ? 'Menarik Data...' : 'Tarik Data'}
       </button>
@@ -290,7 +290,7 @@ export default function LogProduktivitas() {
             onScroll={handleScroll}
           >
           {error ? (
-             <div className="p-4 bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-500/20 font-medium text-sm rounded-xl flex items-start gap-3">
+             <div className="p-4 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/20 font-medium text-sm rounded-xl flex items-start gap-3">
                <AlertTriangle className="w-5 h-5 shrink-0" />
                <span className="leading-relaxed">{error}</span>
              </div>
@@ -309,7 +309,7 @@ export default function LogProduktivitas() {
                 {dataAkt.slice(0, visibleCount).map((item, i) => {
                   let statusClass = 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400';
                   if (item.status === 'DISETUJUI') statusClass = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400';
-                  else if (item.status === 'BELUM DIAKHIRI') statusClass = 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400';
+                  else if (item.status === 'BELUM DIAKHIRI') statusClass = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400';
                   
                   let lamp = item.lampiran || item.foto || item.file_lampiran;
                   let hasImage = false;

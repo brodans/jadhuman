@@ -348,9 +348,9 @@ function TipeBadge({ tipe }: { tipe: string | null }) {
   if (!tipe) return null;
   const colors: Record<string, string> = {
     'Tipe A': 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-    'Tipe A2': 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
-    'Tipe B': 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-    'Tipe C': 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+    'Tipe A2': 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300',
+    'Tipe B': 'bg-slate-100 text-slate-600 dark:bg-slate-700/50 dark:text-slate-300',
+    'Tipe C': 'bg-slate-100 text-slate-600 dark:bg-slate-700/50 dark:text-slate-300',
   };
   return (
     <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${colors[tipe] || 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}`}>
@@ -569,10 +569,10 @@ function TreeRow({
 
   // Node synthetic (grup kecamatan) styling berbeda
   if (isSynth) {
-    iconColor = 'text-violet-500 dark:text-violet-400';
+    iconColor = 'text-blue-500 dark:text-blue-400';
     labelColor = isSelected
       ? 'text-blue-700 dark:text-blue-300 font-bold'
-      : 'text-violet-700 dark:text-violet-300 font-bold';
+      : 'text-blue-700 dark:text-blue-300 font-bold';
   }
 
   return (
@@ -637,7 +637,7 @@ function DetailPanel({ node }: { node: TreeNode }) {
   return (
     <div className="space-y-5">
       {/* Header instansi */}
-      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 rounded-xl p-4 sm:p-5 border border-blue-100 dark:border-blue-900/50">
+      <div className="bg-gradient-to-br from-blue-50 to-blue-100/60 dark:from-blue-950/40 dark:to-blue-950/20 rounded-xl p-4 sm:p-5 border border-blue-100 dark:border-blue-900/50">
         <div className="flex items-start gap-3">
           <div className="w-11 h-11 rounded-xl bg-blue-600 dark:bg-blue-500 flex items-center justify-center shrink-0 shadow">
             <Building2 className="w-5 h-5 text-white" />
@@ -648,11 +648,11 @@ function DetailPanel({ node }: { node: TreeNode }) {
             <div className="flex flex-wrap gap-2 mt-3">
               <TipeBadge tipe={node.tipeSkpd} />
               {node.children.length > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
                   <Layers className="w-3 h-3" /> {node.children.length} sub-instansi
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-700/50 dark:text-slate-300">
                 <Layers className="w-3 h-3" /> {node.unorList.length} unit kerja
               </span>
             </div>
@@ -732,7 +732,7 @@ function DetailPanel({ node }: { node: TreeNode }) {
                     <td className="px-4 py-3">
                       <div className="font-semibold text-slate-800 dark:text-slate-200 leading-snug">{(u.nama && u.nama !== '-') ? u.nama : (u.srcNama || '-')}</div>
                       {u.eselon && (
-                        <span className="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 dark:bg-orange-900/20 dark:text-orange-400 font-semibold">
+                        <span className="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 font-semibold">
                           {u.eselon}
                         </span>
                       )}
@@ -752,12 +752,12 @@ function DetailPanel({ node }: { node: TreeNode }) {
 
       {/* Sub-instansi info */}
       {node.children.length > 0 && (
-        <div className="bg-violet-50 dark:bg-violet-900/10 border border-violet-100 dark:border-violet-800/30 rounded-xl p-4">
+        <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/30 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-1">
-            <Building2 className="w-4 h-4 text-violet-500" />
-            <h4 className="text-sm font-bold text-violet-800 dark:text-violet-300">Sub-Instansi ({node.children.length})</h4>
+            <Building2 className="w-4 h-4 text-blue-500" />
+            <h4 className="text-sm font-bold text-blue-800 dark:text-blue-300">Sub-Instansi ({node.children.length})</h4>
           </div>
-          <p className="text-xs text-violet-700/80 dark:text-violet-300/80">Pilih sub-instansi pada pohon di sebelah kiri untuk melihat detail dan unit kerjanya.</p>
+          <p className="text-xs text-blue-700/80 dark:text-blue-300/80">Pilih sub-instansi pada pohon di sebelah kiri untuk melihat detail dan unit kerjanya.</p>
         </div>
       )}
 

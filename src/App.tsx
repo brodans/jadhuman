@@ -283,9 +283,9 @@ function AutomasiSkeleton() {
 }
 
 /** Log Presensi / Log Produktivitas / Review / History Instansi: card + title border-b + search + date + table */
-function HistoryPageSkeleton({ accent = 'orange' }: { accent?: 'orange' | 'blue' | 'emerald' | 'violet' }) {
-  const accentBar = accent === 'blue' ? 'bg-blue-500' : accent === 'emerald' ? 'bg-emerald-500' : accent === 'violet' ? 'bg-violet-500' : 'bg-orange-500';
-  const accentBorder = accent === 'blue' ? 'border-blue-500/50' : accent === 'emerald' ? 'border-emerald-500/50' : accent === 'violet' ? 'border-violet-500/50' : 'border-orange-500/50';
+function HistoryPageSkeleton(_props: { accent?: 'orange' | 'blue' | 'emerald' | 'violet' }) {
+  const accentBar = 'bg-blue-500';
+  const accentBorder = 'border-blue-500/50';
   return (
     <div className="w-full mx-auto animate-pulse" aria-label="Memuat halaman" role="status">
       <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
@@ -435,8 +435,8 @@ function ProduktivitasSkeleton() {
   return (
     <div className="w-full mx-auto animate-pulse" aria-label="Memuat halaman" role="status">
       <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-        <div className="border-b-2 border-orange-500/50 pb-3 flex items-center gap-2">
-          <SkeletonBlock className="h-5 w-5 rounded-md bg-orange-500 opacity-40" />
+        <div className="border-b-2 border-blue-500/50 pb-3 flex items-center gap-2">
+          <SkeletonBlock className="h-5 w-5 rounded-md bg-blue-500 opacity-40" />
           <SkeletonBlock className="h-6 w-48 sm:w-60 rounded-md" />
         </div>
 
@@ -542,8 +542,8 @@ function IzinSkeleton() {
   return (
     <div className="w-full mx-auto animate-pulse" aria-label="Memuat halaman" role="status">
       <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
-        <div className="border-b-2 border-teal-500/50 pb-3 mb-2 flex items-center gap-2">
-          <SkeletonBlock className="h-5 w-5 rounded-md bg-teal-500 opacity-40" />
+        <div className="border-b-2 border-blue-500/50 pb-3 mb-2 flex items-center gap-2">
+          <SkeletonBlock className="h-5 w-5 rounded-md bg-blue-500 opacity-40" />
           <SkeletonBlock className="h-6 w-32 sm:w-40 rounded-md" />
         </div>
 
@@ -602,8 +602,8 @@ function LaporanSkeleton() {
   return (
     <div className="w-full animate-pulse" aria-label="Memuat halaman" role="status">
       <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-        <div className="border-b-2 border-indigo-500/50 pb-3 flex items-center gap-2">
-          <SkeletonBlock className="h-5 w-5 rounded-md bg-indigo-500 opacity-40" />
+        <div className="border-b-2 border-blue-500/50 pb-3 flex items-center gap-2">
+          <SkeletonBlock className="h-5 w-5 rounded-md bg-blue-500 opacity-40" />
           <SkeletonBlock className="h-6 w-36 rounded-md" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -710,9 +710,9 @@ function PageLoading({ pageId }: { pageId?: string }) {
   if (pageId === 'tabReport') return <LaporanSkeleton />;
   if (pageId === 'tabUnor') return <UnorSkeleton />;
   if (pageId === 'tabLog') return <HistoryPageSkeleton accent="blue" />;
-  if (pageId === 'tabAktivitas') return <HistoryPageSkeleton accent="orange" />;
-  if (pageId === 'tabLogPresensiInstansi') return <HistoryPageSkeleton accent="emerald" />;
-  if (pageId === 'tabReview') return <HistoryPageSkeleton accent="violet" />;
+  if (pageId === 'tabAktivitas') return <HistoryPageSkeleton accent="blue" />;
+  if (pageId === 'tabLogPresensiInstansi') return <HistoryPageSkeleton accent="blue" />;
+  if (pageId === 'tabReview') return <HistoryPageSkeleton accent="blue" />;
   return <GenericSkeleton />;
 }
 

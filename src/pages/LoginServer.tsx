@@ -540,12 +540,12 @@ export default function LoginServer() {
 
                 <div className="grid gap-2">
                   <FieldRow icon={<Briefcase className="w-4 h-4 text-blue-600 dark:text-blue-400" />} label="Jabatan" extra={pegawai.kelas_jabatan ? `(Kelas ${sanitizeText(String(pegawai.kelas_jabatan))})` : ''} value={sanitizeText(pegawai.nama_jabatan)} />
-                  <FieldRow icon={<Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />} label="OPD / Instansi" value={sanitizeText(pegawai.nama_instansi)} />
-                  <FieldRow icon={<Building2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />} label="Unit Kerja" value={sanitizeText(pegawai?.unor || (pegawai as any)?.nama_unit_kerja || fullPegawaiInfo?.unor || fullPegawaiInfo?.nama_unit_kerja || '')} />
-                  <FieldRow icon={<MapPin className="w-4 h-4 text-rose-600 dark:text-rose-400" />} label="Alamat Kantor" value={sanitizeText(pegawai.alamat || pegawai.alamat_kantor)} />
-                  <FieldRow icon={<CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />} label="No. Rekening" value={String(fullPegawaiInfo?.norekening || (pegawai as any)?.norekening || '')} />
-                  <FieldRow icon={<UserCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />} label="Status Pegawai" value={String(fullPegawaiInfo?.status_pegawai || (pegawai as any)?.status_pegawai || '')} />
-                  <FieldRow icon={<Clock className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />} label="Jam Kerja" value={String(fullPegawaiInfo?.jam_kerja || (pegawai as any)?.jam_kerja || jamKerja?.jam_kerja || '')} />
+                  <FieldRow icon={<Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />} label="OPD / Instansi" value={sanitizeText(pegawai.nama_instansi)} />
+                  <FieldRow icon={<Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />} label="Unit Kerja" value={sanitizeText(pegawai?.unor || (pegawai as any)?.nama_unit_kerja || fullPegawaiInfo?.unor || fullPegawaiInfo?.nama_unit_kerja || '')} />
+                  <FieldRow icon={<MapPin className="w-4 h-4 text-blue-600 dark:text-blue-400" />} label="Alamat Kantor" value={sanitizeText(pegawai.alamat || pegawai.alamat_kantor)} />
+                  <FieldRow icon={<CreditCard className="w-4 h-4 text-blue-600 dark:text-blue-400" />} label="No. Rekening" value={String(fullPegawaiInfo?.norekening || (pegawai as any)?.norekening || '')} />
+                  <FieldRow icon={<UserCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />} label="Status Pegawai" value={String(fullPegawaiInfo?.status_pegawai || (pegawai as any)?.status_pegawai || '')} />
+                  <FieldRow icon={<Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />} label="Jam Kerja" value={String(fullPegawaiInfo?.jam_kerja || (pegawai as any)?.jam_kerja || jamKerja?.jam_kerja || '')} />
                 </div>
 
                 <div className="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-3">
@@ -568,7 +568,7 @@ export default function LoginServer() {
                             <span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">IMEI / Device ID:</span>
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.deviceId || (pegawai as any)?.emai || (pegawai as any)?.imei || (pegawai as any)?.device_id || 'Tidak tersedia')}</span>
-                              <button type="button" onClick={() => { setImeiInput(String(config?.deviceId || (pegawai as any)?.emai || (pegawai as any)?.imei || (pegawai as any)?.device_id || '')); setImeiOutput(null); setIsUpdateImeiOpen(true); }} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800/50 hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold transition-colors shrink-0"><Smartphone className="w-3.5 h-3.5" />Update</button>
+                              <button type="button" onClick={() => { setImeiInput(String(config?.deviceId || (pegawai as any)?.emai || (pegawai as any)?.imei || (pegawai as any)?.device_id || '')); setImeiOutput(null); setIsUpdateImeiOpen(true); }} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-[10px] font-bold transition-colors shrink-0"><Smartphone className="w-3.5 h-3.5" />Update</button>
                             </div>
                           </div>
                           <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700"><span className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Latitude:</span><span className="font-mono font-semibold text-slate-900 dark:text-slate-200 break-all">{String(config?.latitude || (pegawai as any)?.lat || (pegawai as any)?.latitude || 'Tidak tersedia')}</span></div>
