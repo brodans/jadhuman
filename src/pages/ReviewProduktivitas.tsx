@@ -435,16 +435,9 @@ export default function ReviewProduktivitas() {
       return;
     }
 
-    // Mode cari pegawai:
-    // - jika pegawai STRUKTURAL/pimpinan, jadikan dia target reviewer (melihat bawahan-bawahannya)
-    // - jika non-struktural, otomatis cari atasan langsung sebagai reviewer
+    // Mode cari pegawai: pilih pegawai -> otomatis cari atasan langsung sebagai reviewer.
+    // (termasuk pegawai struktural: yang muncul adalah bucket review atasannya)
     const full = pegawaiDbRef.current.find((x: any) => x.id === p.id || (p.nip && x.nip === p.nip)) || p;
-    const isStruktural = String(full?.tipe_jabatan || '').toUpperCase() === 'STRUKTURAL';
-    if (isStruktural) {
-      void applyTarget(p, null);
-      return;
-    }
-
     const atasan = resolveAtasanFor(full);
     if (atasan) {
       const atasanForList = pegawaiList.find((x: any) => x.id === atasan.id) || {
