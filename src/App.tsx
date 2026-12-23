@@ -1074,7 +1074,6 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         <nav className="sb-nav" aria-label="Menu">
           <div className="sb-scroll">
             <div className="sb-section">
-              <p className="sb-group">Menu Utama</p>
               {sidebarItems.map((item) => {
                 if (item.kind === 'page') {
                   const page = item.page;
