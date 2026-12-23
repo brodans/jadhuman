@@ -209,7 +209,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
               dragRef.current.moved = false;
             }}
             style={{ top: `${fabY}px` }}
-            className="developer-inspector-layer fixed right-4 z-[500] flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xl ring-1 ring-slate-700/80 touch-none select-none active:scale-95 transition-transform"
+            className="developer-inspector-layer fixed right-4 z-[500] flex items-center gap-2 rounded-full border border-[var(--app-border)] bg-[var(--app-card)] px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--app-fg)] shadow-[0_14px_34px_-14px_rgba(3,55,102,0.5)] touch-none select-none transition-all active:scale-95"
             onMouseDown={(event) => {
               dragRef.current = {
                 active: true,
@@ -228,54 +228,63 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
               };
             }}
           >
-            <Code2 className="h-3.5 w-3.5 text-blue-400" />
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--app-accent)] text-[var(--app-primary)]">
+              <Code2 className="h-3.5 w-3.5" />
+            </span>
             <span>Dev</span>
           </button>
         )}
 
-        {/* Mobile Fullscreen Drawer Overlay */}
+        {/* Mobile Drawer Overlay */}
         {mobileOpen && (
           <>
             <button
               type="button"
               aria-label="Tutup panel developer"
-              className="developer-inspector-layer fixed inset-0 z-[499] bg-slate-950/60 backdrop-blur-sm animate-fade-in"
+              className="developer-inspector-layer fixed inset-0 z-[499] bg-[var(--shell-frame)]/45 backdrop-blur-sm animate-fade-in"
               onClick={() => setMobileOpen(false)}
             />
 
-            <aside className="developer-inspector-layer fixed inset-0 z-[500] flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-950 text-slate-200 font-sans shadow-2xl animate-pop-in">
+            <aside
+              className="developer-inspector-layer fixed inset-x-2 z-[500] flex flex-col overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] text-[var(--app-fg)] font-sans shadow-[0_24px_60px_-18px_rgba(3,55,102,0.55)] animate-pop-in"
+              style={{ top: 'max(12px, env(safe-area-inset-top))', bottom: 'max(8px, env(safe-area-inset-bottom))' }}
+            >
               {/* Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-slate-800/80 px-4 py-3 shrink-0 bg-slate-900/50">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/20">
-                    <Code2 className="h-3.5 w-3.5" />
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--app-border)] bg-[var(--app-card)] px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[var(--app-primary)]/15 bg-[var(--app-accent)] text-[var(--app-primary)]">
+                    <Code2 className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-100 truncate">
+                    <p className="truncate text-xs font-extrabold uppercase tracking-wider text-[var(--app-fg)]">
                       Network Inspector
                     </p>
-                    <p className="text-[9px] text-slate-400 font-mono">Developer Mode</p>
+                    <p className="text-[10px] text-[var(--app-muted-fg)] font-mono">Developer Mode</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                  className="grid h-8 w-8 place-items-center rounded-xl text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"
+                  aria-label="Tutup inspector"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Toolbar */}
-              <div className="flex items-center gap-2 border-b border-slate-800/80 px-3 py-2 text-[10px] font-mono shrink-0 bg-slate-900/30">
-                <span className="text-emerald-400 font-bold">{successCount} OK</span>
-                <span className="text-slate-700">/</span>
-                <span className="text-rose-400 font-bold">{errorCount} ERR</span>
+              <div className="flex shrink-0 items-center gap-2 border-b border-[var(--app-border)] bg-[var(--app-canvas)] px-3 py-2 text-[10px] font-mono">
+                <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {successCount} OK
+                </span>
+                <span className="flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-bold text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" /> {errorCount} ERR
+                </span>
                 <div className="ml-auto flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setEntries([])}
-                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                    className="grid h-8 w-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"
                     title="Bersihkan log"
                   >
                     <Eraser className="h-3.5 w-3.5" />
@@ -284,7 +293,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
                     type="button"
                     onClick={exportLog}
                     disabled={!entries.length}
-                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 transition-colors"
+                    className="grid h-8 w-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)] disabled:opacity-30"
                     title="Unduh semua log"
                   >
                     <Download className="h-3.5 w-3.5" />
@@ -293,7 +302,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
                     type="button"
                     onClick={copySelected}
                     disabled={!selectedEntry}
-                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 transition-colors"
+                    className="grid h-8 w-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)] disabled:opacity-30"
                     title="Salin detail"
                   >
                     <Clipboard className="h-3.5 w-3.5" />
@@ -302,11 +311,13 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
               </div>
 
               {/* Entries List */}
-              <div className="flex h-2/5 min-h-0 flex-col border-b border-slate-800/80 p-2">
-                <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar space-y-1.5">
+              <div className="flex h-2/5 min-h-0 shrink-0 flex-col border-b border-[var(--app-border)] bg-[var(--app-card)] p-2.5">
+                <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5 custom-scrollbar">
                   {entries.length === 0 ? (
-                    <div className="py-8 text-center text-[11px] text-slate-500">
-                      <Zap className="mx-auto mb-2 h-5 w-5 text-slate-700" />
+                    <div className="py-8 text-center text-[11px] text-[var(--app-muted-fg)]">
+                      <span className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-2xl bg-[var(--app-canvas)]">
+                        <Zap className="h-5 w-5 text-slate-300 dark:text-slate-600" />
+                      </span>
                       Belum ada komunikasi server.
                     </div>
                   ) : (
@@ -315,23 +326,23 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
                         key={entry.id}
                         type="button"
                         onClick={() => setSelectedId(entry.id)}
-                        className={`w-full rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                        className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${
                           selectedEntry?.id === entry.id
-                            ? 'border-slate-600 bg-slate-800/90 text-slate-100'
-                            : 'border-slate-800/60 bg-slate-900/40 text-slate-300 hover:bg-slate-900'
+                            ? 'border-[var(--app-primary)]/35 bg-[var(--app-accent)] text-[var(--app-fg)] shadow-sm'
+                            : 'border-transparent bg-[var(--app-canvas)] text-slate-600 hover:border-[var(--app-border)] hover:bg-[var(--app-accent)]/50 dark:text-slate-300'
                         }`}
                       >
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <span
                             className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                              entry.error ? 'bg-rose-400' : 'bg-emerald-400'
+                              entry.error ? 'bg-rose-500' : 'bg-emerald-500'
                             }`}
                           />
-                          <span className="truncate text-[10px] font-semibold font-mono tracking-tight">
+                          <span className="truncate font-mono text-[10px] font-semibold tracking-tight">
                             {entry.endpoint}
                           </span>
                         </div>
-                        <div className="mt-1 flex justify-between text-[9px] font-mono text-slate-400">
+                        <div className="mt-1 flex justify-between font-mono text-[9px] text-[var(--app-muted-fg)]">
                           <span>{new Date(entry.timestamp).toLocaleTimeString('id-ID')}</span>
                           <span>{entry.duration}ms</span>
                         </div>
@@ -342,48 +353,53 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
               </div>
 
               {/* Payload Inspector Area */}
-              <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-slate-950 p-3">
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--app-canvas)] p-3">
                 {selectedEntry ? (
                   <>
-                    <div className="flex items-center justify-between pb-2">
+                    <div className="flex shrink-0 items-center justify-between pb-2">
                       <span
-                        className={`rounded px-2 py-0.5 text-[9px] font-bold font-mono ${
+                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-bold ${
                           selectedEntry.error
-                            ? 'bg-rose-500/15 text-rose-300 border border-rose-500/20'
-                            : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20'
+                            ? 'border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300'
                         }`}
                       >
                         {selectedEntry.error ? 'ERROR' : 'RESPONSE'} · {selectedEntry.status ?? '-'}
                       </span>
-                      <span className="text-[9px] font-mono text-slate-400">{selectedEntry.duration} ms</span>
+                      <span className="font-mono text-[9px] text-[var(--app-muted-fg)]">{selectedEntry.duration} ms</span>
                     </div>
 
-                    <div className="mt-2 grid min-h-0 flex-1 grid-rows-2 gap-3">
+                    <div className="mt-1 grid min-h-0 flex-1 grid-rows-2 gap-3">
                       <section className="flex min-h-0 flex-col">
-                        <h3 className="mb-1 flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-blue-400 font-mono">
+                        <h3 className="mb-1.5 flex shrink-0 items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--app-primary)]">
                           <ChevronDown className="h-3 w-3" /> Request Payload
                         </h3>
-                        <pre className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 text-[10px] leading-relaxed text-slate-300 font-mono custom-scrollbar">
+                        <pre className="min-h-0 flex-1 overflow-auto rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 font-mono text-[10px] leading-relaxed text-slate-700 shadow-sm custom-scrollbar dark:text-slate-300">
                           {formatPayload(selectedEntry.payload)}
                         </pre>
                       </section>
 
                       <section className="flex min-h-0 flex-col">
                         <h3
-                          className={`mb-1 flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wider font-mono ${
-                            selectedEntry.error ? 'text-rose-400' : 'text-emerald-400'
+                          className={`mb-1.5 flex shrink-0 items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider ${
+                            selectedEntry.error
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-emerald-600 dark:text-emerald-400'
                           }`}
                         >
                           <ChevronUp className="h-3 w-3" /> Response Output
                         </h3>
-                        <pre className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 text-[10px] leading-relaxed text-slate-300 font-mono custom-scrollbar">
+                        <pre className="min-h-0 flex-1 overflow-auto rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 font-mono text-[10px] leading-relaxed text-slate-700 shadow-sm custom-scrollbar dark:text-slate-300">
                           {responsePreview}
                         </pre>
                       </section>
                     </div>
                   </>
                 ) : (
-                  <div className="flex flex-1 items-center justify-center text-[11px] text-slate-500">
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-[11px] text-[var(--app-muted-fg)]">
+                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[var(--app-card)] shadow-sm">
+                      <Code2 className="h-4 w-4 text-[var(--app-primary)]" />
+                    </span>
                     Pilih request untuk melihat detail.
                   </div>
                 )}
@@ -391,7 +407,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
 
               {/* Toast Alert */}
               {copied && (
-                <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-xl animate-pop-in">
+                <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-[var(--app-primary)] px-3.5 py-1.5 text-[10px] font-bold text-white shadow-xl animate-pop-in">
                   <Check className="h-3.5 w-3.5" /> Tersalin ke clipboard
                 </div>
               )}
@@ -402,44 +418,43 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
     );
   }
 
-  // ─── TAMPILAN DESKTOP (≥ 1024px Sidebar) ──────────────────────────────────
+  // ─── TAMPILAN DESKTOP (≥ 1024px Panel Samping) ─────────────────────────────
   return (
     <aside
-      className="developer-inspector-layer relative z-30 h-full shrink-0 border-l border-slate-800 bg-slate-950 text-slate-200 font-sans shadow-2xl transition-all duration-150 select-none"
+      className="developer-inspector-layer relative z-30 ml-3 flex h-full shrink-0 select-none flex-col overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] text-[var(--app-fg)] font-sans shadow-[0_18px_44px_-20px_rgba(3,55,102,0.28)] transition-all duration-150"
       style={{ width: `${panelWidth}px`, maxWidth: 'min(68vw, 680px)' }}
     >
-      <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex h-full min-h-0 flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800/80 px-4 py-3 shrink-0 bg-slate-900/40">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/20">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--app-border)] bg-[var(--app-card)] px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[var(--app-primary)]/15 bg-[var(--app-accent)] text-[var(--app-primary)]">
               <Code2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-black uppercase tracking-wider text-slate-100 truncate">
+              <p className="truncate text-xs font-black uppercase tracking-wider text-[var(--app-fg)]">
                 Network Inspector
               </p>
-              <p className="text-[10px] text-slate-400 font-mono">Developer Mode</p>
+              <p className="text-[10px] text-[var(--app-muted-fg)] font-mono">Developer Mode</p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold">
-            <span className="text-emerald-400">{successCount} OK</span>
-            <span className="text-slate-700">/</span>
-            <span className="text-rose-400">{errorCount} ERR</span>
+          <div className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-bold">
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">{successCount} OK</span>
+            <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">{errorCount} ERR</span>
           </div>
         </div>
 
         {/* Toolbar Bar */}
-        <div className="flex items-center gap-2 border-b border-slate-800/80 px-3 py-2 shrink-0 bg-slate-900/20">
-          <span className="flex items-center gap-1.5 text-[10px] font-mono text-emerald-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> LIVE
+        <div className="flex shrink-0 items-center gap-2 border-b border-[var(--app-border)] bg-[var(--app-canvas)] px-3 py-2">
+          <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" /> LIVE
           </span>
-          <span className="text-[10px] text-slate-400 font-mono">{entries.length} requests</span>
+          <span className="font-mono text-[10px] text-[var(--app-muted-fg)]">{entries.length} requests</span>
           <div className="ml-auto flex items-center gap-1">
             <button
               type="button"
               onClick={() => setEntries([])}
-              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"
               title="Bersihkan log"
             >
               <Eraser className="h-3.5 w-3.5" />
@@ -448,7 +463,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
               type="button"
               onClick={exportLog}
               disabled={!entries.length}
-              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 transition-colors"
+              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)] disabled:opacity-30"
               title="Unduh semua log"
             >
               <Download className="h-3.5 w-3.5" />
@@ -457,7 +472,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
               type="button"
               onClick={copySelected}
               disabled={!selectedEntry}
-              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 transition-colors"
+              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)] disabled:opacity-30"
               title="Salin detail"
             >
               <Clipboard className="h-3.5 w-3.5" />
@@ -465,7 +480,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
             <button
               type="button"
               onClick={closeInspector}
-              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"
               title="Tutup Developer Inspector"
             >
               <X className="h-3.5 w-3.5" />
@@ -474,12 +489,14 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
         </div>
 
         {/* Main Content Pane */}
-        <div className="flex-1 min-h-0 flex divide-x divide-slate-800/80">
+        <div className="flex min-h-0 flex-1 divide-x divide-[var(--app-border)]">
           {/* Left Side: Entries List */}
-          <div className="w-[42%] min-w-0 overflow-y-auto custom-scrollbar">
+          <div className="w-[42%] min-w-0 space-y-1 overflow-y-auto bg-[var(--app-card)] p-2 custom-scrollbar">
             {entries.length === 0 ? (
-              <div className="p-5 text-center text-[11px] text-slate-500">
-                <Zap className="mx-auto mb-2 h-5 w-5 text-slate-700" />
+              <div className="p-5 text-center text-[11px] text-[var(--app-muted-fg)]">
+                <span className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-2xl bg-[var(--app-canvas)]">
+                  <Zap className="h-5 w-5 text-slate-300 dark:text-slate-600" />
+                </span>
                 Belum ada data request server.
               </div>
             ) : (
@@ -488,23 +505,23 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
                   key={entry.id}
                   type="button"
                   onClick={() => setSelectedId(entry.id)}
-                  className={`w-full border-b border-slate-800/50 px-3 py-2.5 text-left transition-colors ${
+                  className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${
                     selectedEntry?.id === entry.id
-                      ? 'bg-slate-800/80 text-slate-100'
-                      : 'text-slate-300 hover:bg-slate-900/60'
+                      ? 'border-[var(--app-primary)]/35 bg-[var(--app-accent)] text-[var(--app-fg)] shadow-sm'
+                      : 'border-transparent bg-[var(--app-canvas)] text-slate-600 hover:border-[var(--app-border)] hover:bg-[var(--app-accent)]/50 dark:text-slate-300'
                   }`}
                 >
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <span
                       className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        entry.error ? 'bg-rose-400' : 'bg-emerald-400'
+                        entry.error ? 'bg-rose-500' : 'bg-emerald-500'
                       }`}
                     />
-                    <span className="truncate text-[10px] font-bold font-mono tracking-tight">
+                    <span className="truncate font-mono text-[10px] font-bold tracking-tight">
                       {entry.endpoint}
                     </span>
                   </div>
-                  <div className="mt-1 flex justify-between text-[9px] font-mono text-slate-400">
+                  <div className="mt-1 flex justify-between font-mono text-[9px] text-[var(--app-muted-fg)]">
                     <span>{new Date(entry.timestamp).toLocaleTimeString('id-ID')}</span>
                     <span>{entry.duration}ms</span>
                   </div>
@@ -514,68 +531,73 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
           </div>
 
           {/* Right Side: Request/Response Details */}
-          <div className="flex-1 min-w-0 overflow-y-auto p-3 space-y-3 custom-scrollbar bg-slate-950/40 select-text">
+          <div className="min-w-0 flex-1 space-y-3 overflow-y-auto bg-[var(--app-canvas)] p-3 select-text custom-scrollbar">
             {selectedEntry ? (
               <>
-                <div className="flex items-center justify-between pb-1">
+                <div className="flex items-center justify-between pb-0.5">
                   <span
-                    className={`rounded px-2 py-0.5 text-[9px] font-bold font-mono ${
+                    className={`rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-bold ${
                       selectedEntry.error
-                        ? 'bg-rose-500/15 text-rose-300 border border-rose-500/20'
-                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20'
+                        ? 'border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300'
                     }`}
                   >
                     {selectedEntry.error ? 'ERROR' : 'RESPONSE'} · {selectedEntry.status ?? '-'}
                   </span>
-                  <span className="text-[9px] font-mono text-slate-400">{selectedEntry.duration} ms</span>
+                  <span className="font-mono text-[9px] text-[var(--app-muted-fg)]">{selectedEntry.duration} ms</span>
                 </div>
 
                 <section>
-                  <h3 className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-blue-400 font-mono">
+                  <h3 className="mb-1.5 flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--app-primary)]">
                     <ChevronDown className="h-3 w-3" /> Request
                   </h3>
-                  <pre className="max-h-52 overflow-auto rounded-lg border border-slate-800 bg-slate-900/80 p-2.5 text-[10px] leading-relaxed text-slate-300 font-mono custom-scrollbar">
+                  <pre className="max-h-52 overflow-auto rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 font-mono text-[10px] leading-relaxed text-slate-700 shadow-sm custom-scrollbar dark:text-slate-300">
                     {formatPayload(selectedEntry.payload)}
                   </pre>
                 </section>
 
                 <section>
                   <h3
-                    className={`mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider font-mono ${
-                      selectedEntry.error ? 'text-rose-400' : 'text-emerald-400'
+                    className={`mb-1.5 flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                      selectedEntry.error
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-emerald-600 dark:text-emerald-400'
                     }`}
                   >
                     <ChevronUp className="h-3 w-3" /> Response
                   </h3>
-                  <pre className="max-h-64 overflow-auto rounded-lg border border-slate-800 bg-slate-900/80 p-2.5 text-[10px] leading-relaxed text-slate-300 font-mono custom-scrollbar">
+                  <pre className="max-h-64 overflow-auto rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 font-mono text-[10px] leading-relaxed text-slate-700 shadow-sm custom-scrollbar dark:text-slate-300">
                     {responsePreview}
                   </pre>
                 </section>
               </>
             ) : (
-              <div className="flex h-full items-center justify-center text-[11px] text-slate-500">
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-[11px] text-[var(--app-muted-fg)]">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[var(--app-card)] shadow-sm">
+                  <Code2 className="h-4 w-4 text-[var(--app-primary)]" />
+                </span>
                 Pilih request untuk melihat detail.
               </div>
             )}
           </div>
         </div>
+      </div>
 
-        {/* Resizer Handle Bar */}
-        <div
-          className="absolute inset-y-0 left-0 z-10 w-2 cursor-col-resize bg-transparent hover:bg-blue-500/20 transition-colors group"
-          onMouseDown={() => {
-            dragState.current.active = true;
-          }}
-          aria-label="Resize inspector"
-          role="separator"
-        >
-          <div className="absolute inset-y-4 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-slate-700/60 group-hover:bg-blue-400 transition-colors" />
-        </div>
+      {/* Resizer Handle Bar */}
+      <div
+        className="group absolute inset-y-6 -left-1 z-20 w-2 cursor-col-resize rounded-full transition-colors"
+        onMouseDown={() => {
+          dragState.current.active = true;
+        }}
+        aria-label="Resize inspector"
+        role="separator"
+      >
+        <div className="absolute inset-y-4 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-slate-300 transition-colors group-hover:bg-[var(--app-primary)] dark:bg-slate-700" />
       </div>
 
       {/* Copy Feedback Toast */}
       {copied && (
-        <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-xl animate-pop-in">
+        <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-[var(--app-primary)] px-3.5 py-1.5 text-[10px] font-bold text-white shadow-xl animate-pop-in">
           <Check className="h-3.5 w-3.5" /> Tersalin ke clipboard
         </div>
       )}
