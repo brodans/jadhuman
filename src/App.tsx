@@ -82,8 +82,8 @@ const PAGES = [
   { id: 'tabIzin', icon: FileCheck, label: 'Izin/Cuti', component: Izin, path: '/izin-cuti' },
   { id: 'tabLogPresensiInstansi', icon: Building2, label: 'History Presensi Instansi', component: LogPresensiInstansi, path: '/history-presensi-instansi' },
   { id: 'tabDatabase', icon: DatabaseIcon, label: 'Database Pegawai', component: Database, path: '/database-pegawai' },
-  { id: 'tabUnor', icon: Network, label: 'Struktur', component: Unor, path: '/struktur-organisasi' },
-  { id: 'tabLokasi', icon: MapPin, label: 'Lokasi', component: Lokasi, path: '/lokasi-instansi' },
+  { id: 'tabUnor', icon: Network, label: 'Struktur Instansi', component: Unor, path: '/struktur-instansi' },
+  { id: 'tabLokasi', icon: MapPin, label: 'Lokasi Instansi', component: Lokasi, path: '/lokasi-instansi' },
   { id: 'tabReport', icon: FileText, label: 'Laporan', component: Laporan, path: '/laporan' },
   { id: 'tabAutomasi', icon: Bot, label: 'Automasi', component: Automasi, path: '/automasi' }
 ];
@@ -976,6 +976,18 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     window.addEventListener('close-developer-inspector', closeInspector);
     return () => window.removeEventListener('close-developer-inspector', closeInspector);
   }, [setDeveloperMode]);
+
+  React.useEffect(() => {
+    if (developerMode && window.innerWidth >= 1024) setIsSidebarExpanded(false);
+  }, [developerMode]);
+
+  React.useEffect(() => {
+    const onCollapse = () => {
+      if (window.innerWidth >= 1024) setIsSidebarExpanded(false);
+    };
+    window.addEventListener('jadhuman:collapse-sidebar', onCollapse);
+    return () => window.removeEventListener('jadhuman:collapse-sidebar', onCollapse);
+  }, []);
 
   React.useEffect(() => {
     if (!isMobileMenuOpen) return;

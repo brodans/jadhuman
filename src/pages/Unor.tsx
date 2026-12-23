@@ -847,7 +847,6 @@ export default function Unor({ view = 'struktur' }: { view?: 'struktur' | 'lokas
 
 
 
-  const activeFilters = (tipeFilter ? 1 : 0) + (debouncedSearch ? 1 : 0);
 
   return (
     <div className="bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
@@ -877,28 +876,29 @@ export default function Unor({ view = 'struktur' }: { view?: 'struktur' | 'lokas
               <div className="flex flex-wrap gap-2 items-center">
                 <div className="relative">
                   <button type="button" aria-haspopup="menu" aria-expanded={showFilter} onClick={() => setShowFilter(p => !p)}
-                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${activeFilters > 0 ? 'bg-blue-600 text-white border-blue-700 shadow' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
-                    <Filter className="w-4 h-4" /> Tipe SKPD
-                    {activeFilters > 0 && <span className="bg-white text-blue-600 rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center">{activeFilters}</span>}
-                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showFilter ? 'rotate-180' : ''}`} />
+                    className={`flex min-w-[170px] items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${tipeFilter ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-300 dark:border-blue-700/50' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <Filter className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{tipeFilter || 'Semua Tipe SKPD'}</span>
+                    </span>
+                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${showFilter ? 'rotate-180' : ''}`} />
                   </button>
                   {showFilter && (
-                    <div role="menu" aria-label="Filter tipe SKPD" className="absolute right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2 z-20 w-52 space-y-1">
-                      <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide px-1">Tipe SKPD</p>
+                    <div role="menu" aria-label="Filter tipe SKPD" className="absolute right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-1.5 z-20 w-56 space-y-0.5">
+                      <button type="button" role="menuitemradio" aria-checked={tipeFilter === ''}
+                        onClick={() => { setTipeFilter(''); setShowFilter(false); }}
+                        className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-sm text-left cursor-pointer transition-colors ${tipeFilter === '' ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+                        Semua Tipe SKPD
+                        {tipeFilter === '' && <Check className="w-4 h-4" />}
+                      </button>
                       {tipeOptions.map(t => (
                         <button key={t} type="button" role="menuitemradio" aria-checked={tipeFilter === t}
                           onClick={() => { setTipeFilter(current => current === t ? '' : t); setShowFilter(false); }}
-                          className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-left cursor-pointer transition-colors ${tipeFilter === t ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+                          className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-sm text-left cursor-pointer transition-colors ${tipeFilter === t ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
                           {t}
                           {tipeFilter === t && <Check className="w-4 h-4" />}
                         </button>
                       ))}
-                      {activeFilters > 0 && (
-                        <button onClick={() => { setTipeFilter(''); setSearch(''); setShowFilter(false); }}
-                          className="w-full text-xs text-red-500 hover:text-red-700 font-semibold text-left py-1 px-1 cursor-pointer">
-                          Hapus semua filter
-                        </button>
-                      )}
                     </div>
                   )}
                 </div>

@@ -727,14 +727,16 @@ export default function ReviewProduktivitas() {
             <button
               onClick={() => handleFetchReview()}
               disabled={loading}
-              className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer text-sm"
+              className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-4 sm:px-6 py-2.5 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer text-sm shrink-0"
+              aria-label={loading ? 'Memuat' : 'Cek Produktivitas'}
+              title={loading ? 'Memuat' : 'Cek Produktivitas'}
             >
               {loading ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
               ) : (
                 <Search className="w-4 h-4" />
               )}
-              <span>{loading ? 'Memuat...' : 'Cek Produktivitas'}</span>
+              <span className="hidden sm:inline">{loading ? 'Memuat...' : 'Cek Produktivitas'}</span>
             </button>
           </div>
 
@@ -791,10 +793,12 @@ export default function ReviewProduktivitas() {
               <button
                 onClick={() => handleFetchReview()}
                 disabled={loading}
-                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer text-sm"
+                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold px-4 sm:px-6 py-2.5 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer text-sm shrink-0"
+                aria-label={loading ? 'Memuat' : 'Cek Produktivitas'}
+                title={loading ? 'Memuat' : 'Cek Produktivitas'}
               >
                 {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                <span>{loading ? 'Memuat...' : 'Cek Produktivitas'}</span>
+                <span className="hidden sm:inline">{loading ? 'Memuat...' : 'Cek Produktivitas'}</span>
               </button>
             </div>
           )}
@@ -1006,19 +1010,25 @@ export default function ReviewProduktivitas() {
                   <button
                     onClick={handleOpenBatchModal}
                     disabled={batchModalOpen && batchPhase === 'processing'}
-                    className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-sm shadow-emerald-600/10 transition-all cursor-pointer"
+                    className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-sm shadow-emerald-600/10 transition-all cursor-pointer"
                     title="Setujui semua aktivitas pending secara massal"
+                    aria-label="Setujui semua pending"
                   >
                     {batchModalOpen && batchPhase === 'processing' ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     ) : (
                       <CheckCircle className="w-3.5 h-3.5" />
                     )}
-                    <span>
+                    <span className="hidden sm:inline">
                       {batchModalOpen && batchPhase === 'processing'
                         ? `Memproses (${batchProgress.current}/${batchProgress.total})...` 
                         : `Setujui Semua Pending (${localStats.pending})`
                       }
+                    </span>
+                    <span className="sm:hidden">
+                      {batchModalOpen && batchPhase === 'processing'
+                        ? `${batchProgress.current}/${batchProgress.total}`
+                        : `Setujui (${localStats.pending})`}
                     </span>
                   </button>
                 )}

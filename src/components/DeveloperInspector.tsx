@@ -115,17 +115,18 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
     if (!enabled || typeof window === 'undefined' || window.innerWidth < 1024) return;
     const handleMove = (event: MouseEvent) => {
       if (!dragState.current.active) return;
+      window.dispatchEvent(new CustomEvent('jadhuman:collapse-sidebar'));
       const nextWidth = Math.min(Math.max(window.innerWidth - event.clientX, 340), 720);
       setPanelWidth(nextWidth);
     };
-    const handleStop = () => {
+    const stop = () => {
       dragState.current.active = false;
     };
     window.addEventListener('mousemove', handleMove);
-    window.addEventListener('mouseup', handleStop);
+    window.addEventListener('mouseup', stop);
     return () => {
       window.removeEventListener('mousemove', handleMove);
-      window.removeEventListener('mouseup', handleStop);
+      window.removeEventListener('mouseup', stop);
     };
   }, [enabled]);
 
@@ -588,6 +589,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
         className="group absolute inset-y-6 -left-1 z-20 w-2 cursor-col-resize rounded-full transition-colors"
         onMouseDown={() => {
           dragState.current.active = true;
+          window.dispatchEvent(new CustomEvent('jadhuman:collapse-sidebar'));
         }}
         aria-label="Resize inspector"
         role="separator"
