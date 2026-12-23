@@ -977,6 +977,22 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     return () => window.removeEventListener('close-developer-inspector', closeInspector);
   }, [setDeveloperMode]);
 
+  React.useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [isMobileMenuOpen]);
+
   const activePageData = (() => {
     const found = PAGES.find(page => page.id === activePage);
     if (!found) return visiblePages[0] || PAGES[0];
@@ -1000,7 +1016,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       {/* Sidebar — gaya warna & model mengikuti SIPD Kemendagri */}
       <aside
         aria-label="Navigasi utama"
-        className={`sb ${!isExpanded ? 'is-collapsed' : ''} fixed inset-y-0 left-0 lg:relative lg:inset-y-auto lg:left-auto flex flex-col h-full max-w-[85vw] transition-all duration-300 ease-in-out z-40 shadow-2xl lg:shadow-none ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+        className={`sb ${!isExpanded ? 'is-collapsed' : ''} ${isMobileMenuOpen ? 'is-mobile-open' : ''} flex flex-col h-full z-40`}
       >
         {/* Floating toggle buka/tutup sidebar */}
         <button
@@ -1157,7 +1173,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {isMobileMenuOpen && (
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-30 lg:hidden"
+            className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-50 lg:hidden"
             onClick={() => setIsMobileMenuOpen(false)}
           />
         )}
@@ -1167,7 +1183,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       <div className={`flex-1 flex flex-col min-w-0 h-[100dvh] lg:h-auto relative overflow-hidden bg-[var(--app-canvas)] lg:rounded-[22px] lg:border lg:border-white/10 lg:shadow-[0_18px_44px_-20px_rgba(3,55,102,0.28)] transition-all duration-300 ${isMobileMenuOpen ? 'blur-sm pointer-events-none lg:blur-none lg:pointer-events-auto' : ''}`}>
         
         {/* Header */}
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--app-border)]/70 bg-[var(--app-canvas)] px-3 py-2.5 transition-colors duration-300 sm:px-4 lg:flex-nowrap lg:py-3 lg:pl-6 lg:pr-5 z-20">
+        <header className="app-mobile-header flex shrink-0 items-center justify-between gap-2 border-b border-[var(--app-border)]/70 bg-[var(--app-canvas)] px-3 py-2.5 transition-colors duration-300 sm:gap-3 sm:px-4 lg:py-3 lg:pl-6 lg:pr-5 z-20">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
             <button
               type="button"
@@ -1193,7 +1209,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
             </nav>
           </div>
           
-          <div className="flex basis-full items-center justify-end gap-2 sm:gap-2.5 lg:basis-auto">
+          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2.5">
             <Clock />
             
             {/* Akun Dropdown */}
@@ -1261,7 +1277,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
 
         {/* Scrollable Page Content */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto custom-scrollbar relative">
-          <main className="flex-1 min-w-0 overflow-x-hidden px-4 py-5 sm:px-6 lg:py-5 w-full">
+          <main className="app-mobile-main flex-1 min-w-0 overflow-x-hidden px-4 py-5 sm:px-6 lg:py-5 w-full">
             <div className="mx-auto min-w-0 w-full max-w-[1600px]">
               <PageErrorBoundary key={activePageData.id} pageId={activePageData.id}>
                 <Suspense fallback={<PageLoading pageId={activePageData.id} />}>
