@@ -529,16 +529,6 @@ export default function Presensi() {
     <>
       <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
       
-      <div className="flex items-center gap-3 mb-6 relative z-10">
-        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400">
-          <Calendar className="w-5 h-5" />
-        </div>
-        <div>
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">Presensi</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Unggah atau ambil foto untuk presensi</p>
-        </div>
-      </div>
-
       {/* Pegawai Search Section - hanya tampil jika canSearchPegawai */}
       {canSearchPegawai ? (
       <div className="bg-slate-50 dark:bg-slate-900/40 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 mb-4 space-y-4 relative z-40">

@@ -165,8 +165,7 @@ function IzinForm() {
     return <ServerDataNotice message="Menu Izin/Cuti membutuhkan data pegawai dari server. Buka Beranda agar sesi server termuat, lalu coba buka menu ini lagi." />;
   }
   return (
-    <div className="w-full mx-auto space-y-5 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-      <h3 className="text-lg font-bold text-slate-800 dark:text-white border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2"><FilePlus className="w-5 h-5 text-blue-500" /> Pengajuan Izin / Cuti</h3>
+    <div className="w-full space-y-5">
       {canSearchPegawai ? <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50 relative z-30"><div className="flex flex-col md:flex-row md:items-center justify-between gap-4"><div><p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Pengajuan Untuk</p><p className="text-sm font-bold text-slate-800 dark:text-slate-200">{selectedPegawai ? selectedPegawai.nama : pegawai.nama}</p><p className="text-xs text-slate-500">NIP: {selectedPegawai ? selectedPegawai.nip : pegawai.nip}</p></div><div className="relative w-full md:w-80" ref={pegawaiDropdownRef}><Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" /><input value={searchPegawai} onChange={event => { setSearchPegawai(event.target.value); setShowPegawaiDropdown(true); }} onFocus={() => setShowPegawaiDropdown(true)} placeholder="Cari nama, NIP, atau jabatan..." className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-14 py-2 text-xs font-bold" />{selectedPegawai && <button type="button" onClick={() => { setSelectedPegawai(null); setSearchPegawai(''); }} className="absolute right-3 top-2 text-[10px] font-bold text-rose-500">Reset</button>}{showPegawaiDropdown && <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">{filteredPegawai.slice(0, 10).map((item: any) => <button key={item.id} type="button" onClick={() => { setSelectedPegawai(item); setSearchPegawai(''); setShowPegawaiDropdown(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700"><span className="block text-xs font-bold">{item.nama}</span><span className="block text-[10px] text-slate-400">NIP: {item.nip || '-'}{(item.jabatan || item.nama_jabatan) ? ` • ${item.jabatan || item.nama_jabatan}` : ''}</span>{item.nama_instansi && <span className="block text-[10px] text-slate-400 truncate">{item.nama_instansi}</span>}</button>)}</div>}</div></div></div> : <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl"><p className="text-xs font-bold">{pegawai.nama}</p><p className="text-xs text-slate-500">{pegawai.nip}</p></div>}
       <div ref={jenisDropdownRef}><label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Jenis Izin / Cuti <span className="text-red-500">*</span></label><button type="button" onClick={() => setJenisDropdownOpen(value => !value)} disabled={loadingJenis} className="w-full flex items-center justify-between bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 text-sm text-left"><span>{loadingJenis ? 'Memuat jenis izin...' : selectedJenisNama || 'Pilih jenis izin / cuti'}</span>{loadingJenis ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronDown className="w-4 h-4" />}</button>{jenisDropdownOpen && <div className="mt-1 max-h-56 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl">{jenisIzinList.map(item => <button key={item.id} type="button" onClick={() => { setForm(prev => ({ ...prev, id_jenis_ijin_cuti: item.id })); setJenisDropdownOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 dark:hover:bg-slate-700">{item.nama}</button>)}</div>}</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><DatePicker label="Tanggal Mulai *" value={form.tgl_mulai} onChange={value => setForm(prev => ({ ...prev, tgl_mulai: value }))} /><DatePicker label="Tanggal Selesai *" value={form.tgl_selesai} onChange={value => setForm(prev => ({ ...prev, tgl_selesai: value }))} /></div>
@@ -353,32 +352,48 @@ export default function Izin() {
   }
 
   return (
-    <div className="w-full mx-auto space-y-4 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-      <h3 className="text-lg font-bold text-slate-800 dark:text-white border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-        <FileCheck className="w-5 h-5 text-blue-500" /> Izin / Cuti
-      </h3>
-
-      <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl" role="tablist" aria-label="Menu Izin/Cuti">
-        {canPengajuan && <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'pengajuan'}
-          onClick={() => setActiveTab('pengajuan')}
-          className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-colors ${activeTab === 'pengajuan' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
-        >
-          <FilePlus className="w-4 h-4" /> Pengajuan Izin / Cuti
-        </button>}
-        {canHistory && <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'history'}
-          onClick={() => setActiveTab('history')}
-          className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-colors ${activeTab === 'history' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
-        >
-          <FileCheck className="w-4 h-4" /> History Izin
-        </button>}
+    <div className="w-full min-w-0 mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col relative z-20">
+      {/* Tab Navigation */}
+      <div className="flex border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 relative z-10 rounded-t-3xl" role="tablist" aria-label="Menu Izin/Cuti">
+        {canPengajuan && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'pengajuan'}
+            onClick={() => setActiveTab('pengajuan')}
+            className={`min-w-0 flex-1 px-2 py-3.5 sm:py-4 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all duration-300 relative ${
+              activeTab === 'pengajuan'
+                ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/10'
+                : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50'
+            }`}
+          >
+            <FilePlus className="w-4 h-4" /> Pengajuan Izin / Cuti
+            {activeTab === 'pengajuan' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t-full"></div>
+            )}
+          </button>
+        )}
+        {canHistory && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'history'}
+            onClick={() => setActiveTab('history')}
+            className={`min-w-0 flex-1 px-2 py-3.5 sm:py-4 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition-all duration-300 relative ${
+              activeTab === 'history'
+                ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/10'
+                : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50'
+            }`}
+          >
+            <FileCheck className="w-4 h-4" /> History Izin
+            {activeTab === 'history' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t-full"></div>
+            )}
+          </button>
+        )}
       </div>
 
+      <div className="p-4 sm:p-6">
       {activeTab === 'pengajuan' && canPengajuan ? <IzinForm /> : canHistory ? <>
 
       {/* Search Pegawai Section - hanya tampil jika punya izin */}
@@ -559,6 +574,7 @@ export default function Izin() {
         <ImageLightbox src={modalImg.src} title={modalImg.title} onClose={() => setModalImg(null)} />
       )}
       </> : null}
+      </div>
     </div>
   );
 }

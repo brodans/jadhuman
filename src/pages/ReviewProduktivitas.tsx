@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { 
-  BarChart3, Search, User, Key, ShieldAlert, Layers, CheckCircle, 
+  Search, User, Key, ShieldAlert, Layers, CheckCircle,
   Clock, FileText, Check, X, Eye, RefreshCw, Briefcase, ChevronRight, AlertCircle, Edit3, Loader2
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
@@ -684,13 +684,7 @@ export default function ReviewProduktivitas() {
   };
 
   return (
-    <div className="w-full mx-auto space-y-5 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm relative">
-      
-      {/* Tab Title */}
-      <h3 className="text-lg font-bold text-slate-800 dark:text-white border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-        <BarChart3 className="w-5 h-5 text-blue-500 animate-pulse" /> Review Produktivitas Pegawai
-      </h3>
-
+    <div className="w-full mx-auto space-y-5 bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm relative">
       {/* Input Section */}
       <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
         <div className={`space-y-2 relative ${showPegawaiDropdown ? 'z-[60]' : 'z-20'}`} ref={pegawaiDropdownRef}>

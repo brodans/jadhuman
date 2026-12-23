@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, Search, AlertTriangle } from 'lucide-react';
+import { Search, AlertTriangle } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
 import DatePicker from '../components/ui/DatePicker';
@@ -143,11 +143,7 @@ export default function LogProduktivitas() {
   }
 
   return (
-    <div className="w-full mx-auto space-y-4 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-      <h3 className="text-lg font-bold text-slate-800 dark:text-white border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-        <Activity className="w-5 h-5 text-blue-500" /> Tarik Log Produktivitas
-      </h3>
-
+    <div className="w-full mx-auto space-y-4 bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm">
       {/* Search Pegawai Section - hanya tampil jika punya izin */}
       {canSearchProduktivitas ? (
       <div className={`mb-6 p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50 relative ${showPegawaiDropdown ? 'z-[60]' : 'z-30'}`}>
