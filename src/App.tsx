@@ -2,7 +2,7 @@ import React, { Suspense, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
-  Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X, 
+  Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X, Search,
   Edit3, BarChart3, Building2, Network, Bot, Settings, KeyRound, Code2, Shield
 } from 'lucide-react';
 import { useDarkMode } from './hooks/useDarkMode';
@@ -82,6 +82,28 @@ const PAGES = [
   { id: 'tabUnor', icon: Network, label: 'Struktur Instansi', component: Unor, path: '/struktur-organisasi' },
   { id: 'tabReport', icon: FileText, label: 'Laporan', component: Laporan, path: '/laporan' },
   { id: 'tabAutomasi', icon: Bot, label: 'Automasi', component: Automasi, path: '/automasi' }
+];
+
+const PAGE_TONES: Record<string, string> = {
+  tabLogin: 'home',
+  tabAbsen: 'cart',
+  tabLog: 'file',
+  tabInputAktivitas: 'tag',
+  tabAktivitas: 'chart',
+  tabReview: 'ref',
+  tabIzin: 'wallet',
+  tabLogPresensiInstansi: 'folder',
+  tabDatabase: 'gear',
+  tabUnor: 'swap',
+  tabReport: 'user',
+  tabAutomasi: 'gear',
+};
+
+const SIDEBAR_GROUPS = [
+  { label: 'Menu Utama', ids: ['tabLogin', 'tabAbsen', 'tabLog', 'tabIzin'] },
+  { label: 'Produktivitas', ids: ['tabInputAktivitas', 'tabAktivitas', 'tabReview'] },
+  { label: 'Data & Instansi', ids: ['tabLogPresensiInstansi', 'tabDatabase', 'tabUnor', 'tabReport'] },
+  { label: 'Otomasi', ids: ['tabAutomasi'] },
 ];
 
 function Clock() {
@@ -709,6 +731,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   const { pegawai, setPegawai, setConfig, setLoginForm, activePage, setActivePage, tabPermissions, currentUser, userRole, setCurrentUser, autoLoginTrigger, developerMode, setDeveloperMode } = useAppContext();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [sidebarQuery, setSidebarQuery] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
@@ -720,6 +743,22 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     if (page.id === 'tabLogin') return true; // Beranda selalu aktif
     return (tabPermissions as any)[page.id] === true;
   }), [userRole, tabPermissions]);
+
+  const sidebarQueryNormalized = sidebarQuery.trim().toLowerCase();
+  const sidebarSections = React.useMemo(() => {
+    const knownIds = new Set(SIDEBAR_GROUPS.flatMap(group => group.ids));
+    const matchesQuery = (label: string) => !sidebarQueryNormalized || label.toLowerCase().includes(sidebarQueryNormalized);
+    const sections = SIDEBAR_GROUPS.map(group => ({
+      label: group.label,
+      pages: group.ids
+        .map(id => visiblePages.find(page => page.id === id))
+        .filter((page): page is typeof PAGES[number] => Boolean(page))
+        .filter(page => matchesQuery(page.label)),
+    }));
+    const rest = visiblePages.filter(page => !knownIds.has(page.id) && matchesQuery(page.label));
+    if (rest.length > 0) sections.push({ label: 'Lainnya', pages: rest });
+    return sections.filter(section => section.pages.length > 0);
+  }, [visiblePages, sidebarQueryNormalized]);
 
   React.useEffect(() => {
     if (visiblePages.length === 0) return;
@@ -912,80 +951,141 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   return (
     <div className="bg-slate-50 dark:bg-[#0B1120] text-slate-800 dark:text-slate-200 font-sans h-[100dvh] w-full flex transition-colors duration-300 overflow-hidden relative">
       
-      {/* Sidebar - Preserved Layout Structure */}
-      <aside className={`bg-[#0F172A] dark:bg-[#070B14] border-r border-slate-800/50 flex flex-col h-full fixed inset-y-0 left-0 lg:relative lg:inset-y-auto lg:left-auto lg:flex transition-all duration-300 ease-in-out z-40 shadow-2xl lg:shadow-none ${isSidebarExpanded ? 'w-64' : 'w-[84px]'} ${isMobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'}`}>
-        
+      {/* Sidebar — gaya warna & model mengikuti SIPD Kemendagri */}
+      <aside
+        aria-label="Navigasi utama"
+        className={`sb ${!isExpanded ? 'is-collapsed' : ''} fixed inset-y-0 left-0 lg:relative lg:inset-y-auto lg:left-auto flex flex-col h-full transition-all duration-300 ease-in-out z-40 shadow-2xl lg:shadow-none ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+      >
         {/* Sidebar Header */}
-        <div className="h-[72px] flex items-center px-4 border-b border-slate-800/60 justify-between shrink-0 overflow-hidden">
-          <div className="flex items-center min-w-0 gap-3 flex-1">
-            <div className="relative flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 dark:bg-slate-800 border border-slate-700 text-slate-100">
-              <AppLogo className="w-7 h-7" />
-              <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#0F172A] dark:border-[#070B14] transition-all duration-300 ease-out ${!isExpanded ? 'opacity-100 scale-100' : 'opacity-0 scale-75'} ${userRole === 'admin' ? 'bg-indigo-400' : 'bg-slate-400'}`} aria-hidden="true" />
-            </div>
-            <div className={`min-w-0 overflow-hidden transition-all duration-300 ease-out ${isExpanded ? 'max-w-[150px] opacity-100 translate-x-0' : 'max-w-0 opacity-0 -translate-x-1'}`}>
-              <span className="block whitespace-nowrap font-bold text-lg tracking-tight text-white font-display leading-tight">JADHUMAN</span>
-              <span className={`inline-flex mt-1 items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${userRole === 'admin' ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/20' : 'bg-slate-700/70 text-slate-300 border border-slate-600/50'}`}>
-                {userRole === 'admin' ? 'Admin' : 'User'}
-              </span>
-            </div>
+        <div className="sb-top">
+          <button
+            type="button"
+            className="sb-brand"
+            onClick={() => {
+              if (visiblePages.some(page => page.id === 'tabLogin')) {
+                setActivePage('tabLogin');
+                setIsMobileMenuOpen(false);
+              }
+            }}
+            aria-label="JADHUMAN, ke Beranda"
+          >
+            <span className="relative flex items-center flex-none">
+              <AppLogo className="sb-logo-img" />
+              <span
+                className={`sb-brand-dot ${userRole === 'admin' ? 'bg-indigo-400' : 'bg-slate-400'}`}
+                aria-hidden="true"
+              />
+            </span>
+            <span className="sb-brand-text">
+              JADHUMAN
+              <span className="sb-role">{userRole === 'admin' ? 'Admin' : 'User'}</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-label="Tutup menu"
+            className="sb-mobile-close"
+          >
+            <X aria-hidden="true" />
+          </button>
+
+          {!isExpanded && (
+            <button
+              type="button"
+              onClick={() => setIsSidebarExpanded(true)}
+              aria-label="Lebarkan sidebar"
+              aria-expanded="false"
+              className="sb-collapse"
+            >
+              <ChevronRight aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {/* Search & Collapse Tools */}
+        <div className="sb-tools">
+          <div className="sb-search">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              value={sidebarQuery}
+              onChange={(event) => setSidebarQuery(event.target.value)}
+              placeholder="Cari menu..."
+              aria-label="Cari menu"
+            />
+            {sidebarQuery && (
+              <button
+                type="button"
+                className="sb-search-clear"
+                aria-label="Hapus pencarian"
+                onClick={() => setSidebarQuery('')}
+              >
+                <X aria-hidden="true" />
+              </button>
+            )}
           </div>
-          <button onClick={() => setIsMobileMenuOpen(false)} aria-label="Tutup menu" className={`lg:hidden text-slate-400 hover:text-white flex-shrink-0 transition-all duration-200 p-1.5 rounded-lg hover:bg-slate-800 ${isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-            <X className="w-5 h-5" />
+          <button
+            type="button"
+            onClick={() => setIsSidebarExpanded(false)}
+            aria-label="Kecilkan sidebar"
+            aria-expanded="true"
+            className="sb-collapse"
+          >
+            <ChevronLeft aria-hidden="true" />
           </button>
         </div>
 
-        {/* Desktop Toggle Button */}
-        <button 
-          onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
-          aria-label={isSidebarExpanded ? "Kecilkan sidebar" : "Perbesar sidebar"}
-          className="hidden lg:flex absolute top-[84px] -right-3.5 w-7 h-7 bg-[#1E293B] dark:bg-[#0F172A] border border-slate-700/80 rounded-full items-center justify-center text-slate-400 hover:text-white shadow-lg transition-transform hover:scale-110 z-50 focus:outline-none"
-        >
-          {isSidebarExpanded ? <ChevronLeft className="w-4 h-4 ml-0.5" /> : <ChevronRight className="w-4 h-4 ml-0.5" />}
-        </button>
-        
-        {/* Navigation Links - Preserved Horizontal Alignment */}
-        <div className="flex-1 overflow-y-auto py-5 px-3.5 space-y-1.5 custom-scrollbar">
-          {visiblePages.map((page) => {
-            const isActive = page.id === activePage;
-            const Icon = page.icon;
-            return (
-              <button
-                key={page.id}
-                onClick={() => {
-                  setActivePage(page.id);
-                  setIsMobileMenuOpen(false);
-                }}
-                onMouseEnter={() => { if (page.id !== 'tabLogin') void loadPageModule(page.id); }}
-                onFocus={() => { if (page.id !== 'tabLogin') void loadPageModule(page.id); }}
-                className={`w-full h-11 relative flex items-center rounded-xl text-left font-medium transition-all duration-200 group px-3.5 ${
-                  isActive
-                    ? 'bg-blue-600/10 text-blue-400'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
-                }`}
-                title={!isExpanded ? page.label : undefined}
-              >
-                {/* Active Indicator Line */}
-                {isActive && (
-                  <motion.div layoutId="activeNav" className="absolute left-0 top-2 bottom-2 w-1 bg-blue-500 rounded-r-full" />
-                )}
-                
-                <Icon className={`w-5 h-5 shrink-0 transition-colors ${isActive ? 'text-blue-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
-                
-                <span className={`truncate text-sm transition-[max-width,opacity,margin] duration-300 ${isExpanded ? 'ml-3.5 max-w-[180px] opacity-100' : 'ml-0 max-w-0 opacity-0'}`}>{page.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        
+        {/* Navigation Links */}
+        <nav className="sb-nav" aria-label="Menu">
+          <div className="sb-scroll">
+            {sidebarSections.map((section) => (
+              <div key={section.label} className="sb-section">
+                {!sidebarQueryNormalized && <p className="sb-group">{section.label}</p>}
+                {section.pages.map((page) => {
+                  const Icon = page.icon;
+                  const isActive = page.id === activePage;
+                  return (
+                    <button
+                      key={page.id}
+                      type="button"
+                      className="sb-link"
+                      data-tone={PAGE_TONES[page.id] || 'file'}
+                      data-tip={!isExpanded ? page.label : undefined}
+                      aria-current={isActive ? 'page' : undefined}
+                      aria-label={!isExpanded ? page.label : undefined}
+                      onClick={() => {
+                        setActivePage(page.id);
+                        setIsMobileMenuOpen(false);
+                      }}
+                      onMouseEnter={() => { if (page.id !== 'tabLogin') void loadPageModule(page.id); }}
+                      onFocus={() => { if (page.id !== 'tabLogin') void loadPageModule(page.id); }}
+                    >
+                      <span className="sb-chip"><Icon aria-hidden="true" /></span>
+                      <span className="sb-label">{page.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+            {sidebarQueryNormalized && sidebarSections.length === 0 && (
+              <p className="sb-empty">Menu tidak ditemukan</p>
+            )}
+          </div>
+        </nav>
+
         {/* Logout Footer */}
-        <div className="mt-auto p-3.5 border-t border-slate-800/60 bg-gradient-to-b from-transparent to-slate-900/50 shrink-0">
+        <div className="sb-footer">
           <button
+            type="button"
             onClick={() => setIsLogoutConfirmOpen(true)}
-            className="w-full h-11 flex items-center rounded-xl text-left font-medium transition-all duration-200 group text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 px-3.5"
-            title={!isExpanded ? 'Keluar Aplikasi' : undefined}
+            className="sb-link sb-logout"
+            aria-label="Keluar Aplikasi"
+            data-tip={!isExpanded ? 'Keluar Aplikasi' : undefined}
           >
-            <LogOut className="w-5 h-5 shrink-0" />
-            <span className={`truncate text-sm transition-[max-width,opacity,margin] duration-300 ${isExpanded ? 'ml-3.5 max-w-[120px] opacity-100' : 'ml-0 max-w-0 opacity-0'}`}>Keluar</span>
+            <span className="sb-chip"><LogOut aria-hidden="true" /></span>
+            <span className="sb-label">Keluar</span>
           </button>
         </div>
       </aside>
