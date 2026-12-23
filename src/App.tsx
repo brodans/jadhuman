@@ -119,7 +119,7 @@ const SIDEBAR_MENU: SidebarMenuItemDef[] = [
   { kind: 'page', id: 'tabIzin' },
   { kind: 'page', id: 'tabLogPresensiInstansi' },
   { kind: 'page', id: 'tabDatabase' },
-  { kind: 'group', key: 'struktur-lokasi', label: 'Struktur & Lokasi', icon: Building2, tone: 'folder', children: ['tabUnor', 'tabLokasi', 'tabReport'] },
+  { kind: 'group', key: 'struktur-lokasi', label: 'Instansi dan Laporan', icon: Building2, tone: 'folder', children: ['tabUnor', 'tabLokasi', 'tabReport'] },
   { kind: 'page', id: 'tabAutomasi' },
 ];
 
