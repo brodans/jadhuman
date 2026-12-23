@@ -1188,7 +1188,7 @@ export default function ReviewProduktivitas() {
                     <span className="sm:hidden">
                       {batchModalOpen && batchPhase === 'processing'
                         ? `${batchProgress.current}/${batchProgress.total}`
-                        : `Setujui (${localStats.pending})`}
+                        : `Setujui Semua (${localStats.pending})`}
                     </span>
                   </button>
                 )}
