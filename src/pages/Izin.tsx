@@ -211,7 +211,7 @@ function IzinForm() {
         <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx" onChange={handleFileChange} className="hidden" />
         {lampiranError && <p className="mt-2 text-xs font-medium text-red-500">{lampiranError}</p>}
       </div>
-      {errorMsg && <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm">{errorMsg}</div>}{successMsg && <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl text-sm">{successMsg}</div>}
+      {errorMsg && <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm">{errorMsg}</div>}{successMsg && <div className="p-3 bg-blue-50 text-blue-600 rounded-xl text-sm">{successMsg}</div>}
       <button type="button" disabled={loading} onClick={() => { setErrorMsg(validationError); if (!validationError) setIsConfirmOpen(true); }} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2">{loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />} {loading ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Izin'}</button>
       <AnimatePresence>
         {isConfirmOpen && (
@@ -525,7 +525,7 @@ export default function Izin() {
             <tbody>
               {data.slice(0, visibleCount).map((item, i) => {
                 let sts = (item.status || '').toUpperCase();
-                let bcol = sts === 'DISETUJUI' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400' : sts === 'DITOLAK' ? 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400';
+                let bcol = sts === 'DISETUJUI' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400' : sts === 'DITOLAK' ? 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400';
                 
                 return (
                   <tr key={i} className="border-b border-slate-200 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-[10px] sm:text-sm text-slate-700 dark:text-slate-300 transition-colors">
