@@ -1039,16 +1039,17 @@ input[type="file"].custom-file-input:hover::before {
   display: grid;
   place-items: center;
   border-radius: 11px;
-  border: 1px solid #ffffff66;
-  background: #ffffff;
-  color: var(--shell-frame);
+  border: 1px solid color-mix(in srgb, var(--app-border) 88%, #ffffff 12%);
+  background: var(--app-card);
+  color: var(--app-primary);
   cursor: pointer;
-  box-shadow: 0 8px 18px -8px rgba(3, 55, 102, 0.6), 0 0 0 3px #0337661c;
+  box-shadow: 0 8px 18px -8px rgba(3, 55, 102, 0.6), 0 0 0 3px color-mix(in srgb, var(--shell-frame) 12%, transparent);
   transition: transform .2s var(--sb-ease-out), background-color .2s, color .2s, box-shadow .2s;
 }
 .sb-float-toggle:hover {
   background: var(--app-primary);
   color: #ffffff;
+  border-color: var(--app-primary);
   transform: translateX(1px) scale(1.05);
   box-shadow: 0 10px 22px -8px rgba(3, 55, 102, 0.5);
 }
