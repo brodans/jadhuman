@@ -91,8 +91,6 @@ export default function Presensi() {
   const [loadingJamKerja, setLoadingJamKerja] = useState(false);
   const [cekAbsen, setCekAbsen] = useState<any>(null);
   const [loadingCekAbsen, setLoadingCekAbsen] = useState(false);
-  // Detail presensi terakhir dari response absen_mobile
-  const [presensiDetail, setPresensiDetail] = useState<any>(null);
 
   const [pegawaiList, setPegawaiList] = useState<any[]>([]);
   const [loadingPegawai, setLoadingPegawai] = useState(false);
@@ -246,8 +244,6 @@ export default function Presensi() {
       ? (selectedTargetPegawai.id || selectedTargetPegawai.id_pegawai || '')
       : config.idPegawai;
     if (targetId) fetchInfoPresensi(targetId);
-    // Reset detail presensi dan foto sebelumnya saat ganti target/akun
-    setPresensiDetail(null);
     setOutput(null);
     setBase64Image('');
     setFileInfo('');
@@ -485,25 +481,14 @@ export default function Presensi() {
       const data = await sendRequest("/login/absen_mobile", payload);
       
       if (data.success) {
-        // ── Urai field detail dari response ─────────────────────────────
-        setPresensiDetail({
-          status_absen: data.status_absen || data.keterangan || null,
-          jam_masuk:    data.jam_masuk    || data.waktu_masuk    || null,
-          jam_pulang:   data.jam_pulang   || data.waktu_pulang   || null,
-          ada_shift:    data.ada_shift    ?? null,
-          belum_verifikasi: data.belum_verifikasi ?? null,
-          message:      data.message     || null,
-        });
         setOutput({ type: 'success', text: `PRESENSI BERHASIL!\n${data.message || 'Sukses'}` });
         // Refresh status absen setelah berhasil
         const targetId = (selectedTargetPegawai?.id || selectedTargetPegawai?.id_pegawai || config.idPegawai);
         if (targetId) fetchInfoPresensi(targetId);
       } else {
-        setPresensiDetail(null);
         setOutput({ type: 'error', text: `GAGAL PRESENSI\n${data.message || 'Error'}` });
       }
     } catch (err: any) {
-      setPresensiDetail(null);
       setOutput({ type: 'error', text: `Network Error: ${err.message}` });
     } finally {
       setLoading(false);
@@ -1016,51 +1001,6 @@ export default function Presensi() {
             <div className="flex items-center gap-3">
               {output.type === 'success' ? <CheckCircle className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" /> : <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400 shrink-0" />}
               <span className="font-sans whitespace-pre-wrap leading-relaxed">{output.text}</span>
-            </div>
-          </div>
-        )}
-
-        {/* ── Detail Response Presensi ───────────────────────────────────── */}
-        {presensiDetail && output?.type === 'success' && (
-          <div className="mt-3 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2 animate-fade-in">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5" /> Detail Presensi
-            </p>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-              {presensiDetail.status_absen && (
-                <div>
-                  <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase tracking-wide">Jenis Scan</span>
-                  <span className="font-bold text-blue-600 dark:text-blue-400">{presensiDetail.status_absen}</span>
-                </div>
-              )}
-              {presensiDetail.jam_masuk && (
-                <div>
-                  <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase tracking-wide">Jam Masuk</span>
-                  <span className="font-bold font-mono text-emerald-600 dark:text-emerald-400">{presensiDetail.jam_masuk}</span>
-                </div>
-              )}
-              {presensiDetail.jam_pulang && (
-                <div>
-                  <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase tracking-wide">Jam Pulang</span>
-                  <span className="font-bold font-mono text-emerald-600 dark:text-emerald-400">{presensiDetail.jam_pulang}</span>
-                </div>
-              )}
-              {presensiDetail.ada_shift !== null && presensiDetail.ada_shift !== undefined && (
-                <div>
-                  <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase tracking-wide">Shift</span>
-                  <span className={`font-bold ${presensiDetail.ada_shift ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}`}>
-                    {presensiDetail.ada_shift ? 'Ada Shift' : 'Tidak Ada Shift'}
-                  </span>
-                </div>
-              )}
-              {presensiDetail.belum_verifikasi !== null && presensiDetail.belum_verifikasi !== undefined && (
-                <div>
-                  <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase tracking-wide">Verifikasi</span>
-                  <span className={`font-bold ${presensiDetail.belum_verifikasi ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                    {presensiDetail.belum_verifikasi ? 'Belum Terverifikasi' : 'Terverifikasi'}
-                  </span>
-                </div>
-              )}
             </div>
           </div>
         )}
