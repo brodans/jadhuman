@@ -26,7 +26,6 @@ export default function LogPresensiInstansi() {
     currentPage,
     pageSize,
     logs,
-    totalElements,
     totalPages,
     hasLoadedOnce
   } = instansiLogState;
@@ -504,10 +503,7 @@ export default function LogPresensiInstansi() {
           {/* Info bar */}
           <div className="flex items-center justify-between px-1">
             <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-              Menampilkan <span className="text-slate-800 dark:text-white font-bold">{filteredLogs.length}</span> dari <span className="text-slate-800 dark:text-white font-bold">{totalElements}</span> rekam kehadiran instansi
-            </p>
-            <p className="text-xs font-mono text-slate-400 dark:text-slate-500">
-              Halaman {currentPage} dari {totalPages}
+              Rekam kehadiran instansi
             </p>
           </div>
 
@@ -605,7 +601,7 @@ export default function LogPresensiInstansi() {
           {totalPages > 1 && (
             <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
               <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold text-center sm:text-left">
-                Halaman <span className="font-bold text-slate-800 dark:text-white">{currentPage}</span> dari <span className="font-bold text-slate-800 dark:text-white">{totalPages}</span> ({totalElements} data)
+                Navigasi data
               </div>
 
               <div className="flex items-center gap-2">

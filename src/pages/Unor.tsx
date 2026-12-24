@@ -458,8 +458,8 @@ function LokasiPanel() {
       </div>
       <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto custom-scrollbar">
-          <div className="min-w-[640px]">
-            <div className="grid grid-cols-[96px_minmax(180px,1.2fr)_minmax(220px,1.6fr)_90px_96px] gap-x-3 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 items-center">
+          <div className="min-w-[640px] md:min-w-[640px]">
+            <div className="grid grid-cols-[72px_minmax(150px,1.2fr)_minmax(190px,1.6fr)_76px_82px] sm:grid-cols-[96px_minmax(180px,1.2fr)_minmax(220px,1.6fr)_90px_96px] gap-x-2 sm:gap-x-3 px-3 sm:px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 items-center">
               <div>Kode</div>
               <div>Nama Lokasi</div>
               <div>Alamat & Kota</div>
@@ -472,7 +472,7 @@ function LokasiPanel() {
               ) : filtered.length === 0 ? (
                 <div className="py-12 text-center text-sm text-slate-400">Tidak ada lokasi ditemukan.</div>
               ) : filtered.slice(0, visibleCount).map(item => (
-                <div key={item.id} className="grid grid-cols-[96px_minmax(180px,1.2fr)_minmax(220px,1.6fr)_90px_96px] gap-x-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors items-start text-xs sm:text-sm">
+                <div key={item.id} className="grid grid-cols-[72px_minmax(150px,1.2fr)_minmax(190px,1.6fr)_76px_82px] sm:grid-cols-[96px_minmax(180px,1.2fr)_minmax(220px,1.6fr)_90px_96px] gap-x-2 sm:gap-x-3 px-3 sm:px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors items-start text-xs sm:text-sm">
                   <div className="font-mono text-slate-500 dark:text-slate-400 text-[11px] whitespace-nowrap pt-0.5">{item.kode || '-'}</div>
                   <div className="font-semibold text-slate-900 dark:text-white leading-snug break-words min-w-0">
                     {item.nama || '-'}
