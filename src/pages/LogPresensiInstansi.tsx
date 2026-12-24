@@ -168,7 +168,7 @@ export default function LogPresensiInstansi() {
       dateStart,
       dateEnd,
       page: String(pageToFetch),
-      size: String(pageSize)
+      size: String(pageSize === 0 ? 999999 : pageSize)
     });
 
     if (currentSearch.trim()) {
@@ -427,7 +427,7 @@ export default function LogPresensiInstansi() {
 
               {showPageSizeDropdown && (
                 <div className="absolute right-0 top-full mt-1.5 min-w-[120px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 divide-y divide-slate-100 dark:divide-slate-700/50 overflow-hidden">
-                  {[10, 50, 100].map((size) => (
+                  {[{ value: 10, label: '10 Baris' }, { value: 50, label: '50 Baris' }, { value: 0, label: 'Semua' }].map(({ value: size, label }) => (
                     <button
                       key={size}
                       type="button"
@@ -438,7 +438,7 @@ export default function LogPresensiInstansi() {
                       }}
                       className={`w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-700/50 text-xs font-bold cursor-pointer transition-colors block ${pageSize === size ? 'text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-950/20' : 'text-slate-700 dark:text-slate-300'}`}
                     >
-                      {size} Baris
+                      {label}
                     </button>
                   ))}
                 </div>

@@ -278,7 +278,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       searchOPD: '',
       searchQuery: '',
       currentPage: 1,
-      pageSize: 100,
+      pageSize: 10,
       logs: [],
       totalElements: 0,
       totalPages: 0,
