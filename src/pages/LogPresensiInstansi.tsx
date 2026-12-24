@@ -427,7 +427,7 @@ export default function LogPresensiInstansi() {
 
               {showPageSizeDropdown && (
                 <div className="absolute right-0 top-full mt-1.5 min-w-[120px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 divide-y divide-slate-100 dark:divide-slate-700/50 overflow-hidden">
-                  {[10, 20, 50, 100].map((size) => (
+                  {[10, 50, 100].map((size) => (
                     <button
                       key={size}
                       type="button"
