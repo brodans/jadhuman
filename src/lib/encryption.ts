@@ -12,7 +12,7 @@ const APP_SECRET: string =
 
 // Kunci enkripsi layered untuk payload login (Vigenere-like).
 // Diambil dari env variable VITE_PAYLOAD_KEY jika tersedia.
-export const PAYLOAD_ENCRYPTION_KEY: string =
+const PAYLOAD_ENCRYPTION_KEY: string =
   (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_PAYLOAD_KEY) ||
   'S1gAp_S3cur1ty_Key_2026';
 
@@ -30,7 +30,7 @@ export const verifyPinLayered = (pin: string, hashFromDb: string): boolean => {
     const layer1 = bcrypt.hashSync(pin, FIXED_SALT);
     const layer2 = CryptoJS.SHA256(layer1).toString();
     return bcrypt.compareSync(layer2, hashFromDb);
-  } catch (e) {
+  } catch (_e) {
     return false;
   }
 };
@@ -39,7 +39,7 @@ export const decryptAppCredential = (encryptedText: string): string => {
   try {
     const bytes = CryptoJS.AES.decrypt(encryptedText, APP_SECRET);
     return bytes.toString(CryptoJS.enc.Utf8);
-  } catch (e) {
+  } catch (_e) {
     return '';
   }
 };

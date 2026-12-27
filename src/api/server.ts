@@ -191,7 +191,7 @@ async function startServer() {
       try {
         const jsonData = JSON.parse(data);
         res.json(jsonData);
-      } catch (e) {
+      } catch (_e) {
         res.status(500).json({ error: "Gagal memproses JSON dari server pusat", text: data });
       }
     } catch (err: any) {
@@ -270,7 +270,7 @@ async function startServer() {
       const s = Math.min(100, Math.max(1, parseInt(String(size || '10'), 10)));
 
       // Strip karakter berbahaya dari string filter
-      const stripDanger = (v: unknown) => String(v || '').replace(/[^a-zA-Z0-9 ._\-]/g, '').trim();
+      const stripDanger = (v: unknown) => String(v || '').replace(/[^a-zA-Z0-9 ._-]/g, '').trim();
 
       const unorVal = unor && String(unor).trim() !== '' ? stripDanger(unor) : 'null';
       const namaVal = nama ? encodeURIComponent(stripDanger(nama)) : 'null';
@@ -304,7 +304,7 @@ async function startServer() {
       try {
         const jsonData = JSON.parse(response.body);
         res.json(jsonData);
-      } catch (e) {
+      } catch (_e) {
         console.error("[absensi-log-proxy] Failed to parse JSON:", response.body.substring(0, 300));
         res.status(500).json({ error: "Gagal memproses JSON dari server absensi log", text: response.body.substring(0, 500) });
       }

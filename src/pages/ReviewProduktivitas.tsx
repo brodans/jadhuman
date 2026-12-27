@@ -567,7 +567,7 @@ export default function ReviewProduktivitas() {
         // Fallback to basic activity info if API fails to yield detail array
         setDetailedKegiatan(activity);
       }
-    } catch (err) {
+    } catch (_err) {
       // Fallback
       setDetailedKegiatan(activity);
     } finally {
@@ -614,7 +614,7 @@ export default function ReviewProduktivitas() {
           const stats = { ...dashboardData.dashboard[0] };
           let approvedCount = parseInt(stats.disetujui || '0');
           let rejectedCount = parseInt(stats.ditolak || '0');
-          let pendingCount = Math.max(0, parseInt(stats.belum_verifikasi || '0') - 1);
+          const pendingCount = Math.max(0, parseInt(stats.belum_verifikasi || '0') - 1);
 
           if (statusValue === 1) {
             approvedCount += 1;
@@ -682,7 +682,6 @@ export default function ReviewProduktivitas() {
     setBatchProgress({ current: 0, total: pendingActs.length });
 
     let successCount = 0;
-    let failCount = 0;
     const approvedIds = new Set<string>();
 
     // Process sequentially (one by one, automatically mimicking pressing approve manually)
@@ -696,7 +695,6 @@ export default function ReviewProduktivitas() {
 
       if (!actId) {
         setBatchItems(prev => prev.map((item, idx) => idx === i ? { ...item, status: 'failed' } : item));
-        failCount++;
         continue;
       }
 
@@ -713,11 +711,9 @@ export default function ReviewProduktivitas() {
           approvedIds.add(actId);
           setBatchItems(prev => prev.map((item, idx) => idx === i ? { ...item, status: 'success' } : item));
         } else {
-          failCount++;
           setBatchItems(prev => prev.map((item, idx) => idx === i ? { ...item, status: 'failed' } : item));
         }
-      } catch (err) {
-        failCount++;
+      } catch (_err) {
         setBatchItems(prev => prev.map((item, idx) => idx === i ? { ...item, status: 'failed' } : item));
       }
 

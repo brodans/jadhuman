@@ -18,7 +18,7 @@ const SESSION_KEY: Record<UserRole, string> = {
   user:  'jadhuman_session_user',
 };
 
-export const SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 menit idle
+const SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 menit idle
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types

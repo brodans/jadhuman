@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
-export interface SelectOption { value: string; label: string; description?: string; disabled?: boolean; }
+interface SelectOption { value: string; label: string; description?: string; disabled?: boolean; }
 
 interface SelectProps {
   value: string;

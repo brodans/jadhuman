@@ -55,7 +55,7 @@ export interface TabPermissions {
   allowEditLoginCredentials: boolean;
 }
 
-export interface UserAccount {
+interface UserAccount {
   id: string;
   username: string;           // lowercase, sanitized
   passwordHash: string;       // bcrypt hash — NEVER stored as plaintext
@@ -200,7 +200,7 @@ export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] 
 /** Karakter yang diizinkan untuk username */
 const USERNAME_REGEX = /^[a-z0-9_.-]{2,32}$/;
 
-export function validateUsername(username: string): string {
+function validateUsername(username: string): string {
   const u = username.toLowerCase().trim();
   if (!u) throw new Error('Username tidak boleh kosong.');
   if (u.length < 2 || u.length > 32) throw new Error('Username harus 2–32 karakter.');
@@ -227,7 +227,7 @@ export function sanitizeString(val: string, maxLen = 256): string {
 // Bcrypt helpers
 // ---------------------------------------------------------------------------
 
-export async function hashPassword(password: string): Promise<string> {
+async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
@@ -247,7 +247,7 @@ export async function fetchAllUsers(): Promise<UserAccountSafe[]> {
   });
 }
 
-export async function findUserByUsername(username: string): Promise<UserAccount | null> {
+async function findUserByUsername(username: string): Promise<UserAccount | null> {
   const normalized = username.toLowerCase().trim();
   const q = query(collection(db, USERS_COLLECTION), where('username', '==', normalized));
   const snap = await getDocs(q);

@@ -156,7 +156,7 @@ export default function LogPresensi() {
   const allImages = React.useMemo(() => {
     if (!dataHariIni) return [];
     return dataHariIni.slice(0, visibleCountHariIni).map((item) => {
-      let lamp = item.lampiran || item.foto;
+      const lamp = item.lampiran || item.foto;
       let hasImage = false;
       let imgUrl = '';
       
@@ -535,7 +535,7 @@ export default function LogPresensi() {
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                     {dataHariIni.slice(0, visibleCountHariIni).map((item, i) => {
-                      let lamp = item.lampiran || item.foto;
+                      const lamp = item.lampiran || item.foto;
                       let hasImage = false;
                       let imgUrl = '';
                       

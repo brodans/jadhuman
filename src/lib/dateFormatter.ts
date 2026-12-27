@@ -60,7 +60,7 @@ export function formatBeautifulDateTime(val: string | null | undefined): string 
   return val;
 }
 
-export const SHORT_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+const SHORT_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
 
 export function formatCompactDateTime(val: string | null | undefined): string {
   if (!val) return '-';
@@ -85,7 +85,7 @@ export function getTodayWIB(d: Date = new Date()): string {
       month: '2-digit',
       day: '2-digit'
     }).format(d);
-  } catch (e) {
+  } catch (_e) {
     // Fallback jika timezone Asia/Jakarta tidak disupport
     const offset = 7 * 60; // WIB is UTC+7
     const wibTime = new Date(d.getTime() + (offset + d.getTimezoneOffset()) * 60000);
@@ -105,7 +105,7 @@ export function getTodayWIBWithOffset(monthsOffset: number): string {
     const m = String(targetDate.getMonth() + 1).padStart(2, '0');
     const d = String(targetDate.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
-  } catch (e) {
+  } catch (_e) {
     const d = new Date();
     const offset = 7 * 60; // WIB is UTC+7
     const wibTime = new Date(d.getTime() + (offset + d.getTimezoneOffset()) * 60000);

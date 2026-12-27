@@ -539,8 +539,8 @@ export default function Izin() {
             </thead>
             <tbody>
               {data.slice(0, visibleCount).map((item, i) => {
-                let sts = (item.status || '').toUpperCase();
-                let bcol = sts === 'DISETUJUI' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400' : sts === 'DITOLAK' ? 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400';
+                const sts = (item.status || '').toUpperCase();
+                const bcol = sts === 'DISETUJUI' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400' : sts === 'DITOLAK' ? 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400';
                 
                 return (
                   <tr key={i} className="border-b border-slate-200 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-[10px] sm:text-sm text-slate-700 dark:text-slate-300 transition-colors">

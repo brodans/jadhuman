@@ -1,11 +1,11 @@
-export interface PasanganRecord {
+interface PasanganRecord {
   nama: string;
   status?: string;
   ttl?: string;
   pekerjaan?: string;
 }
 
-export interface AnakRecord {
+interface AnakRecord {
   nama: string;
   ttl?: string;
   status?: string;

@@ -1,4 +1,4 @@
-export interface LokasiInstansi {
+interface LokasiInstansi {
   id: string;
   induk: boolean | null;
   lokasi: {

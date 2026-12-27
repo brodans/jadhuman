@@ -563,7 +563,7 @@ function TreeRow({
   let labelColor = isSelected
     ? 'text-blue-700 dark:text-blue-300 font-semibold'
     : 'text-slate-700 dark:text-slate-200 font-medium';
-  let rowBg = isSelected
+  const rowBg = isSelected
     ? 'bg-blue-50 dark:bg-blue-900/30 border-l-2 border-l-blue-500'
     : 'hover:bg-slate-50 dark:hover:bg-slate-700/30';
 
@@ -835,7 +835,8 @@ export default function Unor({ view = 'struktur' }: { view?: 'struktur' | 'lokas
   const handleToggle = useCallback((kode: string) => {
     setExpandedSet(prev => {
       const next = new Set(prev);
-      next.has(kode) ? next.delete(kode) : next.add(kode);
+      if (next.has(kode)) next.delete(kode);
+      else next.add(kode);
       return next;
     });
   }, []);

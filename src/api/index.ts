@@ -70,7 +70,7 @@ export const sendRequest = async (
     const data = JSON.parse(responseText);
     publishApiTraffic({ endpoint, payload, response: data, status: response.status, duration: Math.round(performance.now() - startedAt), timestamp: requestTimestamp });
     return data;
-  } catch (jsonErr) {
+  } catch (_jsonErr) {
     if (responseText.trim().startsWith("<!doctype") || responseText.trim().startsWith("<html") || responseText.trim().startsWith("<!DOCTYPE")) {
       const message = `Gagal memuat data dari server (Menerima halaman HTML). Silakan segarkan halaman dan coba lagi.`;
       publishApiTraffic({ endpoint, payload, error: message, status: response.status, duration: Math.round(performance.now() - startedAt), timestamp: requestTimestamp });

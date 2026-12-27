@@ -219,7 +219,7 @@ export default function Presensi() {
               const s = String(v).toLowerCase();
               return s !== '0' && s !== 'false';
             };
-            let o: any = Array.isArray(r2) ? r2[0] : (r2.data || r2);
+            const o: any = Array.isArray(r2) ? r2[0] : (r2.data || r2);
             if (o) setCekAbsen({
               absen_masuk:  normBool(o.absen_masuk),
               absen_pulang: normBool(o.absen_pulang),

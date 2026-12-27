@@ -106,7 +106,7 @@ function readLocalGuard(): GuardState | null {
 }
 
 function pickStricterGuard(...items: Array<GuardState | null | undefined>): GuardState {
-  let best: GuardState = { attempts: 0, cooldownUntil: 0, lockLevel: 0 };
+  const best: GuardState = { attempts: 0, cooldownUntil: 0, lockLevel: 0 };
   for (const g of items) {
     if (!g) continue;
     if (g.cooldownUntil > best.cooldownUntil) best.cooldownUntil = g.cooldownUntil;
@@ -249,6 +249,7 @@ function sanitizeUsername(val: string): string {
   return sanitizeString(val, MAX_USERNAME_LEN).toLowerCase().replace(/\s/g, '');
 }
 function sanitizePassword(val: string): string {
+  // eslint-disable-next-line no-control-regex
   return val.replace(/[\x00-\x1F\x7F]/g, '').substring(0, MAX_PASSWORD_LEN);
 }
 

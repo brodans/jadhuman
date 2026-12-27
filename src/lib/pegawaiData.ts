@@ -180,25 +180,6 @@ export function resolveOpdName(item: PegawaiRecord | null | undefined): string {
 export function resolveOpdGroupFromCodeName(kode: string | null | undefined, nama: string | null | undefined): string {
   return resolveOpdName({ kode_instansi: kode || '', kode_unor: kode || '', instansi: nama || '', nama_instansi: nama || '' });
 }
-export function resolveOpdKey(item: PegawaiRecord | null | undefined): string {
-  if (!item) return '';
-  const kode = normalizeOpdText(item.kode_instansi || item.kode_unor || '');
-  if (kode.startsWith('00.')) return 'NON_OPD';
-  if (kode.startsWith('1.')) return '1.00.00.00.00';
-  if (kode.startsWith('2.')) return '2.00.00.00.00';
-  if (kode.startsWith('7.') || kode.startsWith('8.')) return '5.09.00.00.00'; // Dinas Pendidikan
-  if (kode.startsWith('9.')) {
-    const instansi = normalizeOpdText(item.instansi || item.nama_instansi || '');
-    if (/dinas\s+kesehatan|pkm|puskesmas/i.test(instansi)) return '5.06.00.00.00';
-    return '5.09.00.00.00';
-  }
-  const parts = kode.split('.');
-  if (parts.length >= 2 && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1])) {
-    return `${parts[0]}.${parts[1]}.00.00.00`;
-  }
-  return resolveOpdName(item);
-}
-
 export async function loadPegawaiSearchList() {
   if (!searchListPromise) {
     searchListPromise = loadPegawaiDatabase()

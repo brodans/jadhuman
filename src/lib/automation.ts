@@ -13,7 +13,7 @@ import {
 export type HariKerja = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 Minggu
 export type AutomationKind = 'presensi' | 'produktifitas';
 export type PhotoKategori = 'presensi' | 'produktifitas';
-export type PresensiTipe = 'presensi';
+type PresensiTipe = 'presensi';
 export type ProduktifitasTipe = 'mulai_tupoksi' | 'mulai_non_tupoksi';
 
 export interface AutomationAccount {
@@ -44,7 +44,7 @@ export interface AutomationStockPhoto {
   dibuatPada: number;
 }
 
-export interface AutoProduktifitasItem {
+interface AutoProduktifitasItem {
   /** Referensi ke preset produktivitas yang sudah dibuat */
   presetId?: string;
   tipe: ProduktifitasTipe;
@@ -54,14 +54,14 @@ export interface AutoProduktifitasItem {
   keterangan?: string;
 }
 
-export interface PresensiPresetConfig {
+interface PresensiPresetConfig {
   lokasiIds: string[];
   stockFotoIds: string[];
   /** 0-3 aktivitas produktivitas yang otomatis dimulai setelah presensi sukses */
   autoProduktifitas?: AutoProduktifitasItem[];
 }
 
-export interface ProduktifitasPresetConfig {
+interface ProduktifitasPresetConfig {
   tipe: ProduktifitasTipe;
   idTupoksi?: string;
   namaTupoksi?: string;
@@ -105,11 +105,11 @@ export interface AutomationLog {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-export const COLL_ACCOUNTS = 'automation_accounts';
-export const COLL_PRESETS = 'automation_presets';
-export const COLL_PHOTOS = 'automation_stock_photos';
-export const COLL_LOGS = 'automation_logs';
-export const COLL_META = 'automation_meta';
+const COLL_ACCOUNTS = 'automation_accounts';
+const COLL_PRESETS = 'automation_presets';
+const COLL_PHOTOS = 'automation_stock_photos';
+const COLL_LOGS = 'automation_logs';
+const COLL_META = 'automation_meta';
 
 export const LABEL_HARI: Record<HariKerja, string> = { 0: 'Min', 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab' };
 export const URUTAN_HARI: HariKerja[] = [1, 2, 3, 4, 5, 6, 0];
@@ -119,34 +119,10 @@ export function makeId(prefix = 'id'): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function sanitizeDocId(raw: string): string {
+function sanitizeDocId(raw: string): string {
   return String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120) || makeId('doc');
 }
 
-export function getTodayWIB(): string {
-  const now = new Date();
-  const wib = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  return wib.toISOString().slice(0, 10);
-}
-
-function toMenit(hhmm: string): number {
-  const m = /^(\d{1,2}):(\d{2})$/.exec((hhmm || '').trim());
-  if (!m) return -1;
-  const h = Number(m[1]), mm = Number(m[2]);
-  if (h < 0 || h > 23 || mm < 0 || mm > 59) return -1;
-  return h * 60 + mm;
-}
-
-export function waktuAcakDeterministik(presetId: string, tanggal: string, jamMulai: string, jamSelesai: string): string | null {
-  const a = toMenit(jamMulai), b = toMenit(jamSelesai);
-  if (a < 0 || b < 0 || !tanggal) return null;
-  const durasi = (b - a + 1440) % 1440;
-  const seed = `${presetId}:${tanggal}`;
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i++) hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619);
-  const menit = (a + ((hash >>> 0) % (durasi + 1))) % 1440;
-  return `${String(Math.floor(menit / 60)).padStart(2, '0')}:${String(menit % 60).padStart(2, '0')}`;
-}
 
 // ─── Accounts ────────────────────────────────────────────────────────────────
 
