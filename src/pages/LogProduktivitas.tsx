@@ -256,7 +256,7 @@ export default function LogProduktivitas() {
       <button 
         onClick={() => { void fetchAktivitas(); }}
         disabled={loading}
-        className="w-full bg-[var(--app-primary)] hover:brightness-95 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition-colors mt-6 flex items-center justify-center gap-2"
+        className="w-full bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition-colors mt-6 flex items-center justify-center gap-2"
       >
         <Search className="w-5 h-5" /> {loading ? 'Menarik Data...' : 'Tarik Data'}
       </button>

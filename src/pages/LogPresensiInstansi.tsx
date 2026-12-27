@@ -399,7 +399,7 @@ export default function LogPresensiInstansi() {
             <button
               type="submit"
               disabled={loading}
-              className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
+              className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
             >
               {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
               <span>Cari</span>
@@ -448,7 +448,7 @@ export default function LogPresensiInstansi() {
             <button
               onClick={() => fetchLogs(1)}
               disabled={loading}
-              className="w-full md:w-auto h-[38px] bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer text-sm shadow-sm active:scale-[0.98]"
+              className="w-full md:w-auto h-[38px] bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer text-sm shadow-sm active:scale-[0.98]"
             >
               {loading ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />

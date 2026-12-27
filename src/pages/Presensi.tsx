@@ -985,7 +985,7 @@ export default function Presensi() {
           <button 
             onClick={() => setIsConfirmOpen(true)}
             disabled={!base64Image || loading} 
-            className="w-full bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold py-4 px-4 rounded-xl transition-all text-base flex items-center justify-center gap-2 active:scale-[0.98] shadow-md cursor-pointer border border-blue-700 dark:border-blue-400"
+            className="w-full bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold py-4 px-4 rounded-xl transition-all text-base flex items-center justify-center gap-2 active:scale-[0.98] shadow-sm cursor-pointer border border-blue-700/80 dark:border-blue-500/30"
           >
             {loading ? (
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
@@ -1093,7 +1093,7 @@ export default function Presensi() {
                   setIsConfirmOpen(false);
                   submitAbsen();
                 }}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--app-primary)] px-3 text-xs font-semibold text-white transition-all hover:brightness-95"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 px-3 text-xs font-semibold text-white transition-all"
               >
                 <Check className="w-3.5 h-3.5" />
                 Ya, Kirim

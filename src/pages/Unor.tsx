@@ -639,7 +639,7 @@ function DetailPanel({ node }: { node: TreeNode }) {
       {/* Header instansi */}
       <div className="bg-gradient-to-br from-blue-50 to-blue-100/60 dark:from-blue-950/40 dark:to-blue-950/20 rounded-xl p-4 sm:p-5 border border-blue-100 dark:border-blue-900/50">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-xl bg-blue-600 dark:bg-blue-500 flex items-center justify-center shrink-0 shadow">
+          <div className="w-11 h-11 rounded-xl bg-blue-600 dark:bg-blue-700 flex items-center justify-center shrink-0 shadow-sm">
             <Building2 className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">

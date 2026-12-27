@@ -255,7 +255,7 @@ function IzinForm() {
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--app-primary)] text-xs font-semibold text-white transition-all hover:brightness-95"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-xs font-semibold text-white transition-all"
                 >
                   <Check className="w-3.5 h-3.5" /> Ya, Kirim
                 </button>

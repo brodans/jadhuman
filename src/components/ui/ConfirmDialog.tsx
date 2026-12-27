@@ -36,7 +36,7 @@ export default function ConfirmDialog({ open, title = 'Konfirmasi', message, con
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white transition-all disabled:opacity-50 ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[var(--app-primary)] hover:brightness-95'}`}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white transition-all disabled:opacity-50 ${danger ? 'bg-rose-600 hover:bg-rose-700 dark:bg-rose-700 dark:hover:bg-rose-600' : 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600'}`}
           >
             {busy ? 'Memproses...' : confirmLabel}
           </button>

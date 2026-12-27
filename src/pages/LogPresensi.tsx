@@ -649,7 +649,7 @@ export default function LogPresensi() {
             <button 
               onClick={fetchLengkap}
               disabled={loadingLengkap}
-              className="w-full bg-[var(--app-primary)] hover:brightness-95 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-sm transition-all mt-2 flex items-center justify-center gap-2 active:scale-[0.98]"
+              className="w-full bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-sm transition-all mt-2 flex items-center justify-center gap-2 active:scale-[0.98]"
             >
               {loadingLengkap ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
