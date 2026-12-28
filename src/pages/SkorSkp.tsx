@@ -186,8 +186,8 @@ export default function SkorSkp() {
           <WebNewAdminLoginCard session={session} username={username} password={password} captchaAnswer={captchaAnswer} captchaImg={captchaImg} loadingCaptcha={loadingCaptcha} loadingLogin={loadingLogin} loginError={loginError} onUsernameChange={setUsername} onPasswordChange={setPassword} onCaptchaAnswerChange={setCaptchaAnswer} onRefreshCaptcha={fetchCaptcha} onLogin={doLogin} onLogout={doLogout} />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_auto] gap-3 items-end">
-          <div className="relative min-w-0" ref={opdRef}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_auto] gap-3 items-end">
+          <div className="col-span-2 md:col-span-2 xl:col-span-1 relative min-w-0" ref={opdRef}>
             <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Instansi</label>
             {canSearchPegawai ? (
               <>
@@ -210,7 +210,7 @@ export default function SkorSkp() {
             <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Tahun Awal</label>
             <input type="number" min={2000} max={2100} value={tahunMulai} onChange={(e) => setTahunMulai(e.target.value)} className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500" />
           </div>
-          <button type="button" onClick={() => fetchRows(1)} disabled={loading} aria-label="Tarik Data" title="Tarik Data" className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11 shrink-0">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}<span className="hidden sm:inline">{loading ? 'Memuat...' : 'Tarik Data'}</span></button>
+          <button type="button" onClick={() => fetchRows(1)} disabled={loading} aria-label="Tarik Data" title="Tarik Data" className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11 w-11 shrink-0">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}</button>
         </div>
 
         {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-start gap-2"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /><span>{error}</span></div>}
