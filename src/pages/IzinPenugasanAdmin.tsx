@@ -412,7 +412,7 @@ export default function IzinPenugasanAdmin() {
         )}
 
         <div className="space-y-6">
-          <div className="max-w-xl">
+          <div>
             <WebNewAdminLoginCard
               session={session}
               username={username}
