@@ -14,6 +14,7 @@ import WebNewAdminLoginCard from '../components/WebNewAdminLoginCard';
 import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
 import { loadOpdList, type OPD } from '../data/opd';
 import WebNewPagination from '../components/WebNewPagination';
+import WebNewLampiranPreview from '../components/WebNewLampiranPreview';
 
 function fileToDataUrl(file: File): Promise<string> { return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result || '')); r.onerror = () => reject(new Error('Gagal membaca file lampiran')); r.readAsDataURL(file); }); }
 function formatFileSize(bytes: number): string { if (bytes < 1024) return `${bytes} B`; if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`; return `${(bytes / (1024 * 1024)).toFixed(2)} MB`; }
@@ -438,33 +439,7 @@ export default function IzinPenugasanAdmin() {
         )}
       </div>
 
-      <AnimatePresence>
-        {previewLampiran && (
-          <div className="modal-layer fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-4">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-950/60 backdrop-blur-[3px]" onClick={() => setPreviewLampiran(null)} />
-            <motion.div initial={{ opacity: 0, scale: 0.97, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 8 }} className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-14px_rgba(3,55,102,0.4)]">
-              <div className="flex items-center justify-between border-b border-[var(--app-border)] px-4 py-3 gap-3">
-                <div className="min-w-0"><div className="text-[13px] font-bold text-[var(--app-fg)] truncate">Lampiran</div><div className="text-[11px] text-slate-500 truncate">{previewLampiran.name}</div></div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <a href={previewLampiran.url} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">Buka Tab Baru</a>
-                  <button type="button" aria-label="Tutup" onClick={() => setPreviewLampiran(null)} className="grid size-7 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"><X className="w-3.5 h-3.5" /></button>
-                </div>
-              </div>
-              <div className="p-4 max-h-[75vh] overflow-auto bg-slate-50 dark:bg-slate-900/30">
-                {previewLampiran.isImage ? (
-                  <img src={previewLampiran.url} alt="Lampiran" className="max-w-full max-h-[65vh] mx-auto rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white" />
-                ) : (
-                  <div className="text-center py-10 space-y-3">
-                    <FileText className="w-12 h-12 mx-auto text-slate-400" />
-                    <p className="text-sm text-slate-600 dark:text-slate-300">Pratinjau tidak tersedia untuk tipe file ini.</p>
-                    <a href={previewLampiran.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">Buka / Unduh Lampiran</a>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <WebNewLampiranPreview item={previewLampiran} onClose={() => setPreviewLampiran(null)} />
 
       <AnimatePresence>
         {isConfirmOpen && (
