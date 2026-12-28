@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Eye, EyeOff, Loader2, LogOut, RefreshCw } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { WebNewSession } from '../lib/webnewApi';
 export type { WebNewSession };
 
@@ -41,9 +41,14 @@ export default function WebNewAdminLoginCard({
   return (
     <div className="bg-slate-50 dark:bg-slate-900/40 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
       <div className="flex items-start justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Login Web Admin</h3>
-          <p className="text-[11px] text-slate-500 mt-0.5">Login untuk mengakses fitur admin web.</p>
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="shrink-0 w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/30 border border-sky-200/70 dark:border-sky-800/50 flex items-center justify-center text-sky-600 dark:text-sky-400 shadow-sm">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Login Web Admin</h3>
+            <p className="text-[11px] text-slate-500 mt-0.5">Login untuk mengakses fitur admin web.</p>
+          </div>
         </div>
         {session && (
           <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-[10px] font-bold shrink-0">
