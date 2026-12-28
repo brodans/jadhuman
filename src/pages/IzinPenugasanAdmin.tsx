@@ -94,6 +94,7 @@ export default function IzinPenugasanAdmin() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const createSnapshotRef = useRef<any>(null);
   const [jenisError, setJenisError] = useState('');
+  const [editingPegawaiLabel, setEditingPegawaiLabel] = useState('');
   useBackButton(() => { setIsConfirmOpen(false); return true; }, isConfirmOpen);
 
   useEffect(() => { let mounted = true; (async () => { try { const data = await loadPegawaiSearchList(); if (mounted) setPegawaiList(Array.isArray(data) ? data : []); } catch {} })(); return () => { mounted = false; }; }, []);
@@ -186,7 +187,17 @@ export default function IzinPenugasanAdmin() {
       const resp = await webnewApi({ path: editingId ? `/absensi/ijin-cuti-pegawai/${editingId}` : '/absensi/ijin-cuti-pegawai', method: editingId ? 'PUT' : 'POST', payload, token: session!.token });
       if (resp?.success === false) throw new Error(resp?.message || resp?.error || (editingId ? 'Gagal memperbarui izin/penugasan.' : 'Gagal menyimpan izin/penugasan.'));
       setResult({ ok: true, message: resp?.message || (editingId ? 'Izin/penugasan berhasil diperbarui.' : 'Izin/penugasan berhasil disimpan.'), detail: resp?.data || resp });
-      if (editingId) { const snap = createSnapshotRef.current; if (snap) { setSelectedJenis(snap.selectedJenis); setTglMulai(snap.tglMulai); setTglSelesai(snap.tglSelesai); setNoSurat(snap.noSurat); setKeterangan(snap.keterangan); setLampiranFile(snap.lampiranFile); setLampiranPreview(snap.lampiranPreview); setLampiranError(snap.lampiranError); createSnapshotRef.current = null; } setEditingId(null); setExistingLampiran(null); setIsEditModalOpen(false); }
+      if (editingId) {
+        const snap = createSnapshotRef.current;
+        if (snap) {
+          setSelectedJenis(snap.selectedJenis); setTglMulai(snap.tglMulai); setTglSelesai(snap.tglSelesai);
+          setNoSurat(snap.noSurat); setKeterangan(snap.keterangan); setLampiranFile(snap.lampiranFile);
+          setLampiranPreview(snap.lampiranPreview); setLampiranError(snap.lampiranError);
+          if (snap.selectedPegawai !== undefined) setSelectedPegawai(snap.selectedPegawai);
+          createSnapshotRef.current = null;
+        }
+        setEditingId(null); setExistingLampiran(null); setEditingPegawaiLabel(''); setIsEditModalOpen(false);
+      }
     } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       const msg = e.message || 'Gagal menyimpan izin/penugasan.';
@@ -217,23 +228,79 @@ export default function IzinPenugasanAdmin() {
       setRiwayatError(e.message || 'Gagal memuat riwayat.');
     } finally { setLoadingRiwayat(false); }
   };
-  const startEditRiwayat = (item: any) => {
-    createSnapshotRef.current = { selectedJenis, tglMulai, tglSelesai, noSurat, keterangan, lampiranFile, lampiranPreview, lampiranError };
+  const startEditRiwayat = async (item: any) => {
+    createSnapshotRef.current = { selectedJenis, tglMulai, tglSelesai, noSurat, keterangan, lampiranFile, lampiranPreview, lampiranError, selectedPegawai };
     setEditingId(String(item.id)); setResult(null); setRiwayatError('');
-    if (item.tglMulai) setTglMulai(String(item.tglMulai).slice(0,10));
-    if (item.tglSelesai) setTglSelesai(String(item.tglSelesai).slice(0,10));
-    setNoSurat(item.noSurat ? String(item.noSurat) : '');
-    setKeterangan(item.keterangan ? String(item.keterangan) : '');
-    if (item.idJenisIjinCuti) setSelectedJenis(String(item.idJenisIjinCuti));
-    const lamp = item.lampiran || item.lampiranUrl || item.fileLampiran || '';
-    setExistingLampiran(lamp ? { lampiran: String(lamp), lampiranType: item.lampiranType || item.filetype || '', filename: item.filename || '', filesize: item.filesize ?? null, filetype: item.filetype || item.lampiranType || '' } : null);
-    removeFile();
     setIsEditModalOpen(true);
+    removeFile();
+
+    const applyItem = (src: any) => {
+      const tMulai = String(src?.tglMulai ?? src?.tanggalMulai ?? src?.tanggal_mulai ?? src?.tanggal ?? item?.tglMulai ?? '').slice(0, 10);
+      const tSelesai = String(src?.tglSelesai ?? src?.tanggalSelesai ?? src?.tanggal_selesai ?? src?.tanggal ?? item?.tglSelesai ?? '').slice(0, 10);
+      if (tMulai) setTglMulai(tMulai);
+      if (tSelesai) setTglSelesai(tSelesai);
+      setNoSurat(src?.noSurat ?? src?.nomorSurat ?? src?.no_surat ?? item?.noSurat ?? '');
+      setKeterangan(src?.keterangan ?? src?.ket ?? item?.keterangan ?? '');
+      const jenisId = src?.idJenisIjinCuti ?? src?.id_jenis_ijin_cuti ?? src?.jenisIjinCutiId ?? item?.idJenisIjinCuti ?? item?.id_jenis_ijin_cuti;
+      if (jenisId) setSelectedJenis(String(jenisId));
+
+      const pegId = src?.idPegawai ?? src?.id_pegawai ?? src?.pegawaiId ?? item?.idPegawai ?? item?.id_pegawai;
+      const pegNama = src?.nama ?? src?.namaPegawai ?? item?.nama ?? item?.namaPegawai ?? '';
+      const pegNip = src?.nip ?? src?.nipPegawai ?? item?.nip ?? item?.nipPegawai ?? '';
+      if (pegId) {
+        setSelectedPegawai((prev: any) => ({
+          ...(prev || {}),
+          id: String(pegId),
+          nip: pegNip || prev?.nip || '',
+          nama: pegNama || prev?.nama || '',
+        }));
+      }
+      setEditingPegawaiLabel(pegNama ? `${pegNama}${pegNip ? ` (${pegNip})` : ''}` : '');
+
+      const lamp = src?.lampiran ?? src?.lampiranUrl ?? src?.fileLampiran ?? item?.lampiran ?? item?.lampiranUrl ?? item?.fileLampiran ?? '';
+      setExistingLampiran(lamp ? {
+        lampiran: String(lamp),
+        lampiranType: src?.lampiranType || src?.filetype || item?.lampiranType || item?.filetype || '',
+        filename: src?.filename || item?.filename || '',
+        filesize: src?.filesize ?? item?.filesize ?? null,
+        filetype: src?.filetype || src?.lampiranType || item?.filetype || item?.lampiranType || '',
+      } : null);
+    };
+
+    // isi dulu dari row agar modal tidak kosong
+    applyItem(item);
+
+    // lalu ambil detail lengkap dari server (sumber utama)
+    if (session?.token && item?.id) {
+      try {
+        const resp = await webnewApi({ path: `/absensi/ijin-cuti-pegawai/${item.id}`, method: 'GET', token: session.token });
+        const detail = resp?.data ?? resp?.result ?? resp;
+        if (detail && typeof detail === 'object') applyItem(detail);
+      } catch (e: any) {
+        // tetap pakai data row; tampilkan warning ringan
+        console.warn('Gagal memuat detail izin/penugasan:', e?.message || e);
+      }
+    }
   };
   const cancelEdit = () => {
     const snap = createSnapshotRef.current;
-    if (snap) { setSelectedJenis(snap.selectedJenis); setTglMulai(snap.tglMulai); setTglSelesai(snap.tglSelesai); setNoSurat(snap.noSurat); setKeterangan(snap.keterangan); setLampiranFile(snap.lampiranFile); setLampiranPreview(snap.lampiranPreview); setLampiranError(snap.lampiranError); createSnapshotRef.current = null; }
-    setEditingId(null); setExistingLampiran(null); setIsEditModalOpen(false); setResult(null);
+    if (snap) {
+      setSelectedJenis(snap.selectedJenis);
+      setTglMulai(snap.tglMulai);
+      setTglSelesai(snap.tglSelesai);
+      setNoSurat(snap.noSurat);
+      setKeterangan(snap.keterangan);
+      setLampiranFile(snap.lampiranFile);
+      setLampiranPreview(snap.lampiranPreview);
+      setLampiranError(snap.lampiranError);
+      if (snap.selectedPegawai !== undefined) setSelectedPegawai(snap.selectedPegawai);
+      createSnapshotRef.current = null;
+    }
+    setEditingId(null);
+    setExistingLampiran(null);
+    setEditingPegawaiLabel('');
+    setIsEditModalOpen(false);
+    setResult(null);
   };
 
   const isPendingStatus = (item: any) => {
@@ -517,6 +584,11 @@ export default function IzinPenugasanAdmin() {
                 <button type="button" aria-label="Tutup" onClick={cancelEdit} className="grid size-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"><X className="w-4 h-4" /></button>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+                <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40">
+                  <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Pegawai</p>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{editingPegawaiLabel || selectedPegawai?.nama || pegawai?.nama || '-'}</p>
+                  {(selectedPegawai?.nip || pegawai?.nip) && <p className="text-[11px] text-slate-500 mt-0.5">NIP: {selectedPegawai?.nip || pegawai?.nip}</p>}
+                </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Jenis Izin / Penugasan <span className="text-red-500">*</span></label>
                   <Select value={selectedJenis} onChange={setSelectedJenis} options={jenisOptions} placeholder={loadingJenis ? 'Memuat...' : 'Pilih jenis izin/penugasan'} />
