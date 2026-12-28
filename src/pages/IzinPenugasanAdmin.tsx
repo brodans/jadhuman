@@ -88,6 +88,8 @@ export default function IzinPenugasanAdmin() {
   const opdRiwayatRef = useRef<HTMLDivElement>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [confirmApproveId, setConfirmApproveId] = useState<string | null>(null);
+  const [approvingAll, setApprovingAll] = useState(false);
+  const [confirmApproveAll, setConfirmApproveAll] = useState(false);
   const [previewLampiran, setPreviewLampiran] = useState<{ url: string; name: string; isImage: boolean } | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const createSnapshotRef = useRef<any>(null);
@@ -192,8 +194,29 @@ export default function IzinPenugasanAdmin() {
     } finally { setSubmitting(false); }
   };
 
-  const fetchRiwayat = async (targetPage = 1) => { if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; } setLoadingRiwayat(true); setRiwayatError(''); try { const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', tanggal1: tglMulai, tanggal2: tglSelesai }); const resp = await webnewApi({ path: '/absensi/ijin-cuti-pegawai', method: 'GET', params, token: session.token }); const list = normalizeWebNewList(resp); setRiwayat(list.items); setRiwayatTotal(list.total); setRiwayatPage(list.page || targetPage); } catch (e: any) {
-      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setRiwayatError(e.message || 'Gagal memuat riwayat.'); } finally { setLoadingRiwayat(false); } };
+  const fetchRiwayat = async (targetPage = 1) => {
+    if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; }
+    setLoadingRiwayat(true); setRiwayatError('');
+    try {
+      const params = buildWebNewListParams({
+        page: targetPage,
+        pageSize: riwayatPageSize,
+        sortBy: 'createdAt',
+        sortType: 'desc',
+        tanggal1: riwayatTanggal1,
+        tanggal2: riwayatTanggal2,
+        kodeInstansi: riwayatKodeInstansi || undefined,
+      });
+      const resp = await webnewApi({ path: '/absensi/ijin-cuti-pegawai', method: 'GET', params, token: session.token });
+      const list = normalizeWebNewList(resp);
+      setRiwayat(list.items);
+      setRiwayatTotal(list.total);
+      setRiwayatPage(list.page || targetPage);
+    } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
+      setRiwayatError(e.message || 'Gagal memuat riwayat.');
+    } finally { setLoadingRiwayat(false); }
+  };
   const startEditRiwayat = (item: any) => {
     createSnapshotRef.current = { selectedJenis, tglMulai, tglSelesai, noSurat, keterangan, lampiranFile, lampiranPreview, lampiranError };
     setEditingId(String(item.id)); setResult(null); setRiwayatError('');
@@ -239,7 +262,6 @@ export default function IzinPenugasanAdmin() {
         token: session.token,
       });
       if (resp?.success === false) throw new Error(resp?.message || resp?.error || 'Gagal menyetujui.');
-      // update local row
       setRiwayat(prev => prev.map((x: any) => x.id === id ? { ...x, status: 1, statusText: 'Disetujui', statusPengajuan: 'Disetujui' } : x));
       setConfirmApproveId(null);
     } catch (e: any) {
@@ -248,6 +270,36 @@ export default function IzinPenugasanAdmin() {
     } finally {
       setApprovingId(null);
     }
+  };
+
+  const approveAllPending = async () => {
+    if (!session?.token) return;
+    const pendingItems = riwayat.filter(isPendingStatus);
+    if (pendingItems.length === 0) { setConfirmApproveAll(false); return; }
+    setApprovingAll(true);
+    setRiwayatError('');
+    let okCount = 0;
+    let failCount = 0;
+    for (const item of pendingItems) {
+      try {
+        const resp = await webnewApi({
+          path: '/absensi/ijin-cuti-pegawai/update-status',
+          method: 'PUT',
+          payload: { id: String(item.id), status: 1 },
+          token: session.token,
+        });
+        if (resp?.success === false) throw new Error(resp?.message || resp?.error || 'Gagal');
+        okCount += 1;
+        setRiwayat(prev => prev.map((x: any) => x.id === item.id ? { ...x, status: 1, statusText: 'Disetujui', statusPengajuan: 'Disetujui' } : x));
+      } catch (e: any) {
+        if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); setRiwayatError('Sesi login habis. Silakan login ulang.'); break; }
+        failCount += 1;
+      }
+    }
+    setApprovingAll(false);
+    setConfirmApproveAll(false);
+    if (failCount > 0) setRiwayatError(`Setujui massal selesai: ${okCount} berhasil, ${failCount} gagal.`);
+    if (okCount > 0 && failCount === 0) setRiwayatError('');
   };
 
   const deleteRiwayat = async (id: string) => { if (!session?.token) return; setDeletingId(id); try { const resp = await webnewApi({ path: `/absensi/ijin-cuti-pegawai/${id}`, method: 'DELETE', token: session.token }); if (resp?.success === false) throw new Error(resp?.message || resp?.error || 'Gagal menghapus.'); setRiwayat(prev => prev.filter((x: any) => x.id !== id)); setConfirmDeleteId(null); } catch (e: any) {
@@ -369,9 +421,26 @@ export default function IzinPenugasanAdmin() {
 
       <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-700">
         <div className="flex flex-col gap-3 mb-4">
-          <div>
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Izin / Penugasan</h3>
-            <p className="text-[11px] text-slate-500 mt-0.5">Tarik data dari web admin berdasarkan rentang tanggal dan instansi.</p>
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Izin / Penugasan</h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">Tarik data dari web admin berdasarkan rentang tanggal dan instansi.</p>
+            </div>
+            {(() => {
+              const pendingCount = riwayat.filter(isPendingStatus).length;
+              if (pendingCount <= 0) return null;
+              return confirmApproveAll ? (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Setujui {pendingCount} data pending?</span>
+                  <button type="button" onClick={() => void approveAllPending()} disabled={approvingAll} className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60">{approvingAll ? 'Memproses...' : 'Ya, Setujui Semua'}</button>
+                  <button type="button" onClick={() => setConfirmApproveAll(false)} disabled={approvingAll} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200">Batal</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => { setConfirmApproveAll(true); setConfirmApproveId(null); setConfirmDeleteId(null); }} disabled={approvingAll || loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 transition-colors shrink-0">
+                  <CheckCircle2 className="w-4 h-4" /> Setujui Semua ({pendingCount})
+                </button>
+              );
+            })()}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)_auto] gap-3 items-end">
             <div><DatePicker label="Dari Tanggal" value={riwayatTanggal1} onChange={setRiwayatTanggal1} /></div>
