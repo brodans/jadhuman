@@ -26,11 +26,19 @@ export const publishApiTraffic = (entry: Omit<ApiTrafficEntry, 'id'>) => {
 export const sendRequest = async (
   endpoint: string,
   payload: Record<string, any>,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal; timeoutMs?: number } = {}
 ): Promise<any> => {
   const url = "/api/proxy";
   const startedAt = performance.now();
   const requestTimestamp = new Date().toISOString();
+  const timeoutMs = options.timeoutMs ?? 45000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onAbort = () => controller.abort();
+  if (options.signal) {
+    if (options.signal.aborted) controller.abort();
+    else options.signal.addEventListener('abort', onAbort, { once: true });
+  }
   
   let response;
   try {
@@ -40,12 +48,25 @@ export const sendRequest = async (
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ endpoint, payload }),
-      signal: options.signal,
+      signal: controller.signal,
     });
   } catch (fetchErr: any) {
-    const message = `Koneksi gagal: ${fetchErr.message}`;
+    const isAbort = fetchErr?.name === 'AbortError';
+    const isTimeout = isAbort && !options.signal?.aborted;
+    const raw = String(fetchErr?.message || fetchErr || '');
+    const isNetwork = /failed to fetch|networkerror|network request failed|load failed|econn|enotfound|socket/i.test(raw) || fetchErr?.name === 'TypeError';
+    const message = isTimeout
+      ? `Permintaan timeout setelah ${Math.round(timeoutMs / 1000)} detik. Periksa koneksi lalu coba lagi.`
+      : isNetwork
+        ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.'
+        : isAbort
+          ? 'Permintaan dibatalkan.'
+          : `Koneksi gagal: ${raw || 'Terjadi kesalahan jaringan.'}`;
     publishApiTraffic({ endpoint, payload, error: message, duration: Math.round(performance.now() - startedAt), timestamp: requestTimestamp });
     throw new Error(message);
+  } finally {
+    clearTimeout(timer);
+    if (options.signal) options.signal.removeEventListener('abort', onAbort);
   }
 
   const responseText = await response.text();
