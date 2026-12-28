@@ -60,6 +60,7 @@ export default function IzinPenugasanAdmin() {
   const [tglMulai, setTglMulai] = useState(getTodayWIB());
   const [tglSelesai, setTglSelesai] = useState(getTodayWIB());
   const [noSurat, setNoSurat] = useState('');
+  const [tglSurat, setTglSurat] = useState('');
   const [keterangan, setKeterangan] = useState('');
   const [lampiranFile, setLampiranFile] = useState<File | null>(null);
   const [lampiranPreview, setLampiranPreview] = useState('');
@@ -177,6 +178,9 @@ export default function IzinPenugasanAdmin() {
         tglMulai: `${tglMulai} 00:00:00`,
         tglSelesai: `${tglSelesai} 00:00:00`,
         noSurat: noSurat.trim() || null,
+        nomorSurat: noSurat.trim() || null,
+        tanggalSurat: tglSurat ? `${tglSurat} 00:00:00` : null,
+        tglSurat: tglSurat ? `${tglSurat} 00:00:00` : null,
         keterangan: keterangan.trim() || null,
         lampiran: up.lampiran,
         lampiranType: up.lampiranType || null,
@@ -191,7 +195,7 @@ export default function IzinPenugasanAdmin() {
         const snap = createSnapshotRef.current;
         if (snap) {
           setSelectedJenis(snap.selectedJenis); setTglMulai(snap.tglMulai); setTglSelesai(snap.tglSelesai);
-          setNoSurat(snap.noSurat); setKeterangan(snap.keterangan); setLampiranFile(snap.lampiranFile);
+          setNoSurat(snap.noSurat); setTglSurat(snap.tglSurat || ''); setKeterangan(snap.keterangan); setLampiranFile(snap.lampiranFile);
           setLampiranPreview(snap.lampiranPreview); setLampiranError(snap.lampiranError);
           if (snap.selectedPegawai !== undefined) setSelectedPegawai(snap.selectedPegawai);
           createSnapshotRef.current = null;
@@ -229,7 +233,7 @@ export default function IzinPenugasanAdmin() {
     } finally { setLoadingRiwayat(false); }
   };
   const startEditRiwayat = async (item: any) => {
-    createSnapshotRef.current = { selectedJenis, tglMulai, tglSelesai, noSurat, keterangan, lampiranFile, lampiranPreview, lampiranError, selectedPegawai };
+    createSnapshotRef.current = { selectedJenis, tglMulai, tglSelesai, noSurat, tglSurat, keterangan, lampiranFile, lampiranPreview, lampiranError, selectedPegawai };
     setEditingId(String(item.id)); setResult(null); setRiwayatError('');
     setIsEditModalOpen(true);
     removeFile();
@@ -240,6 +244,8 @@ export default function IzinPenugasanAdmin() {
       if (tMulai) setTglMulai(tMulai);
       if (tSelesai) setTglSelesai(tSelesai);
       setNoSurat(src?.noSurat ?? src?.nomorSurat ?? src?.no_surat ?? item?.noSurat ?? '');
+      const tSurat = String(src?.tanggalSurat ?? src?.tglSurat ?? src?.tanggal_surat ?? item?.tanggalSurat ?? item?.tglSurat ?? '').slice(0, 10);
+      setTglSurat(tSurat && tSurat !== '0000-00-00' ? tSurat : '');
       setKeterangan(src?.keterangan ?? src?.ket ?? item?.keterangan ?? '');
       const jenisId = src?.idJenisIjinCuti ?? src?.id_jenis_ijin_cuti ?? src?.jenisIjinCutiId ?? item?.idJenisIjinCuti ?? item?.id_jenis_ijin_cuti;
       if (jenisId) setSelectedJenis(String(jenisId));
@@ -289,6 +295,7 @@ export default function IzinPenugasanAdmin() {
       setTglMulai(snap.tglMulai);
       setTglSelesai(snap.tglSelesai);
       setNoSurat(snap.noSurat);
+      setTglSurat(snap.tglSurat || '');
       setKeterangan(snap.keterangan);
       setLampiranFile(snap.lampiranFile);
       setLampiranPreview(snap.lampiranPreview);
@@ -444,9 +451,12 @@ export default function IzinPenugasanAdmin() {
                 <input type="text" value={noSurat} onChange={(e) => setNoSurat(e.target.value)} className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white" placeholder="Nomor surat..." />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan</label>
-                <input type="text" value={keterangan} onChange={(e) => setKeterangan(e.target.value)} className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white" placeholder="Keterangan..." />
+                <DatePicker label="Tanggal Surat (opsional)" value={tglSurat} onChange={setTglSurat} />
               </div>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan</label>
+              <textarea rows={3} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 text-sm resize-none text-slate-900 dark:text-white" placeholder="Keterangan..." />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Lampiran / Bukti <span className="text-red-500">*</span></label>
@@ -590,9 +600,12 @@ export default function IzinPenugasanAdmin() {
                   <DatePicker label="Tanggal Mulai *" value={tglMulai} onChange={setTglMulai} />
                   <DatePicker label="Tanggal Selesai *" value={tglSelesai} onChange={setTglSelesai} />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Nomor Surat</label>
-                  <input value={noSurat} onChange={e => setNoSurat(e.target.value)} className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500" placeholder="Nomor surat (opsional)" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Nomor Surat</label>
+                    <input value={noSurat} onChange={e => setNoSurat(e.target.value)} className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500" placeholder="Nomor surat (opsional)" />
+                  </div>
+                  <DatePicker label="Tanggal Surat (opsional)" value={tglSurat} onChange={setTglSurat} />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan</label>
