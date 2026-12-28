@@ -31,7 +31,7 @@ export default function SkorSkp() {
   const canSearchPegawai = userRole === 'admin' || tabPermissions.allowSearchSkorSkp || tabPermissions.allowSearchPegawai;
   const [pegawaiList, setPegawaiList] = useState<any[]>([]);
   const [session, setSession] = useState(() => loadWebNewSession());
-  const [username, setUsername] = useState(session?.username || '');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [captchaId, setCaptchaId] = useState(''); const [captchaImg, setCaptchaImg] = useState(''); const [captchaAnswer, setCaptchaAnswer] = useState('');
   const [loadingCaptcha, setLoadingCaptcha] = useState(false); const [loadingLogin, setLoadingLogin] = useState(false); const [loginError, setLoginError] = useState('');
@@ -70,7 +70,7 @@ export default function SkorSkp() {
   const fetchCaptcha = async () => { setLoadingCaptcha(true); setLoginError(''); setCaptchaAnswer(''); try { const cap = await webnewApi({ path: '/user/captcha', method: 'GET' }); const data = cap?.data || cap; const id = data?.captchaId || data?.id; if (!id) throw new Error('Captcha ID tidak ditemukan.'); const img = await webnewApi({ path: `/user/captcha/image/${id}`, method: 'GET' }); if (!img?.base64) throw new Error('Gambar captcha gagal dimuat.'); setCaptchaId(id); setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`); } catch (e: any) { setLoginError(e.message || 'Gagal memuat captcha.'); setCaptchaId(''); setCaptchaImg(''); } finally { setLoadingCaptcha(false); } };
   useEffect(() => { if (!session) fetchCaptcha(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const doLogin = async () => { if (!username.trim() || !password) { setLoginError('Username dan password wajib diisi.'); return; } if (!captchaId || !captchaAnswer.trim()) { setLoginError('Captcha wajib diisi.'); return; } setLoadingLogin(true); setLoginError(''); try { const body = await webnewApi({ path: '/user/login', method: 'POST', payload: { username: username.trim(), password, captchaId, captchaAnswer: captchaAnswer.trim() } }); const token = body?.token?.accessToken || body?.token?.token || body?.token || body?.accessToken || body?.data?.token?.accessToken || body?.data?.token; const user = body?.user || body?.data?.user || {}; const finalToken = typeof token === 'string' ? token : (token?.accessToken || token?.token); if (!finalToken) throw new Error(body?.message || 'Login gagal: token tidak ditemukan.'); const s: any = { token: finalToken, username: user?.username || username.trim(), fullname: user?.fullname || user?.nama || username.trim(), roleName: user?.role?.name || 'Admin', kodeInstansi: user?.kodeInstansi || null }; setSession(s); saveWebNewSession(s); setCaptchaAnswer(''); setLoginError(''); } catch (e: any) { setLoginError(e.message || 'Login gagal.'); fetchCaptcha(); } finally { setLoadingLogin(false); } };
-  const doLogout = () => { setSession(null); saveWebNewSession(null); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); fetchCaptcha(); };
+  const doLogout = () => { setSession(null); saveWebNewSession(null); setUsername(''); setPassword(''); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); fetchCaptcha(); };
 
   const validationError = !session?.token ? 'Login web admin dulu (username/password + captcha).'
     : !selectedPegawai?.id ? 'Pegawai wajib dipilih.'

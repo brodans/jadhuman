@@ -58,7 +58,7 @@ export default function KehadiranKegiatan() {
 
   const [pegawaiList, setPegawaiList] = useState<any[]>([]);
   const [session, setSession] = useState<WebNewSession | null>(() => loadWebNewSession());
-  const [username, setUsername] = useState(session?.username || '');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [captchaId, setCaptchaId] = useState('');
   const [captchaImg, setCaptchaImg] = useState('');
@@ -138,7 +138,7 @@ export default function KehadiranKegiatan() {
       setSession(s); saveWebNewSession(s); setCaptchaAnswer(''); setLoginError('');
     } catch (e: any) { setLoginError(e.message || 'Login gagal.'); fetchCaptcha(); } finally { setLoadingLogin(false); }
   };
-  const doLogout = () => { setSession(null); saveWebNewSession(null); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); fetchCaptcha(); };
+  const doLogout = () => { setSession(null); saveWebNewSession(null); setUsername(''); setPassword(''); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); fetchCaptcha(); };
 
   const fetchKegiatan = async () => {
     if (!session?.token) return;

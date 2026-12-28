@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Eye, EyeOff, Loader2, LogOut, RefreshCw, Shield } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, LogOut, RefreshCw } from 'lucide-react';
+import PawikonIcon from './icons/PawikonIcon';
 import type { WebNewSession } from '../lib/webnewApi';
 export type { WebNewSession };
 
@@ -41,9 +42,16 @@ export default function WebNewAdminLoginCard({
   return (
     <div className="bg-slate-50 dark:bg-slate-900/40 p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
       <div className="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Login Web Admin</h3>
-          <p className="text-[11px] text-slate-500 mt-0.5">Login untuk mengakses fitur admin web.</p>
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="relative shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 via-sky-600 to-indigo-600 text-white flex items-center justify-center shadow-sm overflow-hidden">
+            <div className="absolute inset-0 opacity-25" style={{ backgroundImage: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.35) 0, rgba(255,255,255,0.35) 1px, transparent 1px, transparent 6px)' }} />
+            <div className="absolute inset-0 opacity-15" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.8) 1px, transparent 1px)', backgroundSize: '6px 6px' }} />
+            <PawikonIcon size={20} className="relative z-10" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Login Web Admin</h3>
+            <p className="text-[11px] text-slate-500 mt-0.5">Login untuk mengakses fitur admin web.</p>
+          </div>
         </div>
         {session && (
           <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-[10px] font-bold shrink-0">
@@ -77,7 +85,11 @@ export default function WebNewAdminLoginCard({
               onChange={(e) => onUsernameChange(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white placeholder:text-slate-400"
               placeholder="Masukkan username"
-              autoComplete="username"
+              autoComplete="off"
+              name="jadhuman_webadmin_username"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
             />
           </div>
 
@@ -90,7 +102,11 @@ export default function WebNewAdminLoginCard({
                 onChange={(e) => onPasswordChange(e.target.value)}
                 className="w-full px-3.5 pr-11 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white placeholder:text-slate-400"
                 placeholder="Masukkan password"
-                autoComplete="current-password"
+                autoComplete="new-password"
+                name="jadhuman_webadmin_password"
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
               />
               <button
                 type="button"
@@ -127,7 +143,12 @@ export default function WebNewAdminLoginCard({
                 onChange={(e) => onCaptchaAnswerChange(e.target.value)}
                 className="min-w-0 w-full h-11 px-3.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white placeholder:text-slate-400"
                 placeholder="Ketik captcha"
-                autoComplete="off"
+                autoComplete="one-time-code"
+                name="jadhuman_webadmin_captcha"
+                inputMode="text"
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
               />
             </div>
           </div>
@@ -140,7 +161,7 @@ export default function WebNewAdminLoginCard({
             disabled={loadingLogin}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white text-sm font-bold disabled:opacity-60 transition-colors"
           >
-            {loadingLogin ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
+            {loadingLogin ? <Loader2 className="w-4 h-4 animate-spin" /> : <PawikonIcon size={16} className="w-4 h-4" />}
             {loadingLogin ? 'Memproses...' : 'Login Web Admin'}
           </button>
         </div>
