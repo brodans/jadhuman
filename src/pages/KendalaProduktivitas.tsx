@@ -317,11 +317,23 @@ export default function KendalaProduktivitas() {
     if (!session?.token) return;
     setLoadingMasterTupoksi(true);
     try {
-      const resp = await webnewApi({ path: '/tupoksi', method: 'GET', params: { pageNumber: 1, pageSize: 500, page: 1, limit: 500 }, token: session.token });
-      const items = Array.isArray(resp?.data) ? resp.data : (resp?.data?.data || resp?.items || []);
-      setMasterTupoksiList((Array.isArray(items) ? items : []).map((x: any) => ({ id: String(x.id), nama: String(x.nama || x.name || x.uraian || x.tupoksi || '') })).filter((x: any) => x.id && x.nama));
-    } catch {
-      // silent fallback
+      const candidates = [
+        { path: '/tupoksi', params: { pageNumber: 1, pageSize: 500, page: 1, limit: 500 } },
+        { path: '/master/tupoksi', params: { pageNumber: 1, pageSize: 500, page: 1, limit: 500 } },
+      ];
+      for (const c of candidates) {
+        try {
+          const resp = await webnewApi({ path: c.path, method: 'GET', params: c.params, token: session.token });
+          const items = Array.isArray(resp?.data) ? resp.data : (resp?.data?.data || resp?.items || []);
+          const mapped = (Array.isArray(items) ? items : []).map((x: any) => ({ id: String(x.id ?? x.kode ?? ''), nama: String(x.nama || x.name || x.uraian || x.tupoksi || x.tugas || '') })).filter((x: any) => x.id && x.nama);
+          if (mapped.length > 0) {
+            setMasterTupoksiList(mapped);
+            return;
+          }
+        } catch {
+          // coba kandidat berikutnya
+        }
+      }
     } finally {
       setLoadingMasterTupoksi(false);
     }
@@ -334,7 +346,23 @@ export default function KendalaProduktivitas() {
     setLoadingEkinerja(true);
     setEkinerjaError('');
     try {
-      const resp = await webnewApi({ path: '/absensi/manual-tukin/ekinerja', method: 'GET', params: { nip }, token: session.token });
+      let resp: any = null;
+      let lastErr: any = null;
+      const attempts = [
+        { path: '/absensi/manual-tukin/ekinerja', params: { nip } },
+        { path: '/absensi/manual-tukin/ekinerja', params: { nip: nip.replace(/\s+/g, '') } },
+      ];
+      for (const a of attempts) {
+        try {
+          resp = await webnewApi({ path: a.path, method: 'GET', params: a.params, token: session.token });
+          lastErr = null;
+          break;
+        } catch (e: any) {
+          lastErr = e;
+          if (e?.code === 'WEBNEW_AUTH') throw e;
+        }
+      }
+      if (lastErr) throw lastErr;
       const parsed = parseEkinerjaReference(resp);
       setEkinerjaRef(parsed);
       if (parsed.indicators.length === 0) {
@@ -344,7 +372,8 @@ export default function KendalaProduktivitas() {
     } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       setEkinerjaRef(null);
-      setEkinerjaError(e?.message || 'Gagal memuat referensi e-kinerja.');
+      const msg = e?.message || 'Gagal memuat referensi e-kinerja.';
+      setEkinerjaError(`${msg} (fallback ke Tupoksi master)`);
       // Fallback agar form tetap bisa dipakai
       void fetchMasterTupoksi();
     } finally {
@@ -362,6 +391,11 @@ export default function KendalaProduktivitas() {
     else setEkinerjaRef(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.token, selectedPegawai?.nip, pegawai?.nip]);
+
+  useEffect(() => {
+    if (session?.token && masterTupoksiList.length === 0) void fetchMasterTupoksi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.token]);
   useEffect(() => {
     const close = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -722,7 +756,7 @@ export default function KendalaProduktivitas() {
                       value={selectedTupoksi ? selectedTupoksi.nama : tupoksiQuery}
                       onChange={(e) => { setTupoksiQuery(e.target.value); setSelectedTupoksi(null); setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); setShowTupoksiDropdown(true); }}
                       onFocus={() => setShowTupoksiDropdown(true)}
-                      placeholder={loadingEkinerja ? 'Memuat tupoksi pegawai...' : !session?.token ? 'Login web admin dulu' : tupoksiList.length === 0 ? 'Referensi tupoksi pegawai belum tersedia' : 'Cari dan pilih tupoksi pegawai...'}
+                      placeholder={(loadingEkinerja || loadingMasterTupoksi) ? 'Memuat tupoksi...' : !session?.token ? 'Login web admin dulu' : tupoksiList.length === 0 ? 'Ketik/cari tupoksi (atau muat ulang referensi)...' : 'Cari dan pilih tupoksi pegawai...'}
                       className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl pl-9 pr-10 py-2.5 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
                     />
                     {(selectedTupoksi || tupoksiQuery) && <button type="button" onClick={() => { setSelectedTupoksi(null); setTupoksiQuery(''); setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X className="w-4 h-4" /></button>}
@@ -973,7 +1007,7 @@ export default function KendalaProduktivitas() {
                       <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Tupoksi <span className="text-red-500">*</span></label>
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                        <input value={selectedTupoksi ? (selectedTupoksi.nama || selectedTupoksi.tupoksi || '') : tupoksiQuery} onChange={(e) => { setTupoksiQuery(e.target.value); setSelectedTupoksi(null); setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); setShowTupoksiDropdown(true); }} onFocus={() => setShowTupoksiDropdown(true)} placeholder={loadingEkinerja ? 'Memuat tupoksi pegawai...' : 'Cari tupoksi pegawai...'} className="w-full pl-9 pr-10 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500" />
+                        <input value={selectedTupoksi ? (selectedTupoksi.nama || selectedTupoksi.tupoksi || '') : tupoksiQuery} onChange={(e) => { setTupoksiQuery(e.target.value); setSelectedTupoksi(null); setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); setShowTupoksiDropdown(true); }} onFocus={() => setShowTupoksiDropdown(true)} placeholder={(loadingEkinerja || loadingMasterTupoksi) ? 'Memuat tupoksi...' : 'Cari tupoksi pegawai...'} className="w-full pl-9 pr-10 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500" />
                         {(selectedTupoksi || tupoksiQuery) && <button type="button" onClick={() => { setSelectedTupoksi(null); setTupoksiQuery(''); setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X className="w-4 h-4" /></button>}
                       </div>
                       {showTupoksiDropdown && !selectedTupoksi && (
