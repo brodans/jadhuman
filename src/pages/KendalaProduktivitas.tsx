@@ -641,14 +641,7 @@ export default function KendalaProduktivitas() {
         )}
 
         <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50 dark:bg-sky-900/10 dark:border-sky-800/40 text-xs text-sky-800 dark:text-sky-300 space-y-1.5 h-full">
-              <div className="font-bold">Panduan</div>
-              <div>• Kirim <b>Kendala Teknis Produktivitas (Manual Tukin)</b> ke web admin presensi.</div>
-              <div>• Pilih <b>Non Tupoksi</b> untuk kendala teknis umum, atau <b>Tupoksi</b> jika terkait tupoksi.</div>
-              <div>• Lampiran wajib diisi (foto/screenshot/PDF bukti).</div>
-            </div>
-
+          <div className="max-w-xl">
             <WebNewAdminLoginCard
               session={session}
               username={username}

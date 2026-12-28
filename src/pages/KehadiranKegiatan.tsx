@@ -312,14 +312,7 @@ export default function KehadiranKegiatan() {
         )}
 
         <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50 dark:bg-sky-900/10 dark:border-sky-800/40 text-xs text-sky-800 dark:text-sky-300 space-y-1.5 h-full">
-              <div className="font-bold">Panduan</div>
-              <div>• Pilih <b>pegawai</b> dan <b>kegiatan</b>, lalu isi tanggal/jam kehadiran.</div>
-              <div>• Lampiran wajib diunggah (JPG/PNG/PDF, maks 1 MB).</div>
-              <div>• Data dikirim ke web admin presensi (Kehadiran Kegiatan).</div>
-            </div>
-
+          <div className="max-w-xl">
             <WebNewAdminLoginCard
               session={session}
               username={username}

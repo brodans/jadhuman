@@ -405,14 +405,7 @@ export default function IzinPenugasanAdmin() {
         )}
 
         <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50 dark:bg-sky-900/10 dark:border-sky-800/40 text-xs text-sky-800 dark:text-sky-300 space-y-1.5 h-full">
-              <div className="font-bold">Panduan</div>
-              <div>• Menu ini khusus <b>Fitur Admin</b> web admin. Wajib login web admin dulu.</div>
-              <div>• Pilih pegawai, jenis izin/penugasan, tanggal, lalu upload lampiran.</div>
-              <div>• Bisa tarik riwayat dan hapus data dari web admin.</div>
-            </div>
-
+          <div className="max-w-xl">
             <WebNewAdminLoginCard
               session={session}
               username={username}

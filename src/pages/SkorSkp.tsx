@@ -182,12 +182,7 @@ export default function SkorSkp() {
   return (
     <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
       <div className="w-full space-y-5">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50 dark:bg-sky-900/10 dark:border-sky-800/40 text-xs text-sky-800 dark:text-sky-300 space-y-1.5 h-full">
-            <div className="font-bold">Panduan</div>
-            <div>• Tabel menampilkan skor SKP pegawai per tahun (seperti web admin).</div>
-            <div>• Pilih instansi lalu tarik data. Klik nilai untuk mengisi/mengubah skor.</div>
-          </div>
+        <div className="max-w-xl">
           <WebNewAdminLoginCard session={session} username={username} password={password} captchaAnswer={captchaAnswer} captchaImg={captchaImg} loadingCaptcha={loadingCaptcha} loadingLogin={loadingLogin} loginError={loginError} onUsernameChange={setUsername} onPasswordChange={setPassword} onCaptchaAnswerChange={setCaptchaAnswer} onRefreshCaptcha={fetchCaptcha} onLogin={doLogin} onLogout={doLogout} />
         </div>
 
