@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FileCheck, FilePlus, Search, CheckCircle, AlertTriangle, Send, X, Paperclip, UploadCloud, FileText, ChevronDown, Loader2, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAppContext } from '../context/AppContext';
-import { sendRequest } from '../api';
+import { sendRequest, publishApiTraffic } from '../api';
 import DatePicker from '../components/ui/DatePicker';
 import { formatBeautifulDateTime, getTodayWIB, getTodayWIBWithOffset } from '../lib/dateFormatter';
 import ImageLightbox from '../components/ui/ImageLightbox';
@@ -145,8 +145,17 @@ function IzinForm() {
       let filePayload: { base64: string; filename: string; mimeType: string } | undefined;
       if (lampiranFile) filePayload = { base64: await fileToBase64(lampiranFile), filename: lampiranFile.name, mimeType: lampiranFile.type };
       const requestBody = { endpoint: '/Izin/insert_ijin', fields, file: filePayload };
-      const response = await fetch('/api/proxy-multipart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) });
+      const startedAt = performance.now();
+      const ts = new Date().toISOString();
+      let response: Response;
+      try {
+        response = await fetch('/api/proxy-multipart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) });
+      } catch (fetchErr: any) {
+        publishApiTraffic({ endpoint: '[MULTIPART] /Izin/insert_ijin', payload: { ...fields, file: filePayload ? { filename: filePayload.filename, mimeType: filePayload.mimeType, base64: `[base64:${filePayload.base64.length}]` } : undefined }, error: `Koneksi gagal: ${fetchErr?.message || fetchErr}`, duration: Math.round(performance.now() - startedAt), timestamp: ts });
+        throw fetchErr;
+      }
       const data = await response.json();
+      publishApiTraffic({ endpoint: '[MULTIPART] /Izin/insert_ijin', payload: { ...fields, file: filePayload ? { filename: filePayload.filename, mimeType: filePayload.mimeType, base64: `[base64:${filePayload.base64.length}]` } : undefined }, response: data, status: response.status, duration: Math.round(performance.now() - startedAt), timestamp: ts });
       if (data?.success || data?.status === 'success' || data?.code === 200 || data?.code === '200') {
         setSuccessMsg(data.message || 'Pengajuan izin berhasil dikirim!');
         setForm({ id_jenis_ijin_cuti: '', tgl_mulai: today, tgl_selesai: today, keterangan: '' });

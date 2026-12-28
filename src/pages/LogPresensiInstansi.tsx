@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FileText, Search, RefreshCw, ChevronLeft, ChevronRight, AlertCircle, Building2, ExternalLink, Image as ImageIcon, ChevronDown, Settings } from 'lucide-react';
+import { publishApiTraffic } from '../api';
 import { useAppContext } from '../context/AppContext';
 import DatePicker from '../components/ui/DatePicker';
 import ImageLightbox from '../components/ui/ImageLightbox';
@@ -185,6 +186,9 @@ export default function LogPresensiInstansi() {
       reqPayload[key] = value;
     });
 
+    const startedAt = performance.now();
+    const ts = new Date().toISOString();
+    const endpoint = `[PROXY] GET /api/absensi-log-proxy`;
     try {
       const res = await fetch(`/api/absensi-log-proxy?${queryParams.toString()}`);
       if (!res.ok) {
@@ -196,10 +200,12 @@ export default function LogPresensiInstansi() {
             errorMsg = errorData.error;
           }
         } catch (_) {}
+        publishApiTraffic({ endpoint, payload: reqPayload, error: errorMsg, status: res.status, duration: Math.round(performance.now() - startedAt), timestamp: ts });
         throw new Error(`Gagal memuat log presensi: ${errorMsg}`);
       }
       
       const data = await res.json();
+      publishApiTraffic({ endpoint, payload: reqPayload, response: { totalElements: data?.totalElements, totalPages: data?.totalPages, count: Array.isArray(data?.content) ? data.content.length : undefined }, status: res.status, duration: Math.round(performance.now() - startedAt), timestamp: ts });
       setInstansiLogState(prev => ({
         ...prev,
         logs: data.content || [],
@@ -210,7 +216,11 @@ export default function LogPresensiInstansi() {
       }));
     } catch (err: any) {
       console.error("Failed to fetch logs:", err);
-      setError(err.message || 'Terjadi kesalahan saat memuat data presensi instansi.');
+      const msg = err.message || 'Terjadi kesalahan saat memuat data presensi instansi.';
+      if (String(msg).startsWith('Koneksi gagal') || err?.name === 'TypeError') {
+        publishApiTraffic({ endpoint, payload: reqPayload, error: msg, duration: Math.round(performance.now() - startedAt), timestamp: ts });
+      }
+      setError(msg);
     } finally {
       setLoading(false);
     }
