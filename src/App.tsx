@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
   Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
-  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, Fingerprint, CalendarCheck
+  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, Fingerprint, CalendarCheck,
+  ClockAlert, ClipboardX, Gavel, ChartNoAxesColumn, FilePenLine
 } from 'lucide-react';
 import AdminPeacockIcon from './components/icons/AdminPeacockIcon';
 import { useDarkMode } from './hooks/useDarkMode';
@@ -92,18 +93,18 @@ const PAGES = [
   { id: 'tabAktivitas', icon: Activity, label: 'History Produktivitas', component: LogProduktivitas, path: '/history-produktivitas' },
   { id: 'tabReview', icon: BarChart3, label: 'Review Produktivitas', component: ReviewProduktivitas, path: '/review-produktivitas' },
   { id: 'tabIzin', icon: FileCheck, label: 'Izin/Cuti', component: Izin, path: '/izin-cuti' },
-  { id: 'tabIzinPenugasanAdmin', icon: FileCheck, label: 'Izin Penugasan', component: IzinPenugasanAdmin, path: '/izin-penugasan-admin' },
+  { id: 'tabIzinPenugasanAdmin', icon: FilePenLine, label: 'Izin Penugasan', component: IzinPenugasanAdmin, path: '/izin-penugasan-admin' },
   { id: 'tabLogPresensiInstansi', icon: Building2, label: 'History Presensi Instansi', component: LogPresensiInstansi, path: '/history-presensi-instansi' },
   { id: 'tabDatabase', icon: DatabaseIcon, label: 'Database Pegawai', component: Database, path: '/database-pegawai' },
   { id: 'tabUnor', icon: Network, label: 'Struktur Instansi', component: Unor, path: '/struktur-instansi' },
   { id: 'tabLokasi', icon: MapPin, label: 'Lokasi Instansi', component: Lokasi, path: '/lokasi-instansi' },
   { id: 'tabReport', icon: FileText, label: 'Laporan', component: Laporan, path: '/laporan' },
   { id: 'tabAutomasi', icon: Bot, label: 'Automasi', component: Automasi, path: '/automasi' },
-  { id: 'tabKendalaPresensi', icon: Shield, label: 'Kendala Presensi', component: KendalaPresensi, path: '/kendala-presensi' },
-  { id: 'tabKendalaProduktivitas', icon: Shield, label: 'Kendala Produktivitas', component: KendalaProduktivitas, path: '/kendala-produktivitas' },
+  { id: 'tabKendalaPresensi', icon: ClockAlert, label: 'Kendala Presensi', component: KendalaPresensi, path: '/kendala-presensi' },
+  { id: 'tabKendalaProduktivitas', icon: ClipboardX, label: 'Kendala Produktivitas', component: KendalaProduktivitas, path: '/kendala-produktivitas' },
   { id: 'tabKehadiranKegiatan', icon: CalendarCheck, label: 'Kehadiran Kegiatan', component: KehadiranKegiatan, path: '/kehadiran-kegiatan' },
-  { id: 'tabSkorSkp', icon: BarChart3, label: 'Skor SKP', component: SkorSkp, path: '/skor-skp' },
-  { id: 'tabSkorHukumanDisiplin', icon: Shield, label: 'Skor Hukuman Disiplin', component: SkorHukumanDisiplin, path: '/skor-hukuman-disiplin' }
+  { id: 'tabSkorSkp', icon: ChartNoAxesColumn, label: 'Skor SKP', component: SkorSkp, path: '/skor-skp' },
+  { id: 'tabSkorHukumanDisiplin', icon: Gavel, label: 'Skor Hukuman Disiplin', component: SkorHukumanDisiplin, path: '/skor-hukuman-disiplin' }
 ];
 
 const PAGE_TONES: Record<string, string> = {

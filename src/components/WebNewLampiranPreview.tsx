@@ -5,7 +5,7 @@ import ImageLightbox from './ui/ImageLightbox';
 type WebNewLampiranPreviewItem = { url: string; name: string; isImage: boolean };
 
 function isImageUrl(url: string) {
-  return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$)/i.test(url || '');
+  return /^(data:image\/|blob:)/i.test(url || '') || /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$)/i.test(url || '');
 }
 
 export default function WebNewLampiranPreview({

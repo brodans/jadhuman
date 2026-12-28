@@ -24,16 +24,21 @@ export function saveWebNewSession(s: WebNewSession | null) {
 export function resolveWebnewLampiranUrl(lampiran: any): string {
   const raw = String(lampiran || '').trim();
   if (!raw) return '';
-  if (/^https?:\/\//i.test(raw)) return raw;
+  // Data URI (base64) dan blob URL harus dipakai apa adanya.
+  if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
   // web-new may return paths like "uploads/..." or "/uploads/..."
+  if (raw.startsWith('//')) return `https:${raw}`;
   if (raw.startsWith('/')) return `https://presensi.ponorogo.go.id${raw}`;
   return `https://presensi.ponorogo.go.id/${raw.replace(/^\/+/, '')}`;
 }
 
 export function isImageLampiran(item: any): boolean {
+  const rawLampiran = String(item?.lampiran || item?.lampiranUrl || item?.fileLampiran || '').trim().toLowerCase();
+  if (rawLampiran.startsWith('data:image/')) return true;
   const t = String(item?.lampiranType || item?.filetype || item?.fileType || '').toLowerCase();
   const name = String(item?.filename || item?.lampiran || '').toLowerCase();
   if (t.startsWith('image/')) return true;
+  if (/^data:image\//.test(name)) return true;
   return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$)/i.test(name);
 }
 
@@ -54,7 +59,7 @@ function isWebNewAuthError(err: any): boolean {
 export async function webnewApi(body: any) {
   const startedAt = performance.now();
   const requestTimestamp = new Date().toISOString();
-  const endpoint = `[WEBNEW] ${String(body?.method || 'GET').toUpperCase()} ${String(body?.path || '')}`;
+  const endpoint = `[ADMIN] ${String(body?.method || 'GET').toUpperCase()} ${String(body?.path || '')}`;
   const payload = {
     ...body,
     token: body?.token ? '***' : undefined,
