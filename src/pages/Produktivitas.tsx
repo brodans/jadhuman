@@ -499,7 +499,7 @@ const ActiveTaskCard = memo(function ActiveTaskCard({
               type="button"
               onClick={onAkhiri}
               disabled={isLoading}
-              className="flex-1 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl shadow-[0_4px_12px_rgba(234,88,12,0.25)] transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] text-sm"
+              className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.2)] transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] text-sm"
             >
               {loadingAkhiri ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle className="w-4 h-4" />}
               {loadingAkhiri ? 'Menyimpan...' : 'Akhiri Aktivitas'}
