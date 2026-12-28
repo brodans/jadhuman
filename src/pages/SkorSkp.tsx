@@ -67,9 +67,11 @@ export default function SkorSkp() {
   useEffect(() => { const ownKode = String(selectedPegawai?.kode_instansi || pegawai?.kode_instansi || session?.kodeInstansi || '').trim(); if (ownKode) setRiwayatKodeInstansi(prev => prev || ownKode); }, [selectedPegawai?.kode_instansi, pegawai?.kode_instansi, session?.kodeInstansi]);
   useEffect(() => { const close = (e: MouseEvent) => { if (opdRiwayatRef.current && !opdRiwayatRef.current.contains(e.target as Node)) setShowOpdRiwayatDropdown(false); }; document.addEventListener('mousedown', close); return () => document.removeEventListener('mousedown', close); }, []);
 
-  const fetchCaptcha = async () => { setLoadingCaptcha(true); setLoginError(''); setCaptchaAnswer(''); try { const cap = await webnewApi({ path: '/user/captcha', method: 'GET' }); const data = cap?.data || cap; const id = data?.captchaId || data?.id; if (!id) throw new Error('Captcha ID tidak ditemukan.'); const img = await webnewApi({ path: `/user/captcha/image/${id}`, method: 'GET' }); if (!img?.base64) throw new Error('Gambar captcha gagal dimuat.'); setCaptchaId(id); setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`); } catch (e: any) { setLoginError(e.message || 'Gagal memuat captcha.'); setCaptchaId(''); setCaptchaImg(''); } finally { setLoadingCaptcha(false); } };
+  const fetchCaptcha = async () => { setLoadingCaptcha(true); setLoginError(''); setCaptchaAnswer(''); try { const cap = await webnewApi({ path: '/user/captcha', method: 'GET' }); const data = cap?.data || cap; const id = data?.captchaId || data?.id; if (!id) throw new Error('Captcha ID tidak ditemukan.'); const img = await webnewApi({ path: `/user/captcha/image/${id}`, method: 'GET' }); if (!img?.base64) throw new Error('Gambar captcha gagal dimuat.'); setCaptchaId(id); setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`); } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setLoginError(e.message || 'Gagal memuat captcha.'); setCaptchaId(''); setCaptchaImg(''); } finally { setLoadingCaptcha(false); } };
   useEffect(() => { if (!session) fetchCaptcha(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
-  const doLogin = async () => { if (!username.trim() || !password) { setLoginError('Username dan password wajib diisi.'); return; } if (!captchaId || !captchaAnswer.trim()) { setLoginError('Captcha wajib diisi.'); return; } setLoadingLogin(true); setLoginError(''); try { const body = await webnewApi({ path: '/user/login', method: 'POST', payload: { username: username.trim(), password, captchaId, captchaAnswer: captchaAnswer.trim() } }); const token = body?.token?.accessToken || body?.token?.token || body?.token || body?.accessToken || body?.data?.token?.accessToken || body?.data?.token; const user = body?.user || body?.data?.user || {}; const finalToken = typeof token === 'string' ? token : (token?.accessToken || token?.token); if (!finalToken) throw new Error(body?.message || 'Login gagal: token tidak ditemukan.'); const s: any = { token: finalToken, username: user?.username || username.trim(), fullname: user?.fullname || user?.nama || username.trim(), roleName: user?.role?.name || 'Admin', kodeInstansi: user?.kodeInstansi || null }; setSession(s); saveWebNewSession(s); setCaptchaAnswer(''); setLoginError(''); } catch (e: any) { setLoginError(e.message || 'Login gagal.'); fetchCaptcha(); } finally { setLoadingLogin(false); } };
+  const doLogin = async () => { if (!username.trim() || !password) { setLoginError('Username dan password wajib diisi.'); return; } if (!captchaId || !captchaAnswer.trim()) { setLoginError('Captcha wajib diisi.'); return; } setLoadingLogin(true); setLoginError(''); try { const body = await webnewApi({ path: '/user/login', method: 'POST', payload: { username: username.trim(), password, captchaId, captchaAnswer: captchaAnswer.trim() } }); const token = body?.token?.accessToken || body?.token?.token || body?.token || body?.accessToken || body?.data?.token?.accessToken || body?.data?.token; const user = body?.user || body?.data?.user || {}; const finalToken = typeof token === 'string' ? token : (token?.accessToken || token?.token); if (!finalToken) throw new Error(body?.message || 'Login gagal: token tidak ditemukan.'); const s: any = { token: finalToken, username: user?.username || username.trim(), fullname: user?.fullname || user?.nama || username.trim(), roleName: user?.role?.name || 'Admin', kodeInstansi: user?.kodeInstansi || null }; setSession(s); saveWebNewSession(s); setCaptchaAnswer(''); setLoginError(''); } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setLoginError(e.message || 'Login gagal.'); fetchCaptcha(); } finally { setLoadingLogin(false); } };
   const doLogout = () => { setSession(null); saveWebNewSession(null); setUsername(''); setPassword(''); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); fetchCaptcha(); };
 
   const validationError = !session?.token ? 'Login web admin dulu (username/password + captcha).'
@@ -98,6 +100,7 @@ export default function SkorSkp() {
       if (editingId) setEditingId(null);
       await fetchRiwayat();
     } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       const msg = e.message || 'Gagal menyimpan skor SKP.';
       setResult({ ok: false, message: /unauthorized|token|401|403/i.test(msg) ? `${msg} (sesi login mungkin habis, silakan login ulang)` : msg });
     } finally { setSubmitting(false); }
@@ -114,7 +117,8 @@ export default function SkorSkp() {
       setRiwayat(list.items);
       setRiwayatTotal(list.total);
       setRiwayatPage(list.page || targetPage);
-    } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat skor SKP.'); }
+    } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setRiwayatError(e.message || 'Gagal memuat riwayat skor SKP.'); }
     finally { setLoadingRiwayat(false); }
   };
 
@@ -137,7 +141,8 @@ export default function SkorSkp() {
       if (resp?.success === false) throw new Error(resp?.message || resp?.error || 'Gagal menghapus.');
       setRiwayat(prev => prev.filter((x: any) => x.id !== id));
       setConfirmDeleteId(null);
-    } catch (e: any) { setRiwayatError(e.message || 'Gagal menghapus.'); }
+    } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setRiwayatError(e.message || 'Gagal menghapus.'); }
     finally { setDeletingId(null); }
   };
 

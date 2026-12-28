@@ -158,6 +158,7 @@ export default function KendalaPresensi() {
       setCaptchaId(id);
       setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`);
     } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       setLoginError(e.message || 'Gagal memuat captcha.');
       setCaptchaId('');
       setCaptchaImg('');
@@ -209,6 +210,7 @@ export default function KendalaPresensi() {
       setCaptchaAnswer('');
       setLoginError('');
     } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       setLoginError(e.message || 'Login gagal.');
       fetchCaptcha();
     } finally {
@@ -310,6 +312,7 @@ export default function KendalaPresensi() {
       setResult({ ok: true, message: resp?.message || (editingId ? 'Kendala presensi berhasil diperbarui.' : 'Dispensasi berhasil disimpan.'), detail: resp?.data || resp });
       if (editingId) { setEditingId(null); setExistingLampiran(null); }
     } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       const msg = e.message || 'Gagal menyimpan dispensasi.';
       setResult({ ok: false, message: /unauthorized|token|401|403/i.test(msg) ? `${msg} (sesi login mungkin habis, silakan login ulang)` : msg });
     } finally {
@@ -353,7 +356,8 @@ export default function KendalaPresensi() {
       setRiwayat(list.items);
       setRiwayatTotal(list.total);
       setRiwayatPage(list.page || targetPage);
-    } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat.'); }
+    } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setRiwayatError(e.message || 'Gagal memuat riwayat.'); }
     finally { setLoadingRiwayat(false); }
   };
 
@@ -396,7 +400,8 @@ export default function KendalaPresensi() {
       if (resp?.success === false) throw new Error(resp?.message || resp?.error || 'Gagal menghapus.');
       setRiwayat(prev => prev.filter((x: any) => x.id !== id));
       setConfirmDeleteId(null);
-    } catch (e: any) { setRiwayatError(e.message || 'Gagal menghapus.'); }
+    } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setRiwayatError(e.message || 'Gagal menghapus.'); }
     finally { setDeletingId(null); }
   };
 

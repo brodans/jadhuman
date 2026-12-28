@@ -37,6 +37,20 @@ export function isImageLampiran(item: any): boolean {
   return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$)/i.test(name);
 }
 
+function isWebNewAuthError(err: any): boolean {
+  const msg = String(err?.message || err || '').toLowerCase();
+  return (
+    msg.includes('unauthorized') ||
+    msg.includes('forbidden') ||
+    msg.includes('invalid token') ||
+    msg.includes('token expired') ||
+    msg.includes('jwt') ||
+    msg.includes('sesi') && msg.includes('habis') ||
+    msg.includes('401') ||
+    msg.includes('403')
+  );
+}
+
 export async function webnewApi(body: any) {
   const startedAt = performance.now();
   const requestTimestamp = new Date().toISOString();
@@ -71,6 +85,12 @@ export async function webnewApi(body: any) {
     const msg = data?.error || data?.message || data?.msg || `HTTP ${res.status}`;
     const message = typeof msg === 'string' ? msg : JSON.stringify(msg);
     publishApiTraffic({ endpoint, payload, error: message, status: res.status, duration, timestamp: requestTimestamp });
+    if (res.status === 401 || res.status === 403 || isWebNewAuthError(message)) {
+      saveWebNewSession(null);
+      const err: any = new Error('Sesi web admin habis atau tidak valid. Silakan login ulang.');
+      err.code = 'WEBNEW_AUTH';
+      throw err;
+    }
     throw new Error(message);
   }
 

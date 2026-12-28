@@ -153,6 +153,7 @@ export default function KendalaProduktivitas() {
       setCaptchaId(id);
       setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`);
     } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       setLoginError(e.message || 'Gagal memuat captcha.'); setCaptchaId(''); setCaptchaImg('');
     } finally { setLoadingCaptcha(false); }
   };
@@ -195,6 +196,7 @@ export default function KendalaProduktivitas() {
       const items = Array.isArray(d) ? d : (d?.data || d?.items || d?.content || d?.rows || resp?.items || []);
       setEkinerjaList(Array.isArray(items) ? items : []);
     } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       setEkinerjaList([]);
       setEkinerjaError(e?.message || 'Gagal memuat referensi e-kinerja.');
     } finally {
@@ -219,7 +221,8 @@ export default function KendalaProduktivitas() {
       if (!finalToken) throw new Error(body?.message || 'Login gagal: token tidak ditemukan.');
       const s: WebNewSession = { token: finalToken, username: user?.username || username.trim(), fullname: user?.fullname || user?.nama || username.trim(), roleName: user?.role?.name || 'Admin', kodeInstansi: user?.kodeInstansi || null };
       setSession(s); saveWebNewSession(s); setCaptchaAnswer(''); setLoginError('');
-    } catch (e: any) { setLoginError(e.message || 'Login gagal.'); fetchCaptcha(); }
+    } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setLoginError(e.message || 'Login gagal.'); fetchCaptcha(); }
     finally { setLoadingLogin(false); }
   };
 
@@ -282,6 +285,7 @@ export default function KendalaProduktivitas() {
       setResult({ ok: true, message: resp?.message || (editingId ? 'Kendala produktivitas berhasil diperbarui.' : 'Kendala teknis produktivitas berhasil disimpan.'), detail: resp?.data || resp });
       if (editingId) { setEditingId(null); setExistingLampiran(null); }
     } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       const msg = e.message || 'Gagal menyimpan kendala produktivitas.';
       setResult({ ok: false, message: /unauthorized|token|401|403/i.test(msg) ? `${msg} (sesi login mungkin habis, silakan login ulang)` : msg });
     } finally { setSubmitting(false); }
@@ -316,7 +320,8 @@ export default function KendalaProduktivitas() {
       setRiwayat(list.items);
       setRiwayatTotal(list.total);
       setRiwayatPage(list.page || targetPage);
-    } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat.'); }
+    } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setRiwayatError(e.message || 'Gagal memuat riwayat.'); }
     finally { setLoadingRiwayat(false); }
   };
 
@@ -360,7 +365,8 @@ export default function KendalaProduktivitas() {
       if (resp?.success === false) throw new Error(resp?.message || resp?.error || 'Gagal menghapus.');
       setRiwayat(prev => prev.filter((x: any) => x.id !== id));
       setConfirmDeleteId(null);
-    } catch (e: any) { setRiwayatError(e.message || 'Gagal menghapus.'); }
+    } catch (e: any) {
+      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setRiwayatError(e.message || 'Gagal menghapus.'); }
     finally { setDeletingId(null); }
   };
 
