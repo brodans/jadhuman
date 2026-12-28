@@ -749,9 +749,9 @@ export default function KendalaPresensi() {
                 </div>
               )}
             </div>
-            <button type="button" onClick={() => fetchRiwayat(1)} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11">
+            <button type="button" onClick={() => fetchRiwayat(1)} disabled={loadingRiwayat} aria-label="Tarik Riwayat" title="Tarik Riwayat" className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11 shrink-0">
               {loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-              {loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}
+              <span className="hidden sm:inline">{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</span>
             </button>
           </div>
         </div>
