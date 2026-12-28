@@ -692,6 +692,132 @@ function UnorSkeleton() {
   );
 }
 
+function WebNewAdminFormSkeleton() {
+  return (
+    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-2 min-w-0">
+            <SkeletonBlock className="h-2.5 w-28 rounded-md" />
+            <SkeletonBlock className="h-4 w-44 rounded-md" />
+            <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
+          </div>
+          <SkeletonBlock className="h-10 w-full md:w-72 rounded-xl shrink-0" />
+        </div>
+      </div>
+
+      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
+        <div className="flex items-start gap-3 mb-4">
+          <SkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
+          <div className="space-y-2 min-w-0 flex-1">
+            <SkeletonBlock className="h-4 w-36 rounded-md" />
+            <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 items-end">
+          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-16 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          <SkeletonBlock className="h-11 w-full rounded-xl" />
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5"><SkeletonBlock className="h-3.5 w-28 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          <div className="space-y-1.5"><SkeletonBlock className="h-3.5 w-28 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5"><SkeletonBlock className="h-3.5 w-24 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          <div className="space-y-1.5"><SkeletonBlock className="h-3.5 w-24 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+        </div>
+        <SkeletonBlock className="h-11 w-full rounded-xl" />
+      </div>
+
+      <div className="mt-2 pt-6 border-t border-slate-100 dark:border-slate-700 space-y-4">
+        <div className="space-y-2">
+          <SkeletonBlock className="h-4 w-40 rounded-md" />
+          <SkeletonBlock className="h-3 w-64 max-w-full rounded-md" />
+        </div>
+        <div className="grid grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)] gap-3 items-end">
+          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-24 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          <div className="col-span-2 xl:col-span-1 space-y-1.5">
+            <SkeletonBlock className="h-3 w-16 rounded-md" />
+            <div className="flex gap-2"><SkeletonBlock className="h-11 w-full rounded-xl" /><SkeletonBlock className="h-11 w-11 rounded-xl shrink-0" /></div>
+          </div>
+        </div>
+        <div className="space-y-2">
+          {[0,1,2].map(i => (
+            <div key={i} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="space-y-2 flex-1 min-w-0">
+                <SkeletonBlock className="h-4 w-52 max-w-full rounded-md" />
+                <SkeletonBlock className="h-3 w-72 max-w-full rounded-md" />
+                <SkeletonBlock className="h-3 w-40 max-w-full rounded-md" />
+              </div>
+              <div className="flex gap-2 shrink-0"><SkeletonBlock className="h-8 w-16 rounded-lg" /><SkeletonBlock className="h-8 w-16 rounded-lg" /></div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
+function WebNewSkorSkeleton() {
+  return (
+    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 animate-pulse" aria-label="Memuat halaman" role="status">
+      <div className="space-y-5">
+        <div className="bg-slate-50 dark:bg-slate-900/40 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
+          <div className="flex items-start gap-3 mb-4">
+            <SkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
+            <div className="space-y-2 min-w-0 flex-1">
+              <SkeletonBlock className="h-4 w-36 rounded-md" />
+              <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+            <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 items-end">
+            <div className="space-y-1.5"><SkeletonBlock className="h-3 w-16 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+            <SkeletonBlock className="h-11 w-full rounded-xl" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_auto] gap-3 items-end">
+          <div className="col-span-2 md:col-span-2 xl:col-span-1 space-y-1.5"><SkeletonBlock className="h-3 w-16 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
+          <SkeletonBlock className="h-11 w-11 rounded-xl shrink-0" />
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
+          <div className="min-w-[980px]">
+            <div className="grid grid-cols-6 gap-3 px-4 py-3 bg-slate-100 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700">
+              {[0,1,2,3,4,5].map(i => <SkeletonBlock key={i} className="h-3.5 w-20 rounded-md" />)}
+            </div>
+            {[0,1,2,3,4].map(r => (
+              <div key={r} className="grid grid-cols-6 gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
+                {[0,1,2,3,4,5].map(c => <SkeletonBlock key={c} className="h-4 w-full rounded-md" />)}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2"><SkeletonBlock className="h-4 w-16 rounded-md" /><SkeletonBlock className="h-9 w-16 rounded-lg" /><SkeletonBlock className="h-4 w-20 rounded-md" /></div>
+          <div className="flex items-center gap-1.5"><SkeletonBlock className="h-9 w-14 rounded-lg" /><SkeletonBlock className="h-9 w-9 rounded-lg" /><SkeletonBlock className="h-9 w-9 rounded-lg" /><SkeletonBlock className="h-9 w-14 rounded-lg" /></div>
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
 function GenericSkeleton() {
   return (
     <div className="w-full space-y-5 sm:space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
@@ -733,10 +859,12 @@ function PageLoading({ pageId }: { pageId?: string }) {
   if (pageId === 'tabInputAktivitas') return <ProduktivitasSkeleton />;
   if (pageId === 'tabDatabase') return <DatabaseSkeleton />;
   if (pageId === 'tabIzin') return <IzinSkeleton />;
-  if (pageId === 'tabIzinPenugasanAdmin') return <IzinSkeleton />;
-  if (pageId === 'tabKendalaPresensi') return <IzinSkeleton />;
-  if (pageId === 'tabKendalaProduktivitas') return <IzinSkeleton />;
-  if (pageId === 'tabKehadiranKegiatan') return <IzinSkeleton />;
+  if (pageId === 'tabIzinPenugasanAdmin') return <WebNewAdminFormSkeleton />;
+  if (pageId === 'tabKendalaPresensi') return <WebNewAdminFormSkeleton />;
+  if (pageId === 'tabKendalaProduktivitas') return <WebNewAdminFormSkeleton />;
+  if (pageId === 'tabKehadiranKegiatan') return <WebNewAdminFormSkeleton />;
+  if (pageId === 'tabSkorSkp') return <WebNewSkorSkeleton />;
+  if (pageId === 'tabSkorHukumanDisiplin') return <WebNewSkorSkeleton />;
   if (pageId === 'tabReport') return <LaporanSkeleton />;
   if (pageId === 'tabUnor') return <UnorSkeleton />;
   if (pageId === 'tabLog') return <HistoryPageSkeleton accent="blue" />;
