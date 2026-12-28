@@ -244,7 +244,9 @@ async function startServer() {
         (fetchOptions as any).body = JSON.stringify(payload ?? {});
       }
 
-      const response = await fetch(urlObj.toString(), fetchOptions);
+      const response = (upperMethod === 'GET' || upperMethod === 'HEAD')
+        ? await fetchWithRetryAndTimeout(urlObj.toString(), fetchOptions, 2, 30000)
+        : await fetch(urlObj.toString(), fetchOptions);
       const contentType = response.headers.get('content-type') || '';
       const arrayBuffer = await response.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);

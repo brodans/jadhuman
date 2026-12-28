@@ -174,6 +174,8 @@ export default function KendalaProduktivitas() {
   const [ekinerjaRef, setEkinerjaRef] = useState<EkinerjaReference | null>(null);
   const [loadingEkinerja, setLoadingEkinerja] = useState(false);
   const [ekinerjaError, setEkinerjaError] = useState('');
+  const [masterTupoksiList, setMasterTupoksiList] = useState<any[]>([]);
+  const [loadingMasterTupoksi, setLoadingMasterTupoksi] = useState(false);
 
   const [lampiranFile, setLampiranFile] = useState<File | null>(null);
   const [lampiranPreview, setLampiranPreview] = useState<string>('');
@@ -250,7 +252,7 @@ export default function KendalaProduktivitas() {
   const ekinerjaIndicators = useMemo(() => ekinerjaRef?.indicators || [], [ekinerjaRef]);
 
   const tupoksiList = useMemo(() => {
-    const map = new Map<string, { id: string; rhkId: string; nama: string; idTupoksi?: string; indicators: EkinerjaIndicatorOption[] }>();
+    const map = new Map<string, { id: string; rhkId: string; nama: string; idTupoksi?: string; indicators: EkinerjaIndicatorOption[]; source: 'ekinerja' | 'master' }>();
     for (const it of ekinerjaIndicators) {
       const key = it.rhkId || it.rhk;
       if (!key) continue;
@@ -259,11 +261,21 @@ export default function KendalaProduktivitas() {
         existing.indicators.push(it);
         if (!existing.idTupoksi && it.idTupoksi) existing.idTupoksi = it.idTupoksi;
       } else {
-        map.set(key, { id: key, rhkId: it.rhkId, nama: it.rhk, idTupoksi: it.idTupoksi, indicators: [it] });
+        map.set(key, { id: key, rhkId: it.rhkId, nama: it.rhk, idTupoksi: it.idTupoksi, indicators: [it], source: 'ekinerja' });
       }
     }
-    return Array.from(map.values());
-  }, [ekinerjaIndicators]);
+    const ek = Array.from(map.values());
+    if (ek.length > 0) return ek;
+    // Fallback: master tupoksi (tanpa indikator e-kinerja)
+    return masterTupoksiList.map((t: any) => ({
+      id: String(t.id),
+      rhkId: String(t.id),
+      nama: String(t.nama || t.name || t.uraian || ''),
+      idTupoksi: String(t.id),
+      indicators: [] as EkinerjaIndicatorOption[],
+      source: 'master' as const,
+    })).filter((t: any) => t.id && t.nama);
+  }, [ekinerjaIndicators, masterTupoksiList]);
 
   const indikatorList = useMemo(() => {
     if (!selectedTupoksi) return [] as EkinerjaIndicatorOption[];
@@ -301,6 +313,20 @@ export default function KendalaProduktivitas() {
     setRencanaAksi(pickRencanaAksi(it));
   };
 
+  const fetchMasterTupoksi = async () => {
+    if (!session?.token) return;
+    setLoadingMasterTupoksi(true);
+    try {
+      const resp = await webnewApi({ path: '/tupoksi', method: 'GET', params: { pageNumber: 1, pageSize: 500, page: 1, limit: 500 }, token: session.token });
+      const items = Array.isArray(resp?.data) ? resp.data : (resp?.data?.data || resp?.items || []);
+      setMasterTupoksiList((Array.isArray(items) ? items : []).map((x: any) => ({ id: String(x.id), nama: String(x.nama || x.name || x.uraian || x.tupoksi || '') })).filter((x: any) => x.id && x.nama));
+    } catch {
+      // silent fallback
+    } finally {
+      setLoadingMasterTupoksi(false);
+    }
+  };
+
   const fetchEkinerja = async (nipValue?: string) => {
     if (!session?.token) return;
     const nip = String(nipValue || selectedPegawai?.nip || pegawai?.nip || '').trim();
@@ -309,11 +335,18 @@ export default function KendalaProduktivitas() {
     setEkinerjaError('');
     try {
       const resp = await webnewApi({ path: '/absensi/manual-tukin/ekinerja', method: 'GET', params: { nip }, token: session.token });
-      setEkinerjaRef(parseEkinerjaReference(resp));
+      const parsed = parseEkinerjaReference(resp);
+      setEkinerjaRef(parsed);
+      if (parsed.indicators.length === 0) {
+        setEkinerjaError('Referensi e-kinerja tidak memiliki indikator untuk NIP ini. Menggunakan daftar Tupoksi master.');
+        void fetchMasterTupoksi();
+      }
     } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       setEkinerjaRef(null);
       setEkinerjaError(e?.message || 'Gagal memuat referensi e-kinerja.');
+      // Fallback agar form tetap bisa dipakai
+      void fetchMasterTupoksi();
     } finally {
       setLoadingEkinerja(false);
     }
@@ -610,7 +643,13 @@ export default function KendalaProduktivitas() {
               {loadingEkinerja ? (
                 <div className="text-xs text-slate-500 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Memuat referensi e-kinerja...</div>
               ) : ekinerjaIndicators.length === 0 ? (
-                <div className="text-[11px] text-slate-500">Belum ada referensi e-kinerja untuk NIP ini (atau belum dimuat).</div>
+                <div className="text-[11px] text-slate-500">
+                  {loadingMasterTupoksi
+                    ? 'Memuat daftar tupoksi master...'
+                    : masterTupoksiList.length > 0
+                      ? `Referensi e-kinerja tidak tersedia. Menggunakan ${masterTupoksiList.length} tupoksi master sebagai fallback (indikator bisa diisi manual).`
+                      : 'Belum ada referensi e-kinerja untuk NIP ini (atau belum dimuat).'}
+                </div>
               ) : (
                 <>
                   {(ekinerjaRef?.label || ekinerjaRef?.raw?.skp?.jabatan) && (
@@ -711,21 +750,28 @@ export default function KendalaProduktivitas() {
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                     <input
-                      value={selectedIndikator ? selectedIndikator.indikator : indikatorQuery}
-                      onChange={(e) => { setIndikatorQuery(e.target.value); setSelectedIndikator(null); setIndikatorKerja(''); setRencanaAksi(''); setShowIndikatorDropdown(true); }}
-                      onFocus={() => setShowIndikatorDropdown(true)}
+                      value={selectedIndikator ? selectedIndikator.indikator : (indikatorKerja || indikatorQuery)}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setIndikatorQuery(v);
+                        setIndikatorKerja(v);
+                        setSelectedIndikator(null);
+                        setRencanaAksi('');
+                        if (indikatorList.length > 0) setShowIndikatorDropdown(true);
+                      }}
+                      onFocus={() => { if (indikatorList.length > 0) setShowIndikatorDropdown(true); }}
                       disabled={!selectedTupoksi}
-                      placeholder={loadingEkinerja ? 'Memuat indikator kerja...' : !selectedTupoksi ? 'Pilih tupoksi terlebih dahulu' : indikatorList.length === 0 ? 'Indikator kinerja tidak tersedia' : 'Cari dan pilih indikator kerja pegawai...'}
+                      placeholder={loadingEkinerja ? 'Memuat indikator kerja...' : !selectedTupoksi ? 'Pilih tupoksi terlebih dahulu' : indikatorList.length === 0 ? 'Ketik indikator kerja / uraian tupoksi...' : 'Cari dan pilih indikator kerja pegawai...'}
                       className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl pl-9 pr-10 py-2.5 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 disabled:opacity-60 disabled:cursor-not-allowed"
                     />
-                    {selectedIndikator && <button type="button" onClick={() => { setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X className="w-4 h-4" /></button>}
+                    {(selectedIndikator || indikatorKerja || indikatorQuery) && <button type="button" onClick={() => { setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X className="w-4 h-4" /></button>}
                   </div>
-                  {showIndikatorDropdown && !selectedIndikator && selectedTupoksi && (
+                  {showIndikatorDropdown && !selectedIndikator && selectedTupoksi && indikatorList.length > 0 && (
                     <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">
                       {(() => {
-                        const q = indikatorQuery.trim().toLowerCase();
+                        const q = (indikatorQuery || indikatorKerja).trim().toLowerCase();
                         const filtered = indikatorList.filter((it) => !q || it.indikator.toLowerCase().includes(q)).slice(0, 30);
-                        return filtered.length === 0 ? <div className="p-3 text-center text-slate-400 text-xs">Indikator tidak ditemukan untuk tupoksi pegawai ini.</div> : filtered.map((it) => (
+                        return filtered.length === 0 ? <div className="p-3 text-center text-slate-400 text-xs">Indikator tidak ditemukan. Anda bisa ketik manual.</div> : filtered.map((it) => (
                           <button key={it.key} type="button" onClick={() => selectIndikator(it)} className="w-full text-left px-3 py-2.5 hover:bg-sky-50 dark:hover:bg-sky-900/20 transition-colors border-b border-slate-100 dark:border-slate-700/50 last:border-0">
                             <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100">{it.indikator}</span>
                             {it.target && <span className="block text-[10px] text-slate-400 mt-0.5">Target: {it.target}</span>}
@@ -735,6 +781,9 @@ export default function KendalaProduktivitas() {
                     </div>
                   )}
                   {selectedIndikator && <p className="text-[11px] text-slate-500 mt-1.5">{selectedIndikator.rhk}{selectedIndikator.target ? ` · Target: ${selectedIndikator.target}` : ''}</p>}
+                  {!selectedIndikator && selectedTupoksi && indikatorList.length === 0 && !loadingEkinerja && (
+                    <p className="text-[11px] text-amber-600 mt-1.5">Indikator e-kinerja tidak tersedia, isi manual.</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Deskripsi Tupoksi</label>
@@ -943,27 +992,37 @@ export default function KendalaProduktivitas() {
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                         <input
-                          value={selectedIndikator ? selectedIndikator.indikator : indikatorQuery}
-                          onChange={(e) => { setIndikatorQuery(e.target.value); setSelectedIndikator(null); setIndikatorKerja(''); setRencanaAksi(''); setShowIndikatorDropdown(true); }}
-                          onFocus={() => setShowIndikatorDropdown(true)}
+                          value={selectedIndikator ? selectedIndikator.indikator : (indikatorKerja || indikatorQuery)}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setIndikatorQuery(v);
+                            setIndikatorKerja(v);
+                            setSelectedIndikator(null);
+                            setRencanaAksi('');
+                            if (indikatorList.length > 0) setShowIndikatorDropdown(true);
+                          }}
+                          onFocus={() => { if (indikatorList.length > 0) setShowIndikatorDropdown(true); }}
                           disabled={!selectedTupoksi}
-                          placeholder={loadingEkinerja ? 'Memuat indikator kerja...' : !selectedTupoksi ? 'Pilih tupoksi terlebih dahulu' : indikatorList.length === 0 ? 'Indikator kinerja tidak tersedia' : 'Cari dan pilih indikator kerja pegawai...'}
+                          placeholder={loadingEkinerja ? 'Memuat indikator kerja...' : !selectedTupoksi ? 'Pilih tupoksi terlebih dahulu' : indikatorList.length === 0 ? 'Ketik indikator kerja / uraian tupoksi...' : 'Cari dan pilih indikator kerja pegawai...'}
                           className="w-full pl-9 pr-10 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 disabled:opacity-60 disabled:cursor-not-allowed"
                         />
-                        {selectedIndikator && <button type="button" onClick={() => { setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X className="w-4 h-4" /></button>}
+                        {(selectedIndikator || indikatorKerja || indikatorQuery) && <button type="button" onClick={() => { setSelectedIndikator(null); setIndikatorKerja(''); setIndikatorQuery(''); setRencanaAksi(''); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X className="w-4 h-4" /></button>}
                       </div>
-                      {showIndikatorDropdown && !selectedIndikator && selectedTupoksi && (
+                      {showIndikatorDropdown && !selectedIndikator && selectedTupoksi && indikatorList.length > 0 && (
                         <div className="absolute left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">
                           {(() => {
-                            const q = indikatorQuery.trim().toLowerCase();
+                            const q = (indikatorQuery || indikatorKerja).trim().toLowerCase();
                             const filtered = indikatorList.filter((it) => !q || it.indikator.toLowerCase().includes(q)).slice(0, 30);
-                            return filtered.length === 0 ? <div className="p-3 text-center text-slate-400 text-xs">Indikator tidak ditemukan untuk tupoksi pegawai ini.</div> : filtered.map((it) => (
+                            return filtered.length === 0 ? <div className="p-3 text-center text-slate-400 text-xs">Indikator tidak ditemukan. Anda bisa ketik manual.</div> : filtered.map((it) => (
                               <button key={it.key} type="button" onClick={() => selectIndikator(it)} className="w-full text-left px-3 py-2.5 hover:bg-sky-50 dark:hover:bg-sky-900/20 transition-colors border-b border-slate-100 dark:border-slate-700/50 last:border-0"><span className="block text-xs font-semibold text-slate-800 dark:text-slate-100">{it.indikator}</span>{it.target && <span className="block text-[10px] text-slate-400 mt-0.5">Target: {it.target}</span>}</button>
                             ));
                           })()}
                         </div>
                       )}
                       {selectedIndikator && <p className="text-[11px] text-slate-500 mt-1.5">{selectedIndikator.rhk}{selectedIndikator.target ? ` · Target: ${selectedIndikator.target}` : ''}</p>}
+                      {!selectedIndikator && selectedTupoksi && indikatorList.length === 0 && !loadingEkinerja && (
+                        <p className="text-[11px] text-amber-600 mt-1.5">Indikator e-kinerja tidak tersedia, isi manual.</p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Deskripsi Tupoksi</label>
