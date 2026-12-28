@@ -223,7 +223,14 @@ async function startServer() {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       };
       if (token && typeof token === 'string') {
-        headers['Authorization'] = `Bearer ${token}`;
+        // Hindari header "Bearer Bearer ..." dari sesi lama yang tersimpan.
+        const cleanToken = token.replace(/^Bearer\s+/i, '').trim();
+        headers['Authorization'] = `Bearer ${cleanToken}`;
+        // Endpoint web-new berbeda versi memakai nama header yang berbeda.
+        // Kirim ketiganya, tetapi selalu gunakan token tanpa prefix ganda.
+        headers['X-Access-Token'] = cleanToken;
+        headers['X-Auth-Token'] = cleanToken;
+        headers['Token'] = cleanToken;
       }
 
       const upperMethod = String(method || 'GET').toUpperCase();
@@ -313,31 +320,67 @@ async function startServer() {
         return { r, ct, buf };
       };
 
-      let { r: response, ct: contentType, buf: buffer } = await tryFetch(target);
-
-      // Fallback: beberapa deployment menyimpan file di bawah /web-new/files/...
-      if (!response.ok) {
+      const buildCandidates = (raw: string): string[] => {
+        const out: string[] = [];
+        const push = (v: string) => { if (v && !out.includes(v)) out.push(v); };
+        push(raw);
         try {
-          const u = new URL(target);
-          if (u.pathname.startsWith('/files/')) {
-            const alt = new URL(target);
-            alt.pathname = `/web-new${u.pathname}`;
-            const retry = await tryFetch(alt.toString());
-            if (retry.r.ok) { response = retry.r; contentType = retry.ct; buffer = retry.buf; }
-          } else if (u.pathname.startsWith('/web-new/files/')) {
-            const alt = new URL(target);
-            alt.pathname = u.pathname.replace(/^\/web-new/, '');
-            const retry = await tryFetch(alt.toString());
-            if (retry.r.ok) { response = retry.r; contentType = retry.ct; buffer = retry.buf; }
+          const u = new URL(raw);
+          const p = u.pathname || '/';
+          const variants = new Set<string>([p]);
+          if (p.startsWith('/files/')) variants.add(`/web-new${p}`);
+          if (p.startsWith('/web-new/files/')) variants.add(p.replace(/^\/web-new/, ''));
+          // beberapa deployment menyimpan lampiran di /uploads/ atau /storage/
+          if (p.startsWith('/files/')) {
+            variants.add(p.replace(/^\/files\//, '/uploads/'));
+            variants.add(p.replace(/^\/files\//, '/storage/'));
+            variants.add(p.replace(/^\/files\//, '/lampiran/'));
+          }
+          if (p.startsWith('/web-new/files/')) {
+            const noWebnew = p.replace(/^\/web-new/, '');
+            variants.add(noWebnew.replace(/^\/files\//, '/uploads/'));
+            variants.add(noWebnew.replace(/^\/files\//, '/storage/'));
+          }
+          for (const v of variants) {
+            const alt = new URL(raw);
+            alt.pathname = v;
+            push(alt.toString());
           }
         } catch {}
+        return out;
+      };
+
+      const candidates = buildCandidates(target);
+      let response: any = null;
+      let contentType = 'application/octet-stream';
+      let buffer: Buffer = Buffer.alloc(0);
+      let lastTarget = target;
+      for (const candidate of candidates) {
+        lastTarget = candidate;
+        const tried = await tryFetch(candidate);
+        response = tried.r; contentType = tried.ct; buffer = tried.buf;
+        if (response.ok) {
+          target = candidate;
+          break;
+        }
       }
 
-      if (!response.ok) {
+      if (!response || !response.ok) {
         const text = buffer.toString('utf-8');
-        return res.status(response.status).json({ error: 'Gagal mengambil lampiran dari server pusat.', status: response.status, detail: text.slice(0, 300), target });
+        return res.status(response?.status || 502).json({ error: 'Gagal mengambil lampiran dari server pusat.', status: response?.status || 502, detail: text.slice(0, 300), target: lastTarget, tried: candidates.slice(0, 6) });
       }
 
+      // Pastikan browser menggunakan PDF/image viewer walau upstream mengirim MIME generik.
+      const pathLower = target.split('?')[0].toLowerCase();
+      const looksLikePdf = buffer.length >= 4 && buffer.subarray(0, 4).toString('ascii') === '%PDF';
+      if (looksLikePdf) contentType = 'application/pdf';
+      if (!contentType || contentType === 'text/html' || contentType === 'application/octet-stream') {
+        if (/\.pdf$/.test(pathLower)) contentType = 'application/pdf';
+        else if (/\.(jpe?g|png|gif|webp|bmp)$/.test(pathLower)) {
+          const ext = pathLower.split('.').pop();
+          contentType = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : `image/${ext}`;
+        }
+      }
       res.setHeader('Content-Type', contentType);
       res.setHeader('Cache-Control', 'private, max-age=300');
       res.setHeader('X-Content-Type-Options', 'nosniff');
