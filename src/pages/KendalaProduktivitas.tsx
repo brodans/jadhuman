@@ -13,6 +13,8 @@ import { getTodayWIB } from '../lib/dateFormatter';
 import { useBackButton } from '../hooks/useBackButton';
 import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran } from '../lib/webnewApi';
 import { loadOpdList, type OPD } from '../data/opd';
+import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
+import WebNewPagination from '../components/WebNewPagination';
 
 
 
@@ -289,6 +291,9 @@ export default function KendalaProduktivitas() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [riwayatError, setRiwayatError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [riwayatPage, setRiwayatPage] = useState(1);
+  const [riwayatPageSize] = useState(20);
+  const [riwayatTotal, setRiwayatTotal] = useState<number | null>(null);
   const [opdList, setOpdList] = useState<OPD[]>([]);
   const [riwayatKodeInstansi, setRiwayatKodeInstansi] = useState('');
   const [searchOpdRiwayat, setSearchOpdRiwayat] = useState('');
@@ -299,15 +304,17 @@ export default function KendalaProduktivitas() {
   const [loadingEkinerja, setLoadingEkinerja] = useState(false);
   const [ekinerjaError, setEkinerjaError] = useState('');
 
-  const fetchRiwayat = async () => {
+  const fetchRiwayat = async (targetPage = 1) => {
     if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; }
     setLoadingRiwayat(true); setRiwayatError('');
     try {
       const kode = (riwayatKodeInstansi || selectedPegawai?.kode_instansi || pegawai?.kode_instansi || '').trim();
-      const resp = await webnewApi({ path: '/absensi/manual-tukin', method: 'GET', params: { tanggal1: tanggalMulai, tanggal2: tanggalSelesai, kodeInstansi: kode, pageNumber: 1, pageSize: 20, page: 1, limit: 20, sortBy: 'createdAt', sortType: 'desc' }, token: session.token });
-      const d = resp?.data;
-      const items = Array.isArray(d) ? d : (d?.data || d?.items || d?.content || d?.rows || []);
-      setRiwayat(Array.isArray(items) ? items : []);
+      const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', tanggal1: tanggalMulai, tanggal2: tanggalSelesai, kodeInstansi: kode });
+      const resp = await webnewApi({ path: '/absensi/manual-tukin', method: 'GET', params, token: session.token });
+      const list = normalizeWebNewList(resp);
+      setRiwayat(list.items);
+      setRiwayatTotal(list.total);
+      setRiwayatPage(list.page || targetPage);
     } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat.'); }
     finally { setLoadingRiwayat(false); }
   };
@@ -668,7 +675,7 @@ export default function KendalaProduktivitas() {
                 </div>
               )}
             </div>
-            <button type="button" onClick={fetchRiwayat} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11">
+            <button type="button" onClick={() => fetchRiwayat(1)} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11">
               {loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
               {loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}
             </button>
@@ -708,6 +715,9 @@ export default function KendalaProduktivitas() {
             </div>
           );})}
         </div>
+        {riwayat.length > 0 && (
+          <WebNewPagination page={riwayatPage} pageSize={riwayatPageSize} total={riwayatTotal} itemCount={riwayat.length} loading={loadingRiwayat} onPageChange={(p) => fetchRiwayat(p)} />
+        )}
       </div>
 
       <AnimatePresence>

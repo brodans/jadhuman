@@ -11,6 +11,8 @@ import { loadPegawaiSearchList } from '../lib/pegawaiData';
 import { getTodayWIB } from '../lib/dateFormatter';
 import { useBackButton } from '../hooks/useBackButton';
 import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran } from '../lib/webnewApi';
+import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
+import WebNewPagination from '../components/WebNewPagination';
 
 type Kegiatan = { id: string; nama: string };
 
@@ -93,6 +95,9 @@ export default function KehadiranKegiatan() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [riwayatTanggal1, setRiwayatTanggal1] = useState(getTodayWIB());
   const [riwayatTanggal2, setRiwayatTanggal2] = useState(getTodayWIB());
+  const [riwayatPage, setRiwayatPage] = useState(1);
+  const [riwayatPageSize] = useState(20);
+  const [riwayatTotal, setRiwayatTotal] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [existingLampiran, setExistingLampiran] = useState<{ lampiran: string; lampiranType?: string; filename?: string; filesize?: number | null; filetype?: string } | null>(null);
 
@@ -201,14 +206,16 @@ export default function KehadiranKegiatan() {
     } finally { setSubmitting(false); }
   };
 
-  const fetchRiwayat = async () => {
+  const fetchRiwayat = async (targetPage = 1) => {
     if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; }
     setLoadingRiwayat(true); setRiwayatError('');
     try {
-      const resp = await webnewApi({ path: '/absensi/kehadiran-kegiatan', method: 'GET', params: { pageNumber: 1, pageSize: 20, page: 1, limit: 20, sortBy: 'createdAt', sortType: 'desc', search: '', tanggal1: riwayatTanggal1, tanggal2: riwayatTanggal2 }, token: session.token });
-      const d = resp?.data;
-      const items = Array.isArray(d) ? d : (d?.data || d?.items || d?.content || d?.rows || []);
-      setRiwayat(Array.isArray(items) ? items : []);
+      const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', search: '', tanggal1: riwayatTanggal1, tanggal2: riwayatTanggal2 });
+      const resp = await webnewApi({ path: '/absensi/kehadiran-kegiatan', method: 'GET', params, token: session.token });
+      const list = normalizeWebNewList(resp);
+      setRiwayat(list.items);
+      setRiwayatTotal(list.total);
+      setRiwayatPage(list.page || targetPage);
     } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat.'); }
     finally { setLoadingRiwayat(false); }
   };
@@ -417,7 +424,7 @@ export default function KehadiranKegiatan() {
           <div className="flex flex-col sm:flex-row sm:items-end gap-3">
             <div className="w-full sm:w-44"><DatePicker label="Dari Tanggal" value={riwayatTanggal1} onChange={setRiwayatTanggal1} /></div>
             <div className="w-full sm:w-44"><DatePicker label="Sampai Tanggal" value={riwayatTanggal2} onChange={setRiwayatTanggal2} /></div>
-            <button type="button" onClick={fetchRiwayat} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors sm:mb-0">{loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</button>
+            <button type="button" onClick={() => fetchRiwayat(1)} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors sm:mb-0">{loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</button>
           </div>
         </div>
         {riwayatError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">{riwayatError}</div>}
@@ -449,6 +456,9 @@ export default function KehadiranKegiatan() {
             </div>
           );})}
         </div>
+        {riwayat.length > 0 && (
+          <WebNewPagination page={riwayatPage} pageSize={riwayatPageSize} total={riwayatTotal} itemCount={riwayat.length} loading={loadingRiwayat} onPageChange={(p) => fetchRiwayat(p)} />
+        )}
       </div>
 
       <AnimatePresence>

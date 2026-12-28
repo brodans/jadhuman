@@ -11,6 +11,8 @@ import { getTodayWIB } from '../lib/dateFormatter';
 import { useBackButton } from '../hooks/useBackButton';
 import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran } from '../lib/webnewApi';
 import WebNewAdminLoginCard from '../components/WebNewAdminLoginCard';
+import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
+import WebNewPagination from '../components/WebNewPagination';
 
 function fileToDataUrl(file: File): Promise<string> { return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result || '')); r.onerror = () => reject(new Error('Gagal membaca file lampiran')); r.readAsDataURL(file); }); }
 function formatFileSize(bytes: number): string { if (bytes < 1024) return `${bytes} B`; if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`; return `${(bytes / (1024 * 1024)).toFixed(2)} MB`; }
@@ -72,6 +74,9 @@ export default function IzinPenugasanAdmin() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [existingLampiran, setExistingLampiran] = useState<{ lampiran: string; lampiranType?: string; filename?: string; filesize?: number | null; filetype?: string } | null>(null);
+  const [riwayatPage, setRiwayatPage] = useState(1);
+  const [riwayatPageSize] = useState(20);
+  const [riwayatTotal, setRiwayatTotal] = useState<number | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [confirmApproveId, setConfirmApproveId] = useState<string | null>(null);
   const [previewLampiran, setPreviewLampiran] = useState<{ url: string; name: string; isImage: boolean } | null>(null);
@@ -168,7 +173,7 @@ export default function IzinPenugasanAdmin() {
     } finally { setSubmitting(false); }
   };
 
-  const fetchRiwayat = async () => { if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; } setLoadingRiwayat(true); setRiwayatError(''); try { const resp = await webnewApi({ path: '/absensi/ijin-cuti-pegawai', method: 'GET', params: { tanggal1: tglMulai, tanggal2: tglSelesai, pageNumber: 1, pageSize: 20, page: 1, limit: 20, sortBy: 'createdAt', sortType: 'desc' }, token: session.token }); const d = resp?.data; const items = Array.isArray(d) ? d : (d?.data || d?.items || d?.content || d?.rows || []); setRiwayat(Array.isArray(items) ? items : []); } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat.'); } finally { setLoadingRiwayat(false); } };
+  const fetchRiwayat = async (targetPage = 1) => { if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; } setLoadingRiwayat(true); setRiwayatError(''); try { const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', tanggal1: tglMulai, tanggal2: tglSelesai }); const resp = await webnewApi({ path: '/absensi/ijin-cuti-pegawai', method: 'GET', params, token: session.token }); const list = normalizeWebNewList(resp); setRiwayat(list.items); setRiwayatTotal(list.total); setRiwayatPage(list.page || targetPage); } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat.'); } finally { setLoadingRiwayat(false); } };
   const startEditRiwayat = (item: any) => {
     setEditingId(String(item.id)); setResult(null); setRiwayatError('');
     if (item.tglMulai) setTglMulai(String(item.tglMulai).slice(0,10));
@@ -354,7 +359,7 @@ export default function IzinPenugasanAdmin() {
       <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-700">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div><h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Izin / Penugasan</h3><p className="text-[11px] text-slate-500 mt-0.5">Tarik data dari web admin berdasarkan rentang tanggal, lalu bisa hapus.</p></div>
-          <button type="button" onClick={fetchRiwayat} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors">{loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</button>
+          <button type="button" onClick={() => fetchRiwayat(1)} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors">{loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</button>
         </div>
         {riwayatError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">{riwayatError}</div>}
         <div className="space-y-2">
@@ -390,6 +395,9 @@ export default function IzinPenugasanAdmin() {
             </div>
           );})}
         </div>
+        {riwayat.length > 0 && (
+          <WebNewPagination page={riwayatPage} pageSize={riwayatPageSize} total={riwayatTotal} itemCount={riwayat.length} loading={loadingRiwayat} onPageChange={(p) => fetchRiwayat(p)} />
+        )}
       </div>
 
       <AnimatePresence>

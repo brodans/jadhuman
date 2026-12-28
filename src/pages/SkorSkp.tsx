@@ -9,6 +9,8 @@ import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import { loadPegawaiSearchList } from '../lib/pegawaiData';
 import { useBackButton } from '../hooks/useBackButton';
 import { loadWebNewSession, saveWebNewSession, webnewApi } from '../lib/webnewApi';
+import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
+import WebNewPagination from '../components/WebNewPagination';
 import { loadOpdList, type OPD } from '../data/opd';
 
 const BULAN_OPTIONS = [
@@ -54,6 +56,9 @@ export default function SkorSkp() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [riwayatPage, setRiwayatPage] = useState(1);
+  const [riwayatPageSize] = useState(20);
+  const [riwayatTotal, setRiwayatTotal] = useState<number | null>(null);
 
   useEffect(() => { let mounted = true; (async () => { try { const data = await loadPegawaiSearchList(); if (mounted) setPegawaiList(Array.isArray(data) ? data : []); } catch {} })(); return () => { mounted = false; }; }, []);
   useEffect(() => { loadOpdList().then(setOpdList).catch(() => {}); }, []);
@@ -98,15 +103,17 @@ export default function SkorSkp() {
     } finally { setSubmitting(false); }
   };
 
-  const fetchRiwayat = async () => {
+  const fetchRiwayat = async (targetPage = 1) => {
     if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; }
     setLoadingRiwayat(true); setRiwayatError('');
     try {
       const kode = (riwayatKodeInstansi || selectedPegawai?.kode_instansi || pegawai?.kode_instansi || '').trim();
-      const resp = await webnewApi({ path: '/absensi/skor-skp', method: 'GET', params: { tahun, bulan, kodeInstansi: kode, pageNumber: 1, pageSize: 50, page: 1, limit: 50, sortBy: 'tahun', sortType: 'desc' }, token: session.token });
-      const d = resp?.data;
-      const items = Array.isArray(d) ? d : (d?.data || d?.items || d?.content || d?.rows || []);
-      setRiwayat(Array.isArray(items) ? items : []);
+      const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'tahun', sortType: 'desc', kodeInstansi: kode, extra: { tahun, bulan } });
+      const resp = await webnewApi({ path: '/absensi/skor-skp', method: 'GET', params, token: session.token });
+      const list = normalizeWebNewList(resp);
+      setRiwayat(list.items);
+      setRiwayatTotal(list.total);
+      setRiwayatPage(list.page || targetPage);
     } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat skor SKP.'); }
     finally { setLoadingRiwayat(false); }
   };
@@ -244,7 +251,7 @@ export default function SkorSkp() {
                 <div className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200">{(() => { const found = opdList.find(o => o.kode === riwayatKodeInstansi); return found ? found.nama : (riwayatKodeInstansi || (pegawai?.nama_instansi || pegawai?.instansi || 'Instansi akun sendiri')); })()}</div>
               )}
             </div>
-            <button type="button" onClick={fetchRiwayat} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11">{loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</button>
+            <button type="button" onClick={() => fetchRiwayat(1)} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11">{loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</button>
           </div>
         </div>
         {riwayatError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">{riwayatError}</div>}
@@ -262,6 +269,9 @@ export default function SkorSkp() {
             </div>
           ))}
         </div>
+        {riwayat.length > 0 && (
+          <WebNewPagination page={riwayatPage} pageSize={riwayatPageSize} total={riwayatTotal} itemCount={riwayat.length} loading={loadingRiwayat} onPageChange={(p) => fetchRiwayat(p)} />
+        )}
       </div>
 
       <AnimatePresence>
