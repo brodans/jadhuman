@@ -10,7 +10,7 @@ import {
   UNAUTHENTICATED_PERMISSIONS,
 } from '../lib/sessionManager';
 
-export interface InstansiLogState {
+interface InstansiLogState {
   dateStart: string;
   dateEnd: string;
   unorCode: string;
@@ -36,6 +36,8 @@ interface PegawaiData {
   foto?: string;
   password?: string;
   kode_unor?: string;
+  kode_instansi?: string;
+  instansi?: string;
   alamat_kantor?: string;
   alamat?: string;
   unor?: string;
@@ -212,7 +214,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     'tabUnor': '/struktur-organisasi',
     'tabLokasi': '/lokasi-instansi',
     'tabReport': '/laporan',
-    'tabAutomasi': '/automasi'
+    'tabAutomasi': '/automasi',
+    'tabKendalaPresensi': '/kendala-presensi',
+    'tabKendalaProduktivitas': '/kendala-produktivitas',
+    'tabIzinPenugasanAdmin': '/izin-penugasan-admin',
+    'tabKehadiranKegiatan': '/kehadiran-kegiatan',
+    'tabSkorSkp': '/skor-skp',
+    'tabSkorHukumanDisiplin': '/skor-hukuman-disiplin'
   };
 
   const getPageFromPath = (path: string): string => {

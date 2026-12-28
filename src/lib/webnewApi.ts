@@ -1,0 +1,79 @@
+import { publishApiTraffic } from '../api';
+
+export type WebNewSession = { token: string; username: string; fullname: string; roleName: string; kodeInstansi?: string | null; };
+
+const WEBNEW_SESSION_KEY = 'jadhuman_webnew_session';
+
+export function loadWebNewSession(): WebNewSession | null {
+  try {
+    const raw = localStorage.getItem(WEBNEW_SESSION_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (p && typeof p.token === 'string' && p.token) return p as WebNewSession;
+  } catch {}
+  return null;
+}
+
+export function saveWebNewSession(s: WebNewSession | null) {
+  try {
+    if (!s) localStorage.removeItem(WEBNEW_SESSION_KEY);
+    else localStorage.setItem(WEBNEW_SESSION_KEY, JSON.stringify(s));
+  } catch {}
+}
+
+export function resolveWebnewLampiranUrl(lampiran: any): string {
+  const raw = String(lampiran || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  // web-new may return paths like "uploads/..." or "/uploads/..."
+  if (raw.startsWith('/')) return `https://presensi.ponorogo.go.id${raw}`;
+  return `https://presensi.ponorogo.go.id/${raw.replace(/^\/+/, '')}`;
+}
+
+export function isImageLampiran(item: any): boolean {
+  const t = String(item?.lampiranType || item?.filetype || item?.fileType || '').toLowerCase();
+  const name = String(item?.filename || item?.lampiran || '').toLowerCase();
+  if (t.startsWith('image/')) return true;
+  return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$)/i.test(name);
+}
+
+export async function webnewApi(body: any) {
+  const startedAt = performance.now();
+  const requestTimestamp = new Date().toISOString();
+  const endpoint = `[WEBNEW] ${String(body?.method || 'GET').toUpperCase()} ${String(body?.path || '')}`;
+  const payload = {
+    ...body,
+    token: body?.token ? '***' : undefined,
+    fileBase64: body?.fileBase64 ? `[base64:${String(body.fileBase64).length} chars]` : undefined,
+  };
+
+  let res: Response;
+  let text: string;
+  try {
+    res = await fetch('/api/webnew-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    text = await res.text();
+  } catch (e: any) {
+    const duration = Math.round(performance.now() - startedAt);
+    const message = `Koneksi gagal: ${e?.message || e}`;
+    publishApiTraffic({ endpoint, payload, error: message, duration, timestamp: requestTimestamp });
+    throw new Error(message);
+  }
+
+  let data: any = null;
+  try { data = JSON.parse(text); } catch { data = { error: text.slice(0, 300) }; }
+  const duration = Math.round(performance.now() - startedAt);
+
+  if (!res.ok) {
+    const msg = data?.error || data?.message || data?.msg || `HTTP ${res.status}`;
+    const message = typeof msg === 'string' ? msg : JSON.stringify(msg);
+    publishApiTraffic({ endpoint, payload, error: message, status: res.status, duration, timestamp: requestTimestamp });
+    throw new Error(message);
+  }
+
+  publishApiTraffic({ endpoint, payload, response: data, status: res.status, duration, timestamp: requestTimestamp });
+  return data;
+}

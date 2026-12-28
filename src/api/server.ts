@@ -200,6 +200,81 @@ async function startServer() {
     }
   });
 
+  // ── Proxy web-new (presensi.ponorogo.go.id/web-new/api) untuk Kendala Presensi/Dispensasi ──
+  app.post("/api/webnew-proxy", async (req, res) => {
+    try {
+      const { path: apiPath, method, payload, token, params, fileBase64, fileName, fileContentType, fieldName } = req.body || {};
+      if (!apiPath || typeof apiPath !== 'string' || !apiPath.startsWith('/')) {
+        return res.status(400).json({ error: 'path tidak valid' });
+      }
+
+      const base = 'https://presensi.ponorogo.go.id/web-new/api';
+      const urlObj = new URL(base + apiPath);
+      if (params && typeof params === 'object') {
+        for (const [k, v] of Object.entries(params as Record<string, any>)) {
+          if (v !== undefined && v !== null && v !== '') urlObj.searchParams.set(k, String(v));
+        }
+      }
+
+      const headers: Record<string, string> = {
+        'Accept': 'application/json, text/plain, */*',
+        'Origin': 'https://presensi.ponorogo.go.id',
+        'Referer': 'https://presensi.ponorogo.go.id/web-new/',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      };
+      if (token && typeof token === 'string') {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const upperMethod = String(method || 'GET').toUpperCase();
+      const fetchOptions: RequestInit = { method: upperMethod, headers };
+
+      // Upload mode: forward as real multipart/form-data to web-new (same as original Jathilan/web-new)
+      if (fileBase64 && typeof fileBase64 === 'string') {
+        const raw = fileBase64.includes(',') ? fileBase64.split(',')[1] : fileBase64;
+        const buf = Buffer.from(raw, 'base64');
+        const mime = fileContentType || (fileBase64.match(/^data:([^;]+);/)?.[1]) || 'application/octet-stream';
+        const fname = (typeof fileName === 'string' && fileName.trim()) ? fileName.trim() : 'lampiran';
+        const form = new FormData();
+        form.append((typeof fieldName === 'string' && fieldName) ? fieldName : 'lampiran', new Blob([buf], { type: mime }), fname);
+        (fetchOptions as any).body = form;
+        // don't set Content-Type manually; fetch will set boundary
+      } else if (upperMethod !== 'GET' && upperMethod !== 'HEAD') {
+        (headers as any)['Content-Type'] = 'application/json';
+        (fetchOptions as any).body = JSON.stringify(payload ?? {});
+      }
+
+      const response = await fetch(urlObj.toString(), fetchOptions);
+      const contentType = response.headers.get('content-type') || '';
+      const arrayBuffer = await response.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+
+      if (contentType.includes('application/json')) {
+        try {
+          return res.status(response.status).json(JSON.parse(buffer.toString('utf-8')));
+        } catch { /* fallthrough */ }
+      }
+
+      if (contentType.startsWith('image/')) {
+        return res.status(response.status).json({
+          success: response.status >= 200 && response.status < 300,
+          contentType,
+          base64: buffer.toString('base64'),
+        });
+      }
+
+      const text = buffer.toString('utf-8');
+      try {
+        return res.status(response.status).json(JSON.parse(text));
+      } catch {
+        return res.status(response.status).json({ error: 'Non-JSON response from upstream', status: response.status, contentType, text: text.slice(0, 500) });
+      }
+    } catch (err: any) {
+      console.error('webnew-proxy error:', err);
+      res.status(500).json({ error: err.message || 'Internal server error' });
+    }
+  });
+
   // ── Endpoint proxy multipart/form-data untuk pengajuan izin dengan lampiran ──
   // Menerima: endpoint (string), fields (JSON object), file (base64 + metadata)
   // Meneruskan ke ABSENSI_API_URL sebagai multipart/form-data (native Node.js 18+)

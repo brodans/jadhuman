@@ -18,7 +18,7 @@ export const subscribeToApiTraffic = (listener: ApiTrafficListener) => {
   return () => trafficListeners.delete(listener);
 };
 
-const publishApiTraffic = (entry: Omit<ApiTrafficEntry, 'id'>) => {
+export const publishApiTraffic = (entry: Omit<ApiTrafficEntry, 'id'>) => {
   const completeEntry = { ...entry, id: ++trafficSequence };
   trafficListeners.forEach(listener => listener(completeEntry));
 };

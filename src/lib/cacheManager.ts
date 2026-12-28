@@ -22,7 +22,7 @@
 const CACHE_VERSION = 1;
 const CACHE_KEY_PREFIX = 'jadhuman_servercache_';
 
-export interface ServerLoginCachePayload {
+interface ServerLoginCachePayload {
   version: number;
   /** NIP / username yang dipakai login ke server */
   serverUsername: string;

@@ -297,6 +297,8 @@ export default function Izin() {
   const [error, setError] = useState('');
   const [modalImg, setModalImg] = useState<{src: string, title: string} | null>(null);
   const [visibleCount, setVisibleCount] = useState(50);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Hook up back button to close lightbox
   useBackButton(() => {
@@ -310,6 +312,33 @@ export default function Izin() {
       if (data && visibleCount < data.length) {
         setVisibleCount(prev => prev + 50);
       }
+    }
+  };
+
+  const handleDeleteIzin = async (item: any) => {
+    const id = item?.id || item?.id_ijin || item?.id_izin || item?.id_cuti;
+    if (!id) { alert('ID izin tidak ditemukan, tidak bisa menghapus.'); return; }
+    setDeletingId(String(id));
+    try {
+      // coba beberapa endpoint yang umum
+      let res: any = null;
+      const attempts = [
+        { url: '/izin/delete_ijin', payload: { id: String(id) } },
+        { url: '/izin/delete', payload: { id: String(id) } },
+        { url: '/izin/hapus', payload: { id: String(id) } },
+      ];
+      let lastErr: any = null;
+      for (const a of attempts) {
+        try { res = await sendRequest(a.url, a.payload); if (res) break; } catch (e) { lastErr = e; }
+      }
+      if (!res && lastErr) throw lastErr;
+      if (res && res.success === false) throw new Error(res.message || 'Gagal menghapus izin.');
+      setData(prev => (prev || []).filter((x: any) => String(x?.id || x?.id_ijin || x?.id_izin || x?.id_cuti) !== String(id)));
+      setConfirmDeleteId(null);
+    } catch (e: any) {
+      alert(e?.message || 'Gagal menghapus izin.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -534,7 +563,8 @@ export default function Izin() {
                 <th className="p-1.5 sm:p-3 font-semibold whitespace-nowrap">Jenis Izin</th>
                 <th className="p-1.5 sm:p-3 font-semibold whitespace-nowrap">Tanggal Pelaksanaan</th>
                 <th className="p-1.5 sm:p-3 font-semibold whitespace-nowrap">Keterangan</th>
-                <th className="p-1.5 sm:p-3 font-semibold rounded-tr-lg whitespace-nowrap">Status</th>
+                <th className="p-1.5 sm:p-3 font-semibold whitespace-nowrap">Status</th>
+                <th className="p-1.5 sm:p-3 font-semibold rounded-tr-lg whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -561,6 +591,16 @@ export default function Izin() {
                     </td>
                     <td className="p-1.5 sm:p-3 align-top">
                       <span className={`px-1.5 py-0.5 sm:px-2 sm:py-1 rounded text-[9px] sm:text-xs font-bold block w-max leading-none ${bcol}`}>{item.status || '-'}</span>
+                    </td>
+                    <td className="p-1.5 sm:p-3 align-top">
+                      {(() => { const rowId = String(item?.id || item?.id_ijin || item?.id_izin || item?.id_cuti || i); const realId = item?.id || item?.id_ijin || item?.id_izin || item?.id_cuti; return confirmDeleteId === rowId ? (
+                        <div className="flex items-center gap-1.5">
+                          <button type="button" onClick={() => handleDeleteIzin(item)} disabled={deletingId === String(realId)} className="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold disabled:opacity-60">{deletingId === String(realId) ? '...' : 'Ya'}</button>
+                          <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 rounded-md border border-slate-300 dark:border-slate-600 text-[10px] font-semibold">Batal</button>
+                        </div>
+                      ) : (
+                        <button type="button" onClick={() => { if (!realId) { alert('ID izin tidak ditemukan pada data ini.'); return; } setConfirmDeleteId(rowId); }} className="px-2 py-1 rounded-md border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-900/20 text-[10px] font-semibold">Hapus</button>
+                      ); })()}
                     </td>
                   </tr>
                 );

@@ -274,7 +274,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
               </div>
 
               {/* Toolbar */}
-              <div className="flex shrink-0 items-center gap-2 border-b border-[var(--app-border)] bg-[var(--app-canvas)] px-3 py-2 text-[10px] font-mono">
+              <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--app-border)] bg-[var(--app-canvas)] px-3 py-2 text-[10px] font-mono">
                 <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {successCount} OK
                 </span>
@@ -375,7 +375,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
                         <h3 className="mb-1.5 flex shrink-0 items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--app-primary)]">
                           <ChevronDown className="h-3 w-3" /> Request Payload
                         </h3>
-                        <pre className="min-h-0 flex-1 overflow-auto rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 font-mono text-[10px] leading-relaxed text-slate-700 shadow-sm custom-scrollbar dark:text-slate-300">
+                        <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 font-mono text-[10px] leading-relaxed text-slate-700 shadow-sm custom-scrollbar dark:text-slate-300">
                           {formatPayload(selectedEntry.payload)}
                         </pre>
                       </section>
@@ -390,7 +390,7 @@ export default function DeveloperInspector({ enabled }: { enabled: boolean }) {
                         >
                           <ChevronUp className="h-3 w-3" /> Response Output
                         </h3>
-                        <pre className="min-h-0 flex-1 overflow-auto rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 font-mono text-[10px] leading-relaxed text-slate-700 shadow-sm custom-scrollbar dark:text-slate-300">
+                        <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-3 font-mono text-[10px] leading-relaxed text-slate-700 shadow-sm custom-scrollbar dark:text-slate-300">
                           {responsePreview}
                         </pre>
                       </section>

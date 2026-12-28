@@ -26,6 +26,12 @@ export interface TabPermissions {
   tabUnor: boolean;
   tabReport: boolean;
   tabAutomasi: boolean;
+  tabKendalaPresensi: boolean;
+  tabKendalaProduktivitas: boolean;
+  tabIzinPenugasanAdmin: boolean;
+  tabKehadiranKegiatan: boolean;
+  tabSkorSkp: boolean;
+  tabSkorHukumanDisiplin: boolean;
   tabLogPresensiTerkini: boolean;
   tabLogLengkap: boolean;
   reportPerPegawai: boolean;
@@ -51,6 +57,17 @@ export interface TabPermissions {
   allowSearchLaporan: boolean;
   /** Izinkan user mencari nama pegawai & mengganti instansi di History Presensi Instansi */
   allowSearchInstansi: boolean;
+  /** Izinkan user mencari & memilih pegawai di Kendala Presensi */
+  allowSearchKendalaPresensi: boolean;
+  /** Izinkan user mencari & memilih pegawai di Kendala Produktivitas */
+  allowSearchKendalaProduktivitas: boolean;
+  /** Izinkan user mencari & memilih pegawai di Kehadiran Kegiatan */
+  allowSearchIzinPenugasanAdmin: boolean;
+  allowSearchKehadiranKegiatan: boolean;
+  /** Izinkan user mencari & memilih pegawai di Skor SKP */
+  allowSearchSkorSkp: boolean;
+  /** Izinkan user mencari & memilih pegawai di Skor Hukuman Disiplin */
+  allowSearchSkorHukumanDisiplin: boolean;
   /** Izinkan user edit NIP & password di Beranda (jika false = view-only mode) */
   allowEditLoginCredentials: boolean;
 }
@@ -85,7 +102,7 @@ export const DEFAULT_ADMIN_PERMISSIONS: TabPermissions = {
   tabLogin: true, tabAbsen: true, tabLog: true,
   tabInputAktivitas: true, tabAktivitas: true, tabReview: true,
   tabIzin: true, tabPengajuanIzin: true, tabLogPresensiInstansi: true, tabDatabase: true,
-  tabUnor: true, tabReport: true, tabAutomasi: true,
+  tabUnor: true, tabReport: true, tabAutomasi: true, tabKendalaPresensi: true, tabKendalaProduktivitas: true, tabIzinPenugasanAdmin: true, tabKehadiranKegiatan: true, tabSkorSkp: true, tabSkorHukumanDisiplin: true,
   tabLogPresensiTerkini: true, tabLogLengkap: true,
   reportPerPegawai: true, reportPerPegawaiAktivitas: true,
   reportSkorPerInstansi: true, reportAktivitasPerInstansi: true,
@@ -99,6 +116,12 @@ export const DEFAULT_ADMIN_PERMISSIONS: TabPermissions = {
   allowSearchIzin: true,
   allowSearchLaporan: true,
   allowSearchInstansi: true,
+  allowSearchKendalaPresensi: true,
+  allowSearchKendalaProduktivitas: true,
+  allowSearchIzinPenugasanAdmin: true,
+  allowSearchKehadiranKegiatan: true,
+  allowSearchSkorSkp: true,
+  allowSearchSkorHukumanDisiplin: true,
   allowEditLoginCredentials: true,
 };
 
@@ -106,7 +129,7 @@ export const DEFAULT_USER_PERMISSIONS: TabPermissions = {
   tabLogin: true, tabAbsen: true, tabLog: true,
   tabInputAktivitas: true, tabAktivitas: true, tabReview: true,
   tabIzin: true, tabPengajuanIzin: true, tabLogPresensiInstansi: false, tabDatabase: false,
-  tabUnor: false, tabReport: false, tabAutomasi: false,
+  tabUnor: false, tabReport: false, tabAutomasi: false, tabKendalaPresensi: true, tabKendalaProduktivitas: true, tabIzinPenugasanAdmin: true, tabKehadiranKegiatan: true, tabSkorSkp: true, tabSkorHukumanDisiplin: true,
   tabLogPresensiTerkini: true, tabLogLengkap: true,
   reportPerPegawai: false, reportPerPegawaiAktivitas: false,
   reportSkorPerInstansi: false, reportAktivitasPerInstansi: false,
@@ -120,6 +143,12 @@ export const DEFAULT_USER_PERMISSIONS: TabPermissions = {
   allowSearchIzin: false,
   allowSearchLaporan: false,
   allowSearchInstansi: false,
+  allowSearchKendalaPresensi: false,
+  allowSearchKendalaProduktivitas: false,
+  allowSearchIzinPenugasanAdmin: false,
+  allowSearchKehadiranKegiatan: false,
+  allowSearchSkorSkp: false,
+  allowSearchSkorHukumanDisiplin: false,
   allowEditLoginCredentials: false,  // Default: user tidak bisa edit credentials
 };
 
@@ -147,6 +176,12 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   tabUnor: 'Struktur & Lokasi Instansi',
   tabReport: 'Laporan',
   tabAutomasi: 'Automasi Presensi & Produktivitas',
+  tabKendalaPresensi: 'Kendala Presensi (Dispensasi)',
+  tabKendalaProduktivitas: 'Kendala Produktivitas (Manual Tukin)',
+  tabIzinPenugasanAdmin: 'Izin Penugasan (Admin Web)',
+  tabKehadiranKegiatan: 'Kehadiran Kegiatan',
+  tabSkorSkp: 'Skor SKP',
+  tabSkorHukumanDisiplin: 'Skor Hukuman Disiplin',
   tabLogPresensiTerkini: 'Presensi Terkini',
   tabLogLengkap: 'Log Lengkap',
   reportPerPegawai: 'Laporan Presensi per Pegawai',
@@ -163,13 +198,19 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   allowSearchIzin: 'Cari Nama Pegawai di History Izin',
   allowSearchLaporan: 'Cari Pegawai & Instansi di Menu Laporan',
   allowSearchInstansi: 'Cari Nama & Ganti Instansi di Presensi Instansi',
+  allowSearchKendalaPresensi: 'Cari Pegawai di Kendala Presensi',
+  allowSearchKendalaProduktivitas: 'Cari Pegawai di Kendala Produktivitas',
+  allowSearchIzinPenugasanAdmin: 'Cari Pegawai di Izin Penugasan (Admin Web)',
+  allowSearchKehadiranKegiatan: 'Cari Pegawai di Kehadiran Kegiatan',
+  allowSearchSkorSkp: 'Cari Pegawai di Skor SKP',
+  allowSearchSkorHukumanDisiplin: 'Cari Pegawai di Skor Hukuman Disiplin',
   allowEditLoginCredentials: 'Edit NIP & Password di Beranda',
 };
 
 export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] }[] = [
   {
     label: 'Menu Utama',
-    keys: ['tabLogin','tabAbsen','tabLog','tabInputAktivitas','tabAktivitas','tabReview','tabIzin','tabLogPresensiInstansi','tabDatabase','tabUnor','tabReport','tabAutomasi'],
+    keys: ['tabLogin','tabAbsen','tabLog','tabInputAktivitas','tabAktivitas','tabReview','tabIzin','tabLogPresensiInstansi','tabDatabase','tabUnor','tabReport','tabAutomasi','tabKendalaPresensi','tabKendalaProduktivitas','tabIzinPenugasanAdmin','tabKehadiranKegiatan','tabSkorSkp','tabSkorHukumanDisiplin'],
   },
   {
     label: 'Sub-fitur: History Presensi',
@@ -185,7 +226,7 @@ export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] 
   },
   {
     label: 'Pengaturan Pencarian & Akses Data',
-    keys: ['allowSearchPegawai','allowSearchDatabase','allowSearchUnor','allowSearchPresensi','allowSearchProduktivitas','allowSearchReview','allowSearchIzin','allowSearchInstansi','allowSearchLaporan'],
+    keys: ['allowSearchPegawai','allowSearchDatabase','allowSearchUnor','allowSearchPresensi','allowSearchProduktivitas','allowSearchReview','allowSearchIzin','allowSearchInstansi','allowSearchLaporan','allowSearchKendalaPresensi','allowSearchKendalaProduktivitas','allowSearchIzinPenugasanAdmin','allowSearchKehadiranKegiatan','allowSearchSkorSkp','allowSearchSkorHukumanDisiplin'],
   },
   {
     label: 'Pengaturan Beranda',

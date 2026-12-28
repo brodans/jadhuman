@@ -24,7 +24,7 @@ const SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 menit idle
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface StoredSession {
+interface StoredSession {
   currentUser: UserAccountSafe | null; // null = admin lama (tanpa user object)
   tabPermissions: TabPermissions;
   authTime: number;

@@ -3,9 +3,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
   Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
-  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, Fingerprint,
-  type LucideIcon
+  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, Fingerprint, CalendarCheck
 } from 'lucide-react';
+import PawikonIcon from './components/icons/PawikonIcon';
 import { useDarkMode } from './hooks/useDarkMode';
 import { AppProvider, useAppContext } from './context/AppContext';
 import LoginServer from './pages/LoginServer';
@@ -24,6 +24,12 @@ const pageImporters = {
   tabLokasi: () => import('./pages/Lokasi'),
   tabReport: () => import('./pages/Laporan'),
   tabAutomasi: () => import('./pages/Automasi'),
+  tabKendalaPresensi: () => import('./pages/KendalaPresensi'),
+  tabKendalaProduktivitas: () => import('./pages/KendalaProduktivitas'),
+  tabIzinPenugasanAdmin: () => import('./pages/IzinPenugasanAdmin'),
+  tabKehadiranKegiatan: () => import('./pages/KehadiranKegiatan'),
+  tabSkorSkp: () => import('./pages/SkorSkp'),
+  tabSkorHukumanDisiplin: () => import('./pages/SkorHukumanDisiplin'),
 } satisfies Record<string, () => Promise<PageModule>>;
 
 const pageModuleCache = new Map<string, Promise<PageModule>>();
@@ -59,6 +65,12 @@ const Unor = lazyPage('tabUnor');
 const Lokasi = lazyPage('tabLokasi');
 const Laporan = lazyPage('tabReport');
 const Automasi = lazyPage('tabAutomasi');
+const KendalaPresensi = lazyPage('tabKendalaPresensi');
+const KendalaProduktivitas = lazyPage('tabKendalaProduktivitas');
+const IzinPenugasanAdmin = lazyPage('tabIzinPenugasanAdmin');
+const KehadiranKegiatan = lazyPage('tabKehadiranKegiatan');
+const SkorSkp = lazyPage('tabSkorSkp');
+const SkorHukumanDisiplin = lazyPage('tabSkorHukumanDisiplin');
 
 import LoginScreen from './components/LoginScreen';
 import DeveloperInspector from './components/DeveloperInspector';
@@ -80,12 +92,18 @@ const PAGES = [
   { id: 'tabAktivitas', icon: Activity, label: 'History Produktivitas', component: LogProduktivitas, path: '/history-produktivitas' },
   { id: 'tabReview', icon: BarChart3, label: 'Review Produktivitas', component: ReviewProduktivitas, path: '/review-produktivitas' },
   { id: 'tabIzin', icon: FileCheck, label: 'Izin/Cuti', component: Izin, path: '/izin-cuti' },
+  { id: 'tabIzinPenugasanAdmin', icon: FileCheck, label: 'Izin Penugasan', component: IzinPenugasanAdmin, path: '/izin-penugasan-admin' },
   { id: 'tabLogPresensiInstansi', icon: Building2, label: 'History Presensi Instansi', component: LogPresensiInstansi, path: '/history-presensi-instansi' },
   { id: 'tabDatabase', icon: DatabaseIcon, label: 'Database Pegawai', component: Database, path: '/database-pegawai' },
   { id: 'tabUnor', icon: Network, label: 'Struktur Instansi', component: Unor, path: '/struktur-instansi' },
   { id: 'tabLokasi', icon: MapPin, label: 'Lokasi Instansi', component: Lokasi, path: '/lokasi-instansi' },
   { id: 'tabReport', icon: FileText, label: 'Laporan', component: Laporan, path: '/laporan' },
-  { id: 'tabAutomasi', icon: Bot, label: 'Automasi', component: Automasi, path: '/automasi' }
+  { id: 'tabAutomasi', icon: Bot, label: 'Automasi', component: Automasi, path: '/automasi' },
+  { id: 'tabKendalaPresensi', icon: Shield, label: 'Kendala Presensi', component: KendalaPresensi, path: '/kendala-presensi' },
+  { id: 'tabKendalaProduktivitas', icon: Shield, label: 'Kendala Produktivitas', component: KendalaProduktivitas, path: '/kendala-produktivitas' },
+  { id: 'tabKehadiranKegiatan', icon: CalendarCheck, label: 'Kehadiran Kegiatan', component: KehadiranKegiatan, path: '/kehadiran-kegiatan' },
+  { id: 'tabSkorSkp', icon: BarChart3, label: 'Skor SKP', component: SkorSkp, path: '/skor-skp' },
+  { id: 'tabSkorHukumanDisiplin', icon: Shield, label: 'Skor Hukuman Disiplin', component: SkorHukumanDisiplin, path: '/skor-hukuman-disiplin' }
 ];
 
 const PAGE_TONES: Record<string, string> = {
@@ -102,20 +120,27 @@ const PAGE_TONES: Record<string, string> = {
   tabLokasi: 'folder',
   tabReport: 'user',
   tabAutomasi: 'gear',
+  tabKendalaPresensi: 'wallet',
+  tabKendalaProduktivitas: 'wallet',
+  tabIzinPenugasanAdmin: 'wallet',
+  tabKehadiranKegiatan: 'wallet',
+  tabSkorSkp: 'chart',
+  tabSkorHukumanDisiplin: 'wallet',
 };
 
 type PageDef = typeof PAGES[number];
 type SidebarMenuItemDef =
   | { kind: 'page'; id: string }
-  | { kind: 'group'; key: string; label: string; icon: LucideIcon; tone: string; children: string[] };
+  | { kind: 'group'; key: string; label: string; icon: React.ComponentType<{ className?: string; size?: number | string }>; tone: string; children: string[] };
 type ResolvedSidebarItem =
   | { kind: 'page'; page: PageDef }
-  | { kind: 'group'; key: string; label: string; icon: LucideIcon; tone: string; children: PageDef[] };
+  | { kind: 'group'; key: string; label: string; icon: React.ComponentType<{ className?: string; size?: number | string }>; tone: string; children: PageDef[] };
 
 const SIDEBAR_MENU: SidebarMenuItemDef[] = [
   { kind: 'page', id: 'tabLogin' },
   { kind: 'group', key: 'presensi', label: 'Presensi', icon: Camera, tone: 'cart', children: ['tabAbsen', 'tabLog'] },
   { kind: 'group', key: 'produktivitas', label: 'Produktivitas', icon: Activity, tone: 'tag', children: ['tabInputAktivitas', 'tabAktivitas', 'tabReview'] },
+  { kind: 'group', key: 'fitur-admin', label: 'Fitur Admin', icon: PawikonIcon, tone: 'wallet', children: ['tabIzinPenugasanAdmin', 'tabKehadiranKegiatan', 'tabKendalaPresensi', 'tabKendalaProduktivitas', 'tabSkorSkp', 'tabSkorHukumanDisiplin'] },
   { kind: 'page', id: 'tabIzin' },
   { kind: 'page', id: 'tabLogPresensiInstansi' },
   { kind: 'page', id: 'tabDatabase' },
@@ -707,6 +732,10 @@ function PageLoading({ pageId }: { pageId?: string }) {
   if (pageId === 'tabInputAktivitas') return <ProduktivitasSkeleton />;
   if (pageId === 'tabDatabase') return <DatabaseSkeleton />;
   if (pageId === 'tabIzin') return <IzinSkeleton />;
+  if (pageId === 'tabIzinPenugasanAdmin') return <IzinSkeleton />;
+  if (pageId === 'tabKendalaPresensi') return <IzinSkeleton />;
+  if (pageId === 'tabKendalaProduktivitas') return <IzinSkeleton />;
+  if (pageId === 'tabKehadiranKegiatan') return <IzinSkeleton />;
   if (pageId === 'tabReport') return <LaporanSkeleton />;
   if (pageId === 'tabUnor') return <UnorSkeleton />;
   if (pageId === 'tabLog') return <HistoryPageSkeleton accent="blue" />;
@@ -739,6 +768,11 @@ class PageErrorBoundary extends React.Component<React.PropsWithChildren<{ pageId
         <p className="mt-2 text-sm text-rose-600/80 dark:text-rose-300/80 max-w-md">
           Terjadi kesalahan saat mencoba memuat komponen ini. Sesi Anda tetap aman. Silakan coba muat ulang.
         </p>
+        {this.state.error && (
+          <pre className="mt-3 max-w-full overflow-auto rounded-lg bg-rose-100/70 dark:bg-rose-950/40 p-3 text-left text-[11px] text-rose-800 dark:text-rose-200 whitespace-pre-wrap break-words">
+            {String(this.state.error?.message || this.state.error)}
+          </pre>
+        )}
         <button 
           type="button" 
           onClick={this.retry} 

@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
-export type PegawaiSearchItem = {
+type PegawaiSearchItem = {
   nama?: string | null;
   nip?: string | number | null;
   [key: string]: any;

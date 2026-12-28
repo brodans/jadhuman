@@ -1,4 +1,4 @@
-export type Lokasi = Record<string, any>;
+type Lokasi = Record<string, any>;
 let _cache: Lokasi[] | null = null;
 let _promise: Promise<Lokasi[]> | null = null;
 function decode(data: any): Lokasi[] {

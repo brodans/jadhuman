@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "src/api/server.ts",
+    "scripts/**/*.{ts,mts,js}",
+    "api/**/*.{ts,js,mts}"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "api/**/*.{ts,js,mts}",
+    "scripts/**/*.{ts,mts,js}"
+  ],
+  "ignoreDependencies": [
+    "firebase-admin",
+    "tailwindcss",
+    "@tailwindcss/postcss",
+    "autoprefixer",
+    "postcss"
+  ]
+}

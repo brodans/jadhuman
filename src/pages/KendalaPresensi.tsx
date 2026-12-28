@@ -1,0 +1,724 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertCircle, Check, CheckCircle2, FileText, Loader2, RefreshCw, Search, Send, Shield, UploadCloud, X } from 'lucide-react';
+import WebNewAdminLoginCard, { type WebNewSession } from '../components/WebNewAdminLoginCard';
+import { AnimatePresence, motion } from 'motion/react';
+import { useAppContext } from '../context/AppContext';
+import ServerDataNotice from '../components/ServerDataNotice';
+import DatePicker from '../components/ui/DatePicker';
+import Select from '../components/ui/Select';
+import TimePicker from '../components/ui/TimePicker';
+import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
+import { loadPegawaiSearchList } from '../lib/pegawaiData';
+import { getTodayWIB } from '../lib/dateFormatter';
+import { useBackButton } from '../hooks/useBackButton';
+import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran } from '../lib/webnewApi';
+import { loadOpdList, type OPD } from '../data/opd';
+
+
+
+
+
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Gagal membaca file lampiran'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+function getExt(file: File): string { const n = (file.name || '').split('.').pop()?.toLowerCase() || ''; if (n) return n; if (file.type === 'image/jpeg') return 'jpg'; if (file.type === 'image/png') return 'png'; if (file.type === 'application/pdf') return 'pdf'; return 'bin'; }
+function sanitizeName(name: string): string {
+  const clean = String(name || 'Pegawai').trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+  return clean || 'Pegawai';
+}
+function makeLampiranFileName(file: File, pegawaiNama: string): string {
+  const ext = getExt(file);
+  const isPdf = ext === 'pdf' || (file.type || '').toLowerCase().includes('pdf');
+  const prefix = isPdf ? 'PDF' : 'IMG';
+  return `${prefix}${sanitizeName(pegawaiNama)}.${ext}`;
+}
+function makeNamedFile(file: File, pegawaiNama: string): File {
+  const name = makeLampiranFileName(file, pegawaiNama);
+  return new File([file], name, { type: file.type || 'application/octet-stream' });
+}
+async function uploadLampiranWebnew(sessionToken: string, basePath: string, file: File, pegawaiNama: string) {
+  const named = makeNamedFile(file, pegawaiNama);
+  const dataUrl = await fileToDataUrl(named);
+  const resp = await webnewApi({ path: `${basePath}/upload-lampiran`, method: 'POST', token: sessionToken, fileBase64: dataUrl, fileName: named.name, fileContentType: named.type, fieldName: 'lampiran' });
+  const d = resp?.data || resp || {};
+  return { lampiran: d.lampiran || d.path || d.url || d.file || '', lampiranType: d.lampiranType || named.type || '', filename: d.filename || named.name, filesize: d.filesize || named.size, filetype: d.filetype || d.lampiranType || named.type || '' };
+}
+
+const MAX_FILE_SIZE_MB = 1;
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'application/pdf'];
+const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+
+const DISPENSASI_OPTIONS = [
+  { value: '1', label: 'Tidak Ada Sinyal' },
+  { value: '2', label: 'Handphone Hilang' },
+  { value: '3', label: 'Pegawai Tidak Bisa Absen/Force Close' },
+  { value: '4', label: 'Penugasan' },
+  { value: '5', label: 'Maintenance Server' },
+];
+
+export default function KendalaPresensi() {
+  const { pegawai, userRole, tabPermissions } = useAppContext();
+  const canSearchPegawai = userRole === 'admin' || tabPermissions.allowSearchKendalaPresensi || tabPermissions.allowSearchPegawai;
+
+  const [pegawaiList, setPegawaiList] = useState<any[]>([]);
+
+  // webnew auth
+  const [session, setSession] = useState<WebNewSession | null>(() => loadWebNewSession());
+  const [username, setUsername] = useState(session?.username || '');
+  const [password, setPassword] = useState('');
+  const [captchaId, setCaptchaId] = useState('');
+  const [captchaImg, setCaptchaImg] = useState<string>('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [loadingCaptcha, setLoadingCaptcha] = useState(false);
+  const [loadingLogin, setLoadingLogin] = useState(false);
+  const [loginError, setLoginError] = useState('');
+
+  // form
+  const [tanggal, setTanggal] = useState(getTodayWIB());
+  const [jam, setJam] = useState('07:30');
+  const [dispensasi, setDispensasi] = useState('3');
+  const [keterangan, setKeterangan] = useState('');
+  const [lampiranFile, setLampiranFile] = useState<File | null>(null);
+  const [lampiranPreview, setLampiranPreview] = useState<string>('');
+  const [lampiranError, setLampiranError] = useState('');
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string; detail?: any } | null>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+  useBackButton(() => { setIsConfirmOpen(false); return true; }, isConfirmOpen);
+
+  useEffect(() => {
+    let mounted = true;
+    const init = async () => {
+      try {
+        const data = await loadPegawaiSearchList();
+        if (mounted) setPegawaiList(Array.isArray(data) ? data : []);
+      } catch {
+        // ignore
+      }
+    };
+    init();
+    return () => { mounted = false; };
+  }, []);
+
+  const {
+    selectedPegawai,
+    setSelectedPegawai,
+    searchPegawai,
+    setSearchPegawai,
+    showPegawaiDropdown,
+    setShowPegawaiDropdown,
+    pegawaiDropdownRef,
+    filteredPegawai,
+  } = usePegawaiSearch(pegawaiList, { maxResults: 50 });
+
+  useEffect(() => {
+    if (!selectedPegawai && pegawai?.id) {
+      setSelectedPegawai({
+        id: pegawai.id,
+        nip: pegawai.nip,
+        nama: pegawai.nama,
+        kode_instansi: pegawai.kode_instansi,
+        instansi: pegawai.instansi,
+        unor: pegawai.unor,
+        nama_instansi: pegawai.instansi,
+      });
+    }
+  }, [pegawai, selectedPegawai]);
+
+  const fetchCaptcha = async () => {
+    setLoadingCaptcha(true);
+    setLoginError('');
+    setCaptchaAnswer('');
+    try {
+      const cap = await webnewApi({ path: '/user/captcha', method: 'GET' });
+      const data = cap?.data || cap;
+      const id = data?.captchaId || data?.id;
+      if (!id) throw new Error('Captcha ID tidak ditemukan.');
+      const img = await webnewApi({ path: `/user/captcha/image/${id}`, method: 'GET' });
+      if (!img?.base64) throw new Error('Gambar captcha gagal dimuat.');
+      setCaptchaId(id);
+      setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`);
+    } catch (e: any) {
+      setLoginError(e.message || 'Gagal memuat captcha.');
+      setCaptchaId('');
+      setCaptchaImg('');
+    } finally {
+      setLoadingCaptcha(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!session) fetchCaptcha();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => { loadOpdList().then(setOpdList).catch(() => {}); }, []);
+  useEffect(() => {
+    const ownKode = String(selectedPegawai?.kode_instansi || pegawai?.kode_instansi || session?.kodeInstansi || '').trim();
+    if (ownKode) setRiwayatKodeInstansi(prev => prev || ownKode);
+  }, [selectedPegawai?.kode_instansi, pegawai?.kode_instansi, session?.kodeInstansi]);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (opdRiwayatRef.current && !opdRiwayatRef.current.contains(e.target as Node)) setShowOpdRiwayatDropdown(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, []);
+
+  const doLogin = async () => {
+    if (!username.trim() || !password) { setLoginError('Username dan password wajib diisi.'); return; }
+    if (!captchaId || !captchaAnswer.trim()) { setLoginError('Captcha wajib diisi.'); return; }
+    setLoadingLogin(true);
+    setLoginError('');
+    try {
+      const body = await webnewApi({
+        path: '/user/login',
+        method: 'POST',
+        payload: { username: username.trim(), password, captchaId, captchaAnswer: captchaAnswer.trim() },
+      });
+      const token = body?.token?.accessToken || body?.token?.token || body?.token || body?.accessToken || body?.data?.token?.accessToken || body?.data?.token;
+      const user = body?.user || body?.data?.user || {};
+      const finalToken = typeof token === 'string' ? token : (token?.accessToken || token?.token);
+      if (!finalToken) throw new Error(body?.message || 'Login gagal: token tidak ditemukan.');
+      const s: WebNewSession = {
+        token: finalToken,
+        username: user?.username || username.trim(),
+        fullname: user?.fullname || user?.nama || username.trim(),
+        roleName: user?.role?.name || 'Admin',
+        kodeInstansi: user?.kodeInstansi || null,
+      };
+      setSession(s);
+      saveWebNewSession(s);
+      setCaptchaAnswer('');
+      setLoginError('');
+    } catch (e: any) {
+      setLoginError(e.message || 'Login gagal.');
+      fetchCaptcha();
+    } finally {
+      setLoadingLogin(false);
+    }
+  };
+
+  const doLogout = () => {
+    setSession(null);
+    saveWebNewSession(null);
+    setCaptchaId('');
+    setCaptchaImg('');
+    setCaptchaAnswer('');
+    fetchCaptcha();
+  };
+
+  const processFile = async (file: File) => {
+    setLampiranError('');
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!ALLOWED_MIME.includes(file.type) && !ALLOWED_EXTENSIONS.includes(ext)) {
+      setLampiranError('Format tidak didukung. Gunakan JPG, JPEG, PNG, WEBP, atau PDF.');
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      setLampiranError(`Ukuran file maksimum ${MAX_FILE_SIZE_MB} MB.`);
+      return;
+    }
+    setLampiranFile(file);
+    setResult(null);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      setLampiranPreview(dataUrl);
+    } catch {
+      setLampiranPreview('');
+    }
+  };
+
+  const removeFile = () => {
+    setLampiranFile(null);
+    setLampiranPreview('');
+    setLampiranError('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) processFile(file);
+    event.target.value = '';
+  };
+
+  const handleFileDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDraggingFile(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) processFile(file);
+  };
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [existingLampiran, setExistingLampiran] = useState<{ lampiran: string; lampiranType?: string; filename?: string; filesize?: number | null; filetype?: string } | null>(null);
+  const validationError = !session?.token
+    ? 'Login web admin dulu (username/password + captcha).'
+    : !selectedPegawai?.id
+      ? 'Pegawai wajib dipilih.'
+      : !tanggal
+        ? 'Tanggal wajib diisi.'
+        : !jam
+          ? 'Jam wajib diisi.'
+          : (!lampiranFile && !(editingId && existingLampiran?.lampiran))
+            ? 'Lampiran wajib dipilih.'
+            : '';
+
+  const submit = async () => {
+    setIsConfirmOpen(false);
+    setResult(null);
+    setSubmitting(true);
+    try {
+      // Upload lampiran dulu (sama seperti web-new asli), nama file dinormalisasi. Saat edit, lampiran lama bisa dipertahankan.
+      let up = existingLampiran && editingId && !lampiranFile ? { ...existingLampiran } : null;
+      if (lampiranFile) {
+        up = await uploadLampiranWebnew(session!.token, '/absensi/dispensasi', lampiranFile, String((selectedPegawai || pegawai)?.nama || 'Pegawai'));
+      }
+      if (!up?.lampiran) throw new Error('Upload lampiran gagal: respons server tidak valid.');
+      const payload: any = {
+        idPegawai: String(selectedPegawai.id),
+        tanggal: `${tanggal} ${jam.length === 5 ? jam + ':00' : jam}`,
+        dispensasi: Number(dispensasi) || 3,
+        keterangan: keterangan.trim() || '-',
+        kodeInstansi: String(selectedPegawai.kode_instansi || ''),
+        lampiran: up.lampiran,
+        lampiranType: up.lampiranType || null,
+        filename: up.filename || null,
+        filesize: up.filesize || null,
+        filetype: up.filetype || null,
+      };
+      const resp = await webnewApi({ path: editingId ? `/absensi/dispensasi/${editingId}` : '/absensi/dispensasi', method: editingId ? 'PUT' : 'POST', payload, token: session!.token });
+      if (resp?.success === false) throw new Error(resp?.error || resp?.message || (editingId ? 'Gagal memperbarui kendala presensi.' : 'Gagal menyimpan dispensasi.'));
+      setResult({ ok: true, message: resp?.message || (editingId ? 'Kendala presensi berhasil diperbarui.' : 'Dispensasi berhasil disimpan.'), detail: resp?.data || resp });
+      if (editingId) { setEditingId(null); setExistingLampiran(null); }
+    } catch (e: any) {
+      const msg = e.message || 'Gagal menyimpan dispensasi.';
+      setResult({ ok: false, message: /unauthorized|token|401|403/i.test(msg) ? `${msg} (sesi login mungkin habis, silakan login ulang)` : msg });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const [riwayat, setRiwayat] = useState<any[]>([]);
+  const [loadingRiwayat, setLoadingRiwayat] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [riwayatError, setRiwayatError] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [opdList, setOpdList] = useState<OPD[]>([]);
+  const [riwayatKodeInstansi, setRiwayatKodeInstansi] = useState('');
+  const [searchOpdRiwayat, setSearchOpdRiwayat] = useState('');
+  const [showOpdRiwayatDropdown, setShowOpdRiwayatDropdown] = useState(false);
+  const opdRiwayatRef = useRef<HTMLDivElement>(null);
+  const [previewLampiran, setPreviewLampiran] = useState<{ url: string; name: string; isImage: boolean } | null>(null);
+
+  const fetchRiwayat = async () => {
+    if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; }
+    setLoadingRiwayat(true); setRiwayatError('');
+    try {
+      const kode = (riwayatKodeInstansi || selectedPegawai?.kode_instansi || pegawai?.kode_instansi || '').trim();
+      const resp = await webnewApi({ path: '/absensi/dispensasi', method: 'GET', params: { tanggal1: tanggal, tanggal2: tanggal, kodeInstansi: kode, pageNumber: 1, pageSize: 20, page: 1, limit: 20, sortBy: 'createdAt', sortType: 'desc' }, token: session.token });
+      const d = resp?.data;
+      const items = Array.isArray(d) ? d : (d?.data || d?.items || d?.content || d?.rows || []);
+      setRiwayat(Array.isArray(items) ? items : []);
+    } catch (e: any) { setRiwayatError(e.message || 'Gagal memuat riwayat.'); }
+    finally { setLoadingRiwayat(false); }
+  };
+
+  const startEditRiwayat = (item: any) => {
+    setEditingId(String(item.id));
+    setResult(null);
+    setRiwayatError('');
+    // map fields
+    const tgl = String(item.tanggal || item.tanggalMulai || item.tglMulai || '');
+    if (tgl) {
+      const [d, t] = tgl.replace('T', ' ').replace('Z','').split(' ');
+      if (d) setTanggal(d.slice(0,10));
+      if (t) setJam(t.slice(0,5));
+    }
+    const disp = String(item.dispensasi ?? item.jenisKendalaId ?? item.idJenisKendala ?? item.jenisKendala ?? '');
+    // map label/number
+    if (['1','2','3','4','5'].includes(disp)) setDispensasi(disp);
+    else {
+      const found = DISPENSASI_OPTIONS.find(o => o.label.toLowerCase() === disp.toLowerCase());
+      if (found) setDispensasi(found.value);
+      else {
+        const n = Number(disp);
+        if (Number.isFinite(n) && n >= 1 && n <= 5) setDispensasi(String(n));
+      }
+    }
+    if (item.keterangan) setKeterangan(String(item.keterangan));
+    const lamp = item.lampiran || item.lampiranUrl || item.fileLampiran || '';
+    setExistingLampiran(lamp ? { lampiran: String(lamp), lampiranType: item.lampiranType || item.filetype || '', filename: item.filename || '', filesize: item.filesize ?? null, filetype: item.filetype || item.lampiranType || '' } : null);
+    removeFile();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const cancelEdit = () => { setEditingId(null); setExistingLampiran(null); setResult(null); };
+
+  const deleteRiwayat = async (id: string) => {
+    if (!session?.token) return;
+    setDeletingId(id);
+    try {
+      const resp = await webnewApi({ path: `/absensi/dispensasi/${id}`, method: 'DELETE', token: session.token });
+      if (resp?.success === false) throw new Error(resp?.message || resp?.error || 'Gagal menghapus.');
+      setRiwayat(prev => prev.filter((x: any) => x.id !== id));
+      setConfirmDeleteId(null);
+    } catch (e: any) { setRiwayatError(e.message || 'Gagal menghapus.'); }
+    finally { setDeletingId(null); }
+  };
+
+  if (!pegawai) {
+    return <ServerDataNotice message="Menu Kendala Presensi membutuhkan data pegawai dari server. Buka Beranda agar sesi server termuat, lalu coba buka menu ini lagi." />;
+  }
+
+  const activePegawai = selectedPegawai || pegawai;
+  const selectedDispensasiLabel = DISPENSASI_OPTIONS.find(o => o.value === dispensasi)?.label || dispensasi;
+
+  return (
+    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
+      <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-700">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+            <div className="p-2 bg-sky-100 dark:bg-sky-900/30 rounded-xl">
+              <Shield className="w-6 h-6 text-sky-600 dark:text-sky-400" />
+            </div>
+            Kendala Presensi
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 ml-12">Input dispensasi / kendala teknis presensi (absen masuk atau pulang)</p>
+        </div>
+        {session && <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-[11px] font-bold shrink-0"><Check className="w-3.5 h-3.5" /> Web Admin Aktif</span>}
+      </div>
+
+      <div className="w-full space-y-5">
+        {/* Pilih pegawai */}
+        {canSearchPegawai ? (
+          <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50 relative z-30">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Pengajuan Untuk</p>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{selectedPegawai ? selectedPegawai.nama : pegawai.nama}</p>
+                <p className="text-xs text-slate-500">NIP: {selectedPegawai ? selectedPegawai.nip : pegawai.nip}</p>
+              </div>
+              <div className="relative w-full md:w-80" ref={pegawaiDropdownRef}>
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                <input
+                  value={searchPegawai}
+                  onChange={event => { setSearchPegawai(event.target.value); setShowPegawaiDropdown(true); }}
+                  onFocus={() => setShowPegawaiDropdown(true)}
+                  placeholder="Cari nama, NIP, atau jabatan..."
+                  className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-14 py-2 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-sky-500 shadow-sm"
+                />
+                {selectedPegawai && (
+                  <button type="button" onClick={() => { setSelectedPegawai(null); setSearchPegawai(''); }} className="absolute right-3 top-2 text-[10px] font-bold text-rose-500">Reset</button>
+                )}
+                {showPegawaiDropdown && searchPegawai.trim() && (
+                  <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">
+                    {filteredPegawai.length === 0 ? (
+                      <div className="p-3 text-center text-slate-400 text-xs">Pegawai tidak ditemukan.</div>
+                    ) : filteredPegawai.slice(0, 10).map((item: any) => (
+                      <button key={item.id} type="button" onClick={() => { setSelectedPegawai(item); setSearchPegawai(''); setShowPegawaiDropdown(false); setResult(null); }} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                        <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{item.nama}</span>
+                        <span className="block text-[10px] text-slate-400 mt-0.5">NIP: {item.nip || '-'}{(item.jabatan || item.nama_jabatan) ? ` • ${item.jabatan || item.nama_jabatan}` : ''}</span>
+                        {(item.instansi || item.nama_instansi) && <span className="block text-[10px] text-slate-400 truncate">{item.instansi || item.nama_instansi}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200/60 dark:border-blue-700/50">
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{pegawai.nama}</p>
+            <p className="text-xs text-slate-500">{pegawai.nip}</p>
+          </div>
+        )}
+
+        <div className="space-y-6">
+          <div className="space-y-4">
+            <WebNewAdminLoginCard
+              session={session}
+              username={username}
+              password={password}
+              captchaAnswer={captchaAnswer}
+              captchaImg={captchaImg}
+              loadingCaptcha={loadingCaptcha}
+              loadingLogin={loadingLogin}
+              loginError={loginError}
+              onUsernameChange={setUsername}
+              onPasswordChange={setPassword}
+              onCaptchaAnswerChange={setCaptchaAnswer}
+              onRefreshCaptcha={fetchCaptcha}
+              onLogin={doLogin}
+              onLogout={doLogout}
+            />
+
+            <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50 dark:bg-sky-900/10 dark:border-sky-800/40 text-xs text-sky-800 dark:text-sky-300 space-y-1.5">
+              <div className="font-bold">Panduan</div>
+              <div>• Kirim <b>Dispensasi/Kendala Teknis</b> ke web admin presensi.</div>
+              <div>• Jam <b>07:30</b> untuk koreksi absen masuk, <b>15:45</b> untuk absen pulang (sesuaikan jadwal).</div>
+              <div>• Lampiran wajib diisi (foto/screenshot bukti).</div>
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <DatePicker label="Tanggal *" value={tanggal} onChange={setTanggal} />
+              <div>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Jam (Masuk/Pulang) <span className="text-red-500">*</span></label>
+                <TimePicker value={jam} onChange={setJam} placeholder="Pilih jam" minuteStep={1} />
+                <p className="text-[11px] text-slate-400 mt-1.5">Masuk contoh 07:30, pulang contoh 15:45.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Jenis Kendala <span className="text-red-500">*</span></label>
+                <Select value={dispensasi} onChange={setDispensasi} options={DISPENSASI_OPTIONS} placeholder="Pilih jenis kendala" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan</label>
+                <textarea rows={3} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 text-sm font-semibold resize-none focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white" placeholder="Tuliskan kronologi kendala yang dialami..." />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Lampiran / Bukti <span className="text-red-500">*</span></label>
+              {lampiranFile ? (
+                <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900/50 dark:bg-sky-950/20">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600 shadow-sm dark:bg-slate-800 dark:text-sky-400 overflow-hidden">
+                    {lampiranPreview && lampiranFile.type.startsWith('image/') ? <img src={lampiranPreview} alt="" className="w-full h-full object-cover" /> : <FileText className="h-5 w-5" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">{lampiranFile.name}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{formatFileSize(lampiranFile.size)} · Siap dilampirkan</p>
+                  </div>
+                  <button type="button" onClick={removeFile} aria-label="Hapus lampiran" className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-100 dark:hover:bg-rose-950/40">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') fileInputRef.current?.click(); }}
+                  onDragEnter={event => { event.preventDefault(); setIsDraggingFile(true); }}
+                  onDragOver={event => { event.preventDefault(); setIsDraggingFile(true); }}
+                  onDragLeave={event => { event.preventDefault(); if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDraggingFile(false); }}
+                  onDrop={handleFileDrop}
+                  className={`group cursor-pointer rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-all ${isDraggingFile ? 'border-sky-500 bg-sky-50 dark:border-sky-400 dark:bg-sky-950/30' : 'border-slate-300 bg-slate-50/70 hover:border-sky-400 hover:bg-sky-50/60 dark:border-slate-600 dark:bg-slate-900/40 dark:hover:border-sky-500 dark:hover:bg-sky-950/20'}`}
+                >
+                  <div className={`mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full transition-colors ${isDraggingFile ? 'bg-sky-600 text-white' : 'bg-sky-100 text-sky-600 group-hover:bg-sky-600 group-hover:text-white dark:bg-sky-950/60 dark:text-sky-400'}`}>
+                    <UploadCloud className="h-5 w-5" />
+                  </div>
+                  <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Tarik dan lepas file di sini</p>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">atau klik untuk memilih dari perangkat</p>
+                  <p className="mt-3 text-[10px] font-medium text-slate-400 dark:text-slate-500">JPG, PNG, atau PDF · Maksimal {MAX_FILE_SIZE_MB} MB</p>
+                </div>
+              )}
+              <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={handleFileChange} className="hidden" />
+              {lampiranError && <p className="mt-2 text-xs font-medium text-red-500">{lampiranError}</p>}
+            </div>
+
+            {editingId && (
+              <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300 text-sm flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-medium">Mode edit aktif. Perubahan akan memperbarui data yang dipilih.</div>
+                  <div className="text-xs mt-1 opacity-90">{lampiranFile ? 'Lampiran baru dipilih dan akan diunggah saat simpan.' : (existingLampiran?.lampiran ? 'Lampiran lama akan dipertahankan jika Anda tidak memilih file baru.' : 'Lampiran belum tersedia. Pilih lampiran sebelum menyimpan.')}</div>
+                  {!lampiranFile && existingLampiran?.lampiran && (() => { const url = resolveWebnewLampiranUrl(existingLampiran.lampiran); return url ? <button type="button" onClick={() => setPreviewLampiran({ url, name: existingLampiran.filename || 'Lampiran lama', isImage: isImageLampiran(existingLampiran) })} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-2">Lihat lampiran lama</button> : null; })()}
+                </div>
+                <button type="button" onClick={cancelEdit} className="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/30 shrink-0">Batal Edit</button>
+              </div>
+            )}
+            {result && (
+              <div className={`p-4 rounded-xl border text-sm ${result.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300' : 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-900/20 dark:border-rose-800 dark:text-rose-300'}`}>
+                <div className="flex items-start gap-2">
+                  {result.ok ? <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> : <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />}
+                  <div className="min-w-0">
+                    <div className="font-semibold">{result.message}</div>
+                    {result.ok && result.detail && (
+                      <div className="mt-1.5 text-xs opacity-90 space-y-0.5">
+                        {result.detail.namaPegawai && <div>Nama: {result.detail.namaPegawai} ({result.detail.nip || '-'})</div>}
+                        {result.detail.tanggal && <div>Tanggal: {String(result.detail.tanggal).replace('T', ' ').replace('Z', '')}</div>}
+                        {result.detail.jenisKendala && <div>Jenis: {result.detail.jenisKendala}</div>}
+                        {result.detail.id && <div className="break-all">ID: {result.detail.id}</div>}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <button type="button" disabled={submitting} onClick={() => { if (validationError) { setResult({ ok: false, message: validationError }); return; } setResult(null); setIsConfirmOpen(true); }} className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-colors">
+              {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+              {submitting ? (editingId ? 'Menyimpan...' : 'Mengirim...') : (editingId ? 'Simpan Perubahan' : 'Kirim Kendala Presensi')}
+            </button>
+          </div>
+
+          {/* Login web admin */}
+        </div>
+      </div>
+
+      {/* Riwayat / Hapus */}
+      <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-700">
+        <div className="flex flex-col gap-3 mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Kendala Presensi</h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">Tarik data kendala teknis berdasarkan tanggal terpilih & instansi pegawai.</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3 items-end">
+            <div className="relative" ref={opdRiwayatRef}>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Instansi</label>
+              {canSearchPegawai ? (
+                <>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                    <input
+                      value={(() => { const found = opdList.find(o => o.kode === riwayatKodeInstansi); return showOpdRiwayatDropdown ? searchOpdRiwayat : (found ? found.nama : (riwayatKodeInstansi || '')); })()}
+                      onChange={(e) => { setSearchOpdRiwayat(e.target.value); setShowOpdRiwayatDropdown(true); }}
+                      onFocus={() => { setShowOpdRiwayatDropdown(true); setSearchOpdRiwayat(''); }}
+                      placeholder="Cari/pilih instansi..."
+                      className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl pl-9 pr-10 py-2.5 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                    />
+                    {riwayatKodeInstansi && (
+                      <button type="button" onClick={() => { setRiwayatKodeInstansi(''); setSearchOpdRiwayat(''); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X className="w-4 h-4" /></button>
+                    )}
+                  </div>
+                  {showOpdRiwayatDropdown && (
+                    <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">
+                      {(() => {
+                        const q = searchOpdRiwayat.trim().toLowerCase();
+                        const filtered = opdList.filter(o => !q || o.nama.toLowerCase().includes(q) || o.kode.toLowerCase().includes(q)).slice(0, 30);
+                        return filtered.length === 0 ? <div className="p-3 text-center text-slate-400 text-xs">Instansi tidak ditemukan.</div> : filtered.map(opd => (
+                          <button key={opd.kode} type="button" onClick={() => { setRiwayatKodeInstansi(opd.kode); setSearchOpdRiwayat(''); setShowOpdRiwayatDropdown(false); }} className={`w-full text-left px-3 py-2.5 hover:bg-sky-50 dark:hover:bg-sky-900/20 transition-colors border-b border-slate-100 dark:border-slate-700/50 last:border-0 ${riwayatKodeInstansi === opd.kode ? 'bg-sky-50 dark:bg-sky-900/20' : ''}`}>
+                            <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100">{opd.nama}</span>
+                            <span className="block text-[10px] text-slate-400 mt-0.5">{opd.kode}</span>
+                          </button>
+                        ));
+                      })()}
+                    </div>
+                  )}
+                  <p className="mt-1.5 text-[11px] text-slate-500">Default mengikuti instansi pegawai yang dipilih (bisa diganti).</p>
+                </>
+              ) : (
+                <div className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  {(() => { const found = opdList.find(o => o.kode === riwayatKodeInstansi); return found ? found.nama : (riwayatKodeInstansi || (pegawai?.nama_instansi || pegawai?.instansi || 'Instansi akun sendiri')); })()}
+                </div>
+              )}
+            </div>
+            <button type="button" onClick={fetchRiwayat} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11">
+              {loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+              {loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}
+            </button>
+          </div>
+        </div>
+        {riwayatError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">{riwayatError}</div>}
+        <div className="space-y-2">
+          {riwayat.length === 0 && !loadingRiwayat ? (
+            <div className="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-sm text-slate-500 text-center">Belum ada data. Klik "Tarik Riwayat".</div>
+          ) : riwayat.map((item: any) => {
+            const lampiranUrl = resolveWebnewLampiranUrl(item.lampiran || item.lampiranUrl || item.fileLampiran);
+            return (
+            <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{item.namaPegawai || item.nama || '-'} <span className="text-slate-400 font-normal">({item.nip || '-'})</span></div>
+                <div className="text-[11px] text-slate-500 mt-0.5">{String(item.tanggal || '').replace('T',' ').replace('Z','')} • {item.dispensasi || item.jenisKendala || '-'}</div>
+                {item.keterangan && <div className="text-[11px] text-slate-500 mt-0.5 truncate">{item.keterangan}</div>}
+                {lampiranUrl && (
+                  <button type="button" onClick={() => setPreviewLampiran({ url: lampiranUrl, name: String(item.filename || item.namaPegawai || item.nama || 'Lampiran'), isImage: isImageLampiran(item) })} className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300">
+                    <FileText className="w-3.5 h-3.5" /> Lihat Lampiran
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {confirmDeleteId === item.id ? (
+                  <>
+                    <button type="button" onClick={() => deleteRiwayat(item.id)} disabled={deletingId === item.id} className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-60">{deletingId === item.id ? 'Menghapus...' : 'Ya, Hapus'}</button>
+                    <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200">Batal</button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => startEditRiwayat(item)} className="px-3 py-2 rounded-lg border border-sky-200 text-sky-700 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-900/20 text-xs font-semibold transition-colors">Edit</button>
+                    <button type="button" onClick={() => setConfirmDeleteId(item.id)} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-900/20 text-xs font-semibold transition-colors">Hapus</button>
+                  </>
+                )}
+              </div>
+            </div>
+          );})}
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {previewLampiran && (
+          <div className="modal-layer fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-950/60 backdrop-blur-[3px]" onClick={() => setPreviewLampiran(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.97, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 8 }} className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-14px_rgba(3,55,102,0.4)]">
+              <div className="flex items-center justify-between border-b border-[var(--app-border)] px-4 py-3 gap-3">
+                <div className="min-w-0"><div className="text-[13px] font-bold text-[var(--app-fg)] truncate">Lampiran</div><div className="text-[11px] text-slate-500 truncate">{previewLampiran.name}</div></div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <a href={previewLampiran.url} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">Buka Tab Baru</a>
+                  <button type="button" aria-label="Tutup" onClick={() => setPreviewLampiran(null)} className="grid size-7 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"><X className="w-3.5 h-3.5" /></button>
+                </div>
+              </div>
+              <div className="p-4 max-h-[75vh] overflow-auto bg-slate-50 dark:bg-slate-900/30">
+                {previewLampiran.isImage ? (
+                  <img src={previewLampiran.url} alt="Lampiran" className="max-w-full max-h-[65vh] mx-auto rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white" />
+                ) : (
+                  <div className="text-center py-10 space-y-3">
+                    <FileText className="w-12 h-12 mx-auto text-slate-400" />
+                    <p className="text-sm text-slate-600 dark:text-slate-300">Pratinjau tidak tersedia untuk tipe file ini.</p>
+                    <a href={previewLampiran.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">Buka / Unduh Lampiran</a>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isConfirmOpen && (
+          <div className="modal-layer fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-950/50 backdrop-blur-[3px]" onClick={() => setIsConfirmOpen(false)} />
+            <motion.div initial={{ opacity: 0, scale: 0.97, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 8 }} className="relative z-10 w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-14px_rgba(3,55,102,0.4)]">
+              <div className="flex items-center justify-between border-b border-[var(--app-border)] px-4 py-3">
+                <span className="text-[13px] font-bold text-[var(--app-fg)]">Konfirmasi Kendala Presensi</span>
+                <button type="button" aria-label="Tutup" onClick={() => setIsConfirmOpen(false)} className="grid size-7 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="space-y-1 px-4 py-3.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="font-semibold text-[var(--app-fg)]">{activePegawai?.nama} ({activePegawai?.nip})</p>
+                <p>{tanggal} {jam} • {selectedDispensasiLabel}</p>
+                {keterangan && <p className="text-[11px] text-slate-500 dark:text-slate-400">{keterangan}</p>}
+              </div>
+              <div className="grid grid-cols-2 gap-2 border-t border-[var(--app-border)] bg-slate-50/60 px-4 py-3 dark:bg-slate-900/20">
+                <button type="button" onClick={() => setIsConfirmOpen(false)} className="h-9 rounded-lg border border-[var(--app-border)] bg-[var(--app-card)] text-xs font-semibold text-[var(--app-fg)] transition-colors hover:bg-[var(--app-accent)]">Batal</button>
+                <button type="button" onClick={submit} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-xs font-semibold text-white transition-all">
+                  <Check className="w-3.5 h-3.5" /> Ya, Kirim
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

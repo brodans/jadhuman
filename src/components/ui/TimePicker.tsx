@@ -12,7 +12,7 @@ function parseTime(v: string): { h: number; m: number } {
   return { h, m: mm };
 }
 
-export interface TimePickerProps {
+interface TimePickerProps {
   value: string; // HH:mm
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -29,6 +29,8 @@ export default function TimePicker({ value, onChange, disabled = false, classNam
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const parsed = useMemo(() => parseTime(value), [value]);
 
+  const hourListRef = useRef<HTMLDivElement>(null);
+  const minuteListRef = useRef<HTMLDivElement>(null);
   const hours = useMemo(() => Array.from({ length: 24 }, (_, i) => i), []);
   const minutes = useMemo(() => {
     const step = Math.max(1, Math.min(30, minuteStep | 0 || 1));
@@ -38,6 +40,15 @@ export default function TimePicker({ value, onChange, disabled = false, classNam
     return arr.sort((a, b) => a - b);
   }, [minuteStep, parsed.m]);
 
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      hourListRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'center' });
+      minuteListRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'center' });
+    }, 0);
+    return () => clearTimeout(t);
+  }, [open]);
+
   const computePos = () => {
     const btn = btnRef.current;
     if (!btn) return;
@@ -46,7 +57,7 @@ export default function TimePicker({ value, onChange, disabled = false, classNam
     const spaceBelow = window.innerHeight - r.bottom - 8;
     const spaceAbove = r.top - 8;
     const up = spaceBelow < Math.min(panelH, 220) && spaceAbove > spaceBelow;
-    const width = Math.max(r.width, 220);
+    const width = 240;
     const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - width - 8));
     const top = up ? Math.max(8, r.top - Math.min(panelH, spaceAbove)) : r.bottom + 6;
     setPos({ top, left, width });
@@ -106,11 +117,11 @@ export default function TimePicker({ value, onChange, disabled = false, classNam
           <div className="grid grid-cols-2 divide-x divide-slate-100 dark:divide-slate-700">
             <div className="p-2">
               <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Jam</div>
-              <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
+              <div ref={hourListRef} className="max-h-56 overflow-y-auto space-y-1 pr-1">
                 {hours.map((h) => {
                   const active = h === parsed.h;
                   return (
-                    <button key={h} type="button" onClick={() => setHM(h, parsed.m)}
+                    <button key={h} type="button" data-active={active ? 'true' : undefined} onClick={() => setHM(h, parsed.m)}
                       className={`w-full rounded-lg px-2.5 py-1.5 text-sm font-semibold text-center transition-colors ${active ? 'bg-blue-600 text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60'}`}>
                       {pad2(h)}
                     </button>
@@ -120,11 +131,11 @@ export default function TimePicker({ value, onChange, disabled = false, classNam
             </div>
             <div className="p-2">
               <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Menit</div>
-              <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
+              <div ref={minuteListRef} className="max-h-56 overflow-y-auto space-y-1 pr-1">
                 {minutes.map((m) => {
                   const active = m === parsed.m;
                   return (
-                    <button key={m} type="button" onClick={() => { setHM(parsed.h, m); setOpen(false); }}
+                    <button key={m} type="button" data-active={active ? 'true' : undefined} onClick={() => { setHM(parsed.h, m); setOpen(false); }}
                       className={`w-full rounded-lg px-2.5 py-1.5 text-sm font-semibold text-center transition-colors ${active ? 'bg-blue-600 text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60'}`}>
                       {pad2(m)}
                     </button>
@@ -133,9 +144,12 @@ export default function TimePicker({ value, onChange, disabled = false, classNam
               </div>
             </div>
           </div>
-          <div className="border-t border-slate-200 dark:border-slate-700 px-3 py-2 flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 font-mono">{pad2(parsed.h)}:{pad2(parsed.m)} WIB</span>
-            <button type="button" onClick={() => setOpen(false)} className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600">Tutup</button>
+          <div className="border-t border-slate-200 dark:border-slate-700 px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 font-mono">{pad2(parsed.h)}:{pad2(parsed.m)}</span>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={() => { const now = new Date(); setHM(now.getHours(), now.getMinutes()); }} className="text-[11px] font-semibold px-2 py-1.5 rounded-lg text-sky-600 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-900/20">Sekarang</button>
+              <button type="button" onClick={() => setOpen(false)} className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600">Selesai</button>
+            </div>
           </div>
         </div>,
         document.body

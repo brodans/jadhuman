@@ -1,0 +1,95 @@
+export default async function handler(req: any, res: any) {
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST,PUT,DELETE');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization'
+  );
+
+  if (req.method === 'OPTIONS') {
+    res.status(200).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  try {
+    const { path, method, payload, token, params, fileBase64, fileName, fileContentType, fieldName } = req.body || {};
+    if (!path || typeof path !== 'string' || !path.startsWith('/')) {
+      return res.status(400).json({ error: 'path tidak valid' });
+    }
+
+    const base = 'https://presensi.ponorogo.go.id/web-new/api';
+    const url = new URL(base + path);
+    if (params && typeof params === 'object') {
+      for (const [k, v] of Object.entries(params)) {
+        if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+      }
+    }
+
+    const headers: Record<string, string> = {
+      'Accept': 'application/json, text/plain, */*',
+      'Origin': 'https://presensi.ponorogo.go.id',
+      'Referer': 'https://presensi.ponorogo.go.id/web-new/',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    };
+    if (token && typeof token === 'string') {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const upperMethod = String(method || 'GET').toUpperCase();
+    const fetchOptions: RequestInit = { method: upperMethod, headers };
+
+    // Upload mode: forward as real multipart/form-data to web-new (same as original Jathilan/web-new)
+    if (fileBase64 && typeof fileBase64 === 'string') {
+      const raw = fileBase64.includes(',') ? fileBase64.split(',')[1] : fileBase64;
+      const buf = Buffer.from(raw, 'base64');
+      const mime = fileContentType || (fileBase64.match(/^data:([^;]+);/)?.[1]) || 'application/octet-stream';
+      const fname = (typeof fileName === 'string' && fileName.trim()) ? fileName.trim() : 'lampiran';
+      const form = new FormData();
+      form.append((typeof fieldName === 'string' && fieldName) ? fieldName : 'lampiran', new Blob([buf], { type: mime }), fname);
+      (fetchOptions as any).body = form;
+      // don't set Content-Type manually; fetch will set boundary
+    } else if (upperMethod !== 'GET' && upperMethod !== 'HEAD') {
+      headers['Content-Type'] = 'application/json';
+      fetchOptions.body = JSON.stringify(payload ?? {});
+    }
+
+    const response = await fetch(url.toString(), fetchOptions);
+    const contentType = response.headers.get('content-type') || '';
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    if (contentType.includes('application/json')) {
+      try {
+        const json = JSON.parse(buffer.toString('utf-8'));
+        return res.status(response.status).json(json);
+      } catch {
+        // fallthrough
+      }
+    }
+
+    if (contentType.startsWith('image/')) {
+      return res.status(response.status).json({
+        success: response.status >= 200 && response.status < 300,
+        contentType,
+        base64: buffer.toString('base64'),
+      });
+    }
+
+    // Fallback: try json, else return text
+    const text = buffer.toString('utf-8');
+    try {
+      const json = JSON.parse(text);
+      return res.status(response.status).json(json);
+    } catch {
+      return res.status(response.status).json({ error: 'Non-JSON response from upstream', status: response.status, contentType, text: text.slice(0, 500) });
+    }
+  } catch (err: any) {
+    console.error('webnew-proxy error:', err);
+    return res.status(500).json({ error: err?.message || 'Internal server error' });
+  }
+}
