@@ -207,6 +207,25 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   allowEditLoginCredentials: 'Edit NIP & Password di Beranda',
 };
 
+export const SEARCH_PERMISSION_BY_TAB: Partial<Record<keyof TabPermissions, keyof TabPermissions>> = {
+  tabAbsen: 'allowSearchPegawai',
+  tabInputAktivitas: 'allowSearchPegawai',
+  tabLog: 'allowSearchPresensi',
+  tabAktivitas: 'allowSearchProduktivitas',
+  tabReview: 'allowSearchReview',
+  tabIzin: 'allowSearchIzin',
+  tabLogPresensiInstansi: 'allowSearchInstansi',
+  tabDatabase: 'allowSearchDatabase',
+  tabUnor: 'allowSearchUnor',
+  tabReport: 'allowSearchLaporan',
+  tabKendalaPresensi: 'allowSearchKendalaPresensi',
+  tabKendalaProduktivitas: 'allowSearchKendalaProduktivitas',
+  tabIzinPenugasanAdmin: 'allowSearchIzinPenugasanAdmin',
+  tabKehadiranKegiatan: 'allowSearchKehadiranKegiatan',
+  tabSkorSkp: 'allowSearchSkorSkp',
+  tabSkorHukumanDisiplin: 'allowSearchSkorHukumanDisiplin',
+};
+
 export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] }[] = [
   {
     label: 'Menu Utama',
@@ -223,10 +242,6 @@ export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] 
   {
     label: 'Sub-fitur: Laporan',
     keys: ['reportPerPegawai','reportPerPegawaiAktivitas','reportSkorPerInstansi','reportAktivitasPerInstansi','reportRekapTppAktivitas'],
-  },
-  {
-    label: 'Pengaturan Pencarian & Akses Data',
-    keys: ['allowSearchPegawai','allowSearchDatabase','allowSearchUnor','allowSearchPresensi','allowSearchProduktivitas','allowSearchReview','allowSearchIzin','allowSearchInstansi','allowSearchLaporan','allowSearchKendalaPresensi','allowSearchKendalaProduktivitas','allowSearchIzinPenugasanAdmin','allowSearchKehadiranKegiatan','allowSearchSkorSkp','allowSearchSkorHukumanDisiplin'],
   },
   {
     label: 'Pengaturan Beranda',

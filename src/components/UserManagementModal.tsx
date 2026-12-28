@@ -11,6 +11,7 @@ import {
   DEFAULT_USER_PERMISSIONS,
   PERMISSION_GROUPS,
   TAB_PERMISSION_LABELS,
+  SEARCH_PERMISSION_BY_TAB,
   type UserAccountSafe,
   type TabPermissions,
 } from '../lib/userManager';
@@ -346,34 +347,75 @@ function UserManagement() {
                   {group.keys.map((key) => {
                     const isMandatory = key === 'tabLogin';
                     const isEnabled = form.permissions[key];
+                    const searchKey = SEARCH_PERMISSION_BY_TAB[key];
+                    const searchEnabled = searchKey ? !!form.permissions[searchKey] : false;
 
                     return (
-                      <button
+                      <div
                         key={key}
-                        type="button"
-                        onClick={() =>
-                          !isMandatory &&
-                          setForm((prev) => ({
-                            ...prev,
-                            permissions: {
-                              ...prev.permissions,
-                              [key]: !prev.permissions[key],
-                            },
-                          }))
-                        }
                         className={`w-full flex justify-between items-center gap-3 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all text-left ${
                           isMandatory
-                            ? 'bg-blue-50/70 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/60 text-blue-700 dark:text-blue-300 cursor-default'
+                            ? 'bg-blue-50/70 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/60 text-blue-700 dark:text-blue-300'
                             : isEnabled
                             ? 'bg-emerald-50/80 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700/60'
+                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'
                         }`}
                       >
-                        <span className="flex-1 min-w-0 break-words leading-snug">{TAB_PERMISSION_LABELS[key]}</span>
-                        <span className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${isMandatory ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' : 'bg-black/5 dark:bg-white/10'}`}>
-                          {isMandatory ? 'WAJIB' : isEnabled ? 'ON' : 'OFF'}
-                        </span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            !isMandatory &&
+                            setForm((prev) => {
+                              const nextEnabled = !prev.permissions[key];
+                              const nextPerms = { ...prev.permissions, [key]: nextEnabled };
+                              // Jika menu dimatikan, otomatis matikan izin cari terkait
+                              if (!nextEnabled && searchKey) nextPerms[searchKey] = false;
+                              // Khusus allowSearchPegawai dipakai bersama tabAbsen & tabInputAktivitas:
+                              // jangan matikan search kalau pasangan menu masih aktif
+                              if (!nextEnabled && searchKey === 'allowSearchPegawai') {
+                                const otherTab = key === 'tabAbsen' ? 'tabInputAktivitas' : key === 'tabInputAktivitas' ? 'tabAbsen' : null;
+                                if (otherTab && nextPerms[otherTab]) {
+                                  nextPerms[searchKey] = prev.permissions[searchKey];
+                                }
+                              }
+                              return { ...prev, permissions: nextPerms };
+                            })
+                          }
+                          className={`flex-1 min-w-0 text-left ${isMandatory ? 'cursor-default' : 'cursor-pointer'}`}
+                        >
+                          <span className="block min-w-0 break-words leading-snug">{TAB_PERMISSION_LABELS[key]}</span>
+                        </button>
+
+                        <div className="shrink-0 flex items-center gap-2">
+                          {searchKey && (
+                            <label className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[10px] font-bold select-none ${
+                              !isEnabled
+                                ? 'opacity-50 cursor-not-allowed border-slate-200 dark:border-slate-700 text-slate-400'
+                                : searchEnabled
+                                  ? 'bg-sky-100/80 border-sky-200 text-sky-700 dark:bg-sky-900/30 dark:border-sky-800 dark:text-sky-300 cursor-pointer'
+                                  : 'bg-white/70 border-slate-200 text-slate-500 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 cursor-pointer'
+                            }`}>
+                              <input
+                                type="checkbox"
+                                checked={searchEnabled}
+                                disabled={!isEnabled}
+                                onChange={(e) => {
+                                  const checked = e.target.checked;
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    permissions: { ...prev.permissions, [searchKey]: checked },
+                                  }));
+                                }}
+                                className="w-3.5 h-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500/30"
+                              />
+                              Cari
+                            </label>
+                          )}
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${isMandatory ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' : 'bg-black/5 dark:bg-white/10'}`}>
+                            {isMandatory ? 'WAJIB' : isEnabled ? 'ON' : 'OFF'}
+                          </span>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
