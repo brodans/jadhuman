@@ -97,18 +97,25 @@ export async function webnewApi(body: any) {
 
   let res: Response;
   let text: string;
+  const controller = new AbortController();
+  const timeoutMs = body?.fileBase64 ? 120000 : 45000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     res = await fetch('/api/webnew-proxy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
     text = await res.text();
   } catch (e: any) {
     const duration = Math.round(performance.now() - startedAt);
-    const message = `Koneksi gagal: ${e?.message || e}`;
+    const isAbort = e?.name === 'AbortError';
+    const message = isAbort ? `Permintaan timeout setelah ${Math.round(timeoutMs / 1000)} detik.` : `Koneksi gagal: ${e?.message || e}`;
     publishApiTraffic({ endpoint, payload, error: message, duration, timestamp: requestTimestamp });
     throw new Error(message);
+  } finally {
+    clearTimeout(timer);
   }
 
   let data: any = null;
