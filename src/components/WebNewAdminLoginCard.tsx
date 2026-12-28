@@ -119,8 +119,8 @@ export default function WebNewAdminLoginCard({
                 <RefreshCw className={`w-3 h-3 ${loadingCaptcha ? 'animate-spin' : ''}`} /> Refresh
               </button>
             </div>
-            <div className="grid grid-cols-[minmax(120px,160px)_minmax(0,1fr)] gap-3 items-stretch">
-              <div className="h-11 rounded-xl border border-slate-200 dark:border-slate-600 bg-white overflow-hidden flex items-center justify-center">
+            <div className="grid grid-cols-1 sm:grid-cols-[160px_minmax(0,1fr)] gap-2.5 sm:gap-3 items-stretch">
+              <div className="h-11 rounded-xl border border-slate-200 dark:border-slate-600 bg-white overflow-hidden flex items-center justify-center px-2">
                 {loadingCaptcha ? (
                   <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
                 ) : captchaImg ? (
@@ -134,7 +134,7 @@ export default function WebNewAdminLoginCard({
                 value={captchaAnswer}
                 onChange={(e) => onCaptchaAnswerChange(e.target.value)}
                 className="min-w-0 w-full h-11 px-3.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white placeholder:text-slate-400"
-                placeholder="Ketik captcha"
+                placeholder="Ketik kode captcha"
                 autoComplete="one-time-code"
                 name="jadhuman_webadmin_captcha"
                 inputMode="text"

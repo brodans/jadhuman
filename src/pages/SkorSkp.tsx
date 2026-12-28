@@ -251,16 +251,16 @@ export default function SkorSkp() {
           </table>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-            <span>Tampilkan</span>
-            <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-semibold">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+            <span className="text-xs sm:text-sm">Tampilkan</span>
+            <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-semibold">
               {[10, 20, 50].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span>Dari {total ?? rows.length} data</span>
+            <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">dari {total ?? rows.length} data</span>
           </div>
-          <div className="flex items-center gap-1 flex-wrap">
-            <button type="button" disabled={page <= 1 || loading} onClick={() => fetchRows(page - 1)} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm disabled:opacity-50">Prev</button>
+          <div className="flex items-center gap-1.5 flex-wrap sm:justify-end">
+            <button type="button" disabled={page <= 1 || loading} onClick={() => fetchRows(page - 1)} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50">Prev</button>
             {(() => {
               const tp = totalPages || Math.max(1, page + (rows.length === pageSize ? 1 : 0));
               const pages: number[] = [];
@@ -268,10 +268,10 @@ export default function SkorSkp() {
               const end = Math.min(tp, start + 4);
               for (let i = start; i <= end; i++) pages.push(i);
               return pages.map(p => (
-                <button key={p} type="button" onClick={() => fetchRows(p)} className={`min-w-[36px] px-2 py-1.5 rounded-lg border text-sm font-semibold ${p === page ? 'bg-sky-100 border-sky-300 text-sky-700 dark:bg-sky-900/30 dark:border-sky-700 dark:text-sky-300' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'}`}>{p}</button>
+                <button key={p} type="button" onClick={() => fetchRows(p)} className={`h-9 min-w-[36px] px-2 rounded-lg border text-xs sm:text-sm font-semibold ${p === page ? 'bg-sky-100 border-sky-300 text-sky-700 dark:bg-sky-900/30 dark:border-sky-700 dark:text-sky-300' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800'}`}>{p}</button>
               ));
             })()}
-            <button type="button" disabled={loading || (totalPages ? page >= totalPages : rows.length < pageSize)} onClick={() => fetchRows(page + 1)} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm disabled:opacity-50">Next</button>
+            <button type="button" disabled={loading || (totalPages ? page >= totalPages : rows.length < pageSize)} onClick={() => fetchRows(page + 1)} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50">Next</button>
           </div>
         </div>
         <div className="text-[11px] text-slate-400">Menampilkan {from}-{to} data. Klik angka skor pada tabel untuk mengisi/mengubah.</div>
