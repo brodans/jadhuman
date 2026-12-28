@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, FileText, Loader2, RefreshCw, Search, Send, UploadCloud, X } from 'lucide-react';
-import AdminPeacockIcon from '../components/icons/AdminPeacockIcon';
 import WebNewAdminLoginCard, { type WebNewSession } from '../components/WebNewAdminLoginCard';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppContext } from '../context/AppContext';
@@ -296,6 +295,8 @@ export default function KendalaProduktivitas() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [riwayatError, setRiwayatError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [riwayatTanggal1, setRiwayatTanggal1] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`; });
+  const [riwayatTanggal2, setRiwayatTanggal2] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; });
   const [riwayatPage, setRiwayatPage] = useState(1);
   const [riwayatPageSize] = useState(20);
   const [riwayatTotal, setRiwayatTotal] = useState<number | null>(null);
@@ -314,7 +315,7 @@ export default function KendalaProduktivitas() {
     setLoadingRiwayat(true); setRiwayatError('');
     try {
       const kode = (riwayatKodeInstansi || selectedPegawai?.kode_instansi || pegawai?.kode_instansi || '').trim();
-      const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', tanggal1: tanggalMulai, tanggal2: tanggalSelesai, kodeInstansi: kode });
+      const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', tanggal1: riwayatTanggal1, tanggal2: riwayatTanggal2, kodeInstansi: kode });
       const resp = await webnewApi({ path: '/absensi/manual-tukin', method: 'GET', params, token: session.token });
       const list = normalizeWebNewList(resp);
       setRiwayat(list.items);
@@ -378,17 +379,6 @@ export default function KendalaProduktivitas() {
 
   return (
     <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
-      <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-700">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <div className="p-2 bg-sky-100 dark:bg-sky-900/30 rounded-xl"><AdminPeacockIcon className="w-6 h-6 text-sky-600 dark:text-sky-400" /></div>
-            Kendala Produktivitas
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 ml-12">Input kendala teknis produktivitas (manual tukin) lewat web admin</p>
-        </div>
-        {session && <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-[11px] font-bold shrink-0"><Check className="w-3.5 h-3.5" /> Web Admin Aktif</span>}
-      </div>
-
       <div className="w-full space-y-5">
         {canSearchPegawai ? (
           <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50 relative z-30">
@@ -642,8 +632,10 @@ export default function KendalaProduktivitas() {
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Kendala Produktivitas</h3>
             <p className="text-[11px] text-slate-500 mt-0.5">Tarik data kendala produktivitas berdasarkan rentang tanggal & instansi pegawai.</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3 items-end">
-            <div className="relative" ref={opdRiwayatRef}>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)_auto] gap-3 items-end">
+            <div><DatePicker label="Dari Tanggal" value={riwayatTanggal1} onChange={setRiwayatTanggal1} /></div>
+            <div><DatePicker label="Sampai Tanggal" value={riwayatTanggal2} onChange={setRiwayatTanggal2} /></div>
+            <div className="relative min-w-0" ref={opdRiwayatRef}>
               <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Instansi</label>
               {canSearchPegawai ? (
                 <>
@@ -674,10 +666,9 @@ export default function KendalaProduktivitas() {
                       })()}
                     </div>
                   )}
-                  <p className="mt-1.5 text-[11px] text-slate-500">Default mengikuti instansi pegawai yang dipilih (bisa diganti).</p>
                 </>
               ) : (
-                <div className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <div className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {(() => { const found = opdList.find(o => o.kode === riwayatKodeInstansi); return found ? found.nama : (riwayatKodeInstansi || (pegawai?.nama_instansi || pegawai?.instansi || 'Instansi akun sendiri')); })()}
                 </div>
               )}

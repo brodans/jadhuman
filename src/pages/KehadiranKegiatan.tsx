@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, FileText, Loader2, RefreshCw, Search, Send, UploadCloud, X } from 'lucide-react';
-import AdminPeacockIcon from '../components/icons/AdminPeacockIcon';
 import WebNewAdminLoginCard, { type WebNewSession } from '../components/WebNewAdminLoginCard';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppContext } from '../context/AppContext';
@@ -14,6 +13,7 @@ import { useBackButton } from '../hooks/useBackButton';
 import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran } from '../lib/webnewApi';
 import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
 import WebNewPagination from '../components/WebNewPagination';
+import { loadOpdList, type OPD } from '../data/opd';
 
 type Kegiatan = { id: string; nama: string };
 
@@ -99,6 +99,11 @@ export default function KehadiranKegiatan() {
   const [riwayatPage, setRiwayatPage] = useState(1);
   const [riwayatPageSize] = useState(20);
   const [riwayatTotal, setRiwayatTotal] = useState<number | null>(null);
+  const [opdList, setOpdList] = useState<OPD[]>([]);
+  const [riwayatKodeInstansi, setRiwayatKodeInstansi] = useState('');
+  const [searchOpdRiwayat, setSearchOpdRiwayat] = useState('');
+  const [showOpdRiwayatDropdown, setShowOpdRiwayatDropdown] = useState(false);
+  const opdRiwayatRef = useRef<HTMLDivElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [existingLampiran, setExistingLampiran] = useState<{ lampiran: string; lampiranType?: string; filename?: string; filesize?: number | null; filetype?: string } | null>(null);
 
@@ -113,6 +118,9 @@ export default function KehadiranKegiatan() {
   useEffect(() => { if (!selectedPegawai && pegawai?.id) { setSelectedPegawai({ id: pegawai.id, nip: pegawai.nip, nama: pegawai.nama, kode_instansi: pegawai.kode_instansi, instansi: pegawai.instansi, unor: pegawai.unor, nama_instansi: pegawai.instansi }); } }, [pegawai, selectedPegawai, setSelectedPegawai]);
 
   useEffect(() => { const close = (e: MouseEvent) => { if (kegiatanRef.current && !kegiatanRef.current.contains(e.target as Node)) setShowKegiatanDropdown(false); }; document.addEventListener('mousedown', close); return () => document.removeEventListener('mousedown', close); }, []);
+  useEffect(() => { loadOpdList().then(setOpdList).catch(() => {}); }, []);
+  useEffect(() => { const ownKode = String(selectedPegawai?.kode_instansi || pegawai?.kode_instansi || session?.kodeInstansi || '').trim(); if (ownKode) setRiwayatKodeInstansi(prev => prev || ownKode); }, [selectedPegawai?.kode_instansi, pegawai?.kode_instansi, session?.kodeInstansi]);
+  useEffect(() => { const close = (e: MouseEvent) => { if (opdRiwayatRef.current && !opdRiwayatRef.current.contains(e.target as Node)) setShowOpdRiwayatDropdown(false); }; document.addEventListener('mousedown', close); return () => document.removeEventListener('mousedown', close); }, []);
 
   const fetchCaptcha = async () => {
     setLoadingCaptcha(true); setLoginError(''); setCaptchaAnswer('');
@@ -214,7 +222,8 @@ export default function KehadiranKegiatan() {
     if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; }
     setLoadingRiwayat(true); setRiwayatError('');
     try {
-      const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', search: '', tanggal1: riwayatTanggal1, tanggal2: riwayatTanggal2 });
+      const kode = (riwayatKodeInstansi || selectedPegawai?.kode_instansi || pegawai?.kode_instansi || '').trim();
+      const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', search: '', tanggal1: riwayatTanggal1, tanggal2: riwayatTanggal2, kodeInstansi: kode });
       const resp = await webnewApi({ path: '/absensi/kehadiran-kegiatan', method: 'GET', params, token: session.token });
       const list = normalizeWebNewList(resp);
       setRiwayat(list.items);
@@ -261,17 +270,6 @@ export default function KehadiranKegiatan() {
 
   return (
     <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
-      <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-700">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <div className="p-2 bg-sky-100 dark:bg-sky-900/30 rounded-xl"><AdminPeacockIcon className="w-6 h-6 text-sky-600 dark:text-sky-400" /></div>
-            Kehadiran Kegiatan
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 ml-12">Catat kehadiran pegawai pada kegiatan (manual)</p>
-        </div>
-        {session && <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-[11px] font-bold shrink-0"><Check className="w-3.5 h-3.5" /> Web Admin Aktif</span>}
-      </div>
-
       <div className="w-full space-y-5">
         {canSearchPegawai ? (
           <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50 relative z-30">
@@ -427,10 +425,29 @@ export default function KehadiranKegiatan() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div><h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Kehadiran Kegiatan</h3><p className="text-[11px] text-slate-500 mt-0.5">Tarik data kehadiran kegiatan dari web admin berdasarkan rentang tanggal, lalu bisa hapus.</p></div>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-            <div className="w-full sm:w-44"><DatePicker label="Dari Tanggal" value={riwayatTanggal1} onChange={setRiwayatTanggal1} /></div>
-            <div className="w-full sm:w-44"><DatePicker label="Sampai Tanggal" value={riwayatTanggal2} onChange={setRiwayatTanggal2} /></div>
-            <button type="button" onClick={() => fetchRiwayat(1)} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors sm:mb-0">{loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</button>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)_auto] gap-3 items-end">
+            <div><DatePicker label="Dari Tanggal" value={riwayatTanggal1} onChange={setRiwayatTanggal1} /></div>
+            <div><DatePicker label="Sampai Tanggal" value={riwayatTanggal2} onChange={setRiwayatTanggal2} /></div>
+            <div className="relative min-w-0" ref={opdRiwayatRef}>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Instansi</label>
+              {canSearchPegawai ? (
+                <>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                    <input value={(() => { const found = opdList.find(o => o.kode === riwayatKodeInstansi); return showOpdRiwayatDropdown ? searchOpdRiwayat : (found ? found.nama : (riwayatKodeInstansi || '')); })()} onChange={(e) => { setSearchOpdRiwayat(e.target.value); setShowOpdRiwayatDropdown(true); }} onFocus={() => { setShowOpdRiwayatDropdown(true); setSearchOpdRiwayat(''); }} placeholder="Cari/pilih instansi..." className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl pl-9 pr-10 py-2.5 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500" />
+                    {riwayatKodeInstansi && <button type="button" onClick={() => { setRiwayatKodeInstansi(''); setSearchOpdRiwayat(''); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X className="w-4 h-4" /></button>}
+                  </div>
+                  {showOpdRiwayatDropdown && (
+                    <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">
+                      {(() => { const q = searchOpdRiwayat.trim().toLowerCase(); const filtered = opdList.filter(o => !q || o.nama.toLowerCase().includes(q) || o.kode.toLowerCase().includes(q)).slice(0, 30); return filtered.length === 0 ? <div className="p-3 text-center text-slate-400 text-xs">Instansi tidak ditemukan.</div> : filtered.map(opd => (<button key={opd.kode} type="button" onClick={() => { setRiwayatKodeInstansi(opd.kode); setSearchOpdRiwayat(''); setShowOpdRiwayatDropdown(false); }} className={`w-full text-left px-3 py-2.5 hover:bg-sky-50 dark:hover:bg-sky-900/20 transition-colors border-b border-slate-100 dark:border-slate-700/50 last:border-0 ${riwayatKodeInstansi === opd.kode ? 'bg-sky-50 dark:bg-sky-900/20' : ''}`}><span className="block text-xs font-semibold text-slate-800 dark:text-slate-100">{opd.nama}</span><span className="block text-[10px] text-slate-400 mt-0.5">{opd.kode}</span></button>)); })()}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{(() => { const found = opdList.find(o => o.kode === riwayatKodeInstansi); return found ? found.nama : (riwayatKodeInstansi || (pegawai?.nama_instansi || pegawai?.instansi || 'Instansi akun sendiri')); })()}</div>
+              )}
+            </div>
+            <button type="button" onClick={() => fetchRiwayat(1)} disabled={loadingRiwayat} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11">{loadingRiwayat ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{loadingRiwayat ? 'Memuat...' : 'Tarik Riwayat'}</button>
           </div>
         </div>
         {riwayatError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">{riwayatError}</div>}
