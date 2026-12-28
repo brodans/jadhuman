@@ -187,12 +187,14 @@ export default function SkorSkp() {
         )}
 
         <div className="space-y-6">
-          <WebNewAdminLoginCard session={session} username={username} password={password} captchaAnswer={captchaAnswer} captchaImg={captchaImg} loadingCaptcha={loadingCaptcha} loadingLogin={loadingLogin} loginError={loginError} onUsernameChange={setUsername} onPasswordChange={setPassword} onCaptchaAnswerChange={setCaptchaAnswer} onRefreshCaptcha={fetchCaptcha} onLogin={doLogin} onLogout={doLogout} />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50 dark:bg-sky-900/10 dark:border-sky-800/40 text-xs text-sky-800 dark:text-sky-300 space-y-1.5 h-full">
+              <div className="font-bold">Panduan</div>
+              <div>• Pilih pegawai, periode (tahun/bulan), isi nilai SKP (0–100), lalu simpan.</div>
+              <div>• Riwayat bisa ditarik per instansi/periode, lalu diedit atau dihapus.</div>
+            </div>
 
-          <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50 dark:bg-sky-900/10 dark:border-sky-800/40 text-xs text-sky-800 dark:text-sky-300 space-y-1.5">
-            <div className="font-bold">Panduan</div>
-            <div>• Pilih pegawai, periode (tahun/bulan), isi nilai SKP (0–100), lalu simpan.</div>
-            <div>• Riwayat bisa ditarik per instansi/periode, lalu diedit atau dihapus.</div>
+            <WebNewAdminLoginCard session={session} username={username} password={password} captchaAnswer={captchaAnswer} captchaImg={captchaImg} loadingCaptcha={loadingCaptcha} loadingLogin={loadingLogin} loginError={loginError} onUsernameChange={setUsername} onPasswordChange={setPassword} onCaptchaAnswerChange={setCaptchaAnswer} onRefreshCaptcha={fetchCaptcha} onLogin={doLogin} onLogout={doLogout} />
           </div>
 
           <div className="space-y-5">
