@@ -232,7 +232,7 @@ export default function KendalaProduktivitas() {
       setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`);
     } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
-      setLoginError(e.message || 'Gagal memuat captcha.'); setCaptchaId(''); setCaptchaImg('');
+      setLoginError(e?.message || 'Gagal memuat captcha. Periksa koneksi internet/sinyal.'); setCaptchaId(''); setCaptchaImg('');
     } finally { setLoadingCaptcha(false); }
   };
 
@@ -448,8 +448,10 @@ export default function KendalaProduktivitas() {
       const s: WebNewSession = { token: finalToken, username: user?.username || username.trim(), fullname: user?.fullname || user?.nama || username.trim(), roleName: user?.role?.name || 'Admin', kodeInstansi: user?.kodeInstansi || null };
       setSession(s); saveWebNewSession(s); setCaptchaAnswer(''); setLoginError('');
     } catch (e: any) {
-      if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setLoginError(e.message || 'Login gagal.'); fetchCaptcha(); }
-    finally { setLoadingLogin(false); }
+      const isNetwork = e?.code === 'WEBNEW_NETWORK' || e?.code === 'WEBNEW_TIMEOUT';
+      setLoginError(e?.message || (isNetwork ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.' : 'Username, password, atau captcha salah.'));
+      if (!isNetwork) fetchCaptcha();
+    } finally { setLoadingLogin(false); }
   };
 
   const doLogout = () => { setSession(null); saveWebNewSession(null); setUsername(''); setPassword(''); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); fetchCaptcha(); };

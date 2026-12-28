@@ -120,9 +120,17 @@ export async function webnewApi(body: any) {
   } catch (e: any) {
     const duration = Math.round(performance.now() - startedAt);
     const isAbort = e?.name === 'AbortError';
-    const message = isAbort ? `Permintaan timeout setelah ${Math.round(timeoutMs / 1000)} detik.` : `Koneksi gagal: ${e?.message || e}`;
+    const raw = String(e?.message || e || '');
+    const isNetwork = !isAbort && (/failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(raw) || e?.name === 'TypeError');
+    const message = isAbort
+      ? `Permintaan timeout setelah ${Math.round(timeoutMs / 1000)} detik. Coba lagi.`
+      : isNetwork
+        ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.'
+        : `Koneksi gagal: ${raw || 'Terjadi kesalahan jaringan.'}`;
     publishApiTraffic({ endpoint, payload, error: message, duration, timestamp: requestTimestamp });
-    throw new Error(message);
+    const err: any = new Error(message);
+    err.code = isAbort ? 'WEBNEW_TIMEOUT' : (isNetwork ? 'WEBNEW_NETWORK' : 'WEBNEW_CONNECTION');
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -135,10 +143,31 @@ export async function webnewApi(body: any) {
     const msg = data?.error || data?.message || data?.msg || `HTTP ${res.status}`;
     const message = typeof msg === 'string' ? msg : JSON.stringify(msg);
     publishApiTraffic({ endpoint, payload, error: message, status: res.status, duration, timestamp: requestTimestamp });
-    if (res.status === 401 || res.status === 403 || isWebNewAuthError(message)) {
+    const lower = message.toLowerCase();
+    const looksLikeNetwork = res.status >= 500 && /fetch failed|network|timed out|timeout|econn|enotfound|socket|upstream/i.test(lower);
+    const isLoginRequest = String(body?.path || '').includes('/user/login');
+    if ((res.status === 401 || res.status === 403 || isWebNewAuthError(message)) && !isLoginRequest && body?.token) {
       saveWebNewSession(null);
       const err: any = new Error('Sesi web admin habis atau tidak valid. Silakan login ulang.');
       err.code = 'WEBNEW_AUTH';
+      throw err;
+    }
+    if (isLoginRequest && (res.status === 400 || res.status === 401 || res.status === 403)) {
+      const msgLower = message.toLowerCase();
+      const isCaptcha = /captcha/.test(msgLower);
+      const isCred = /password|username|user|sandi|kredensial|login|salah|invalid|unauthori|not found|tidak ditemukan/.test(msgLower);
+      const friendly = isCaptcha
+        ? 'Captcha salah atau sudah kedaluwarsa. Silakan isi captcha baru.'
+        : isCred
+          ? 'Username atau password salah. Periksa kembali.'
+          : (message || 'Login gagal. Periksa username, password, dan captcha.');
+      const err: any = new Error(friendly);
+      err.code = 'WEBNEW_LOGIN_FAILED';
+      throw err;
+    }
+    if (looksLikeNetwork) {
+      const err: any = new Error('Tidak dapat terhubung ke server presensi. Periksa koneksi internet/sinyal lalu coba lagi.');
+      err.code = 'WEBNEW_NETWORK';
       throw err;
     }
     throw new Error(message);

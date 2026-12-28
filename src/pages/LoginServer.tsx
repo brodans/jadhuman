@@ -299,8 +299,12 @@ export default function LoginServer() {
         setLoginOutput({ type: 'success', text: 'LOGIN BERHASIL', data });
       } else {
         setPegawai(null);
-        setLoginOutput({ type: 'error', text: `LOGIN GAGAL: ${data.message || 'Error'}`, data });
         const msg = (data.message || '').toLowerCase();
+        const isCredWrong = /password|sandi|username|user|nip|salah|invalid|tidak ditemukan|not found|gagal login/.test(msg);
+        const friendly = isCredWrong
+          ? `Username/NIP atau password salah. ${data.message ? '' : 'Periksa kembali.'}`.trim()
+          : `Login gagal: ${data.message || 'Periksa username/NIP dan password.'}`;
+        setLoginOutput({ type: 'error', text: friendly, data });
         if (msg.includes('imei') || msg.includes('device') || msg.includes('perangkat')) {
           setImeiInput(config?.deviceId || '');
           setImeiOutput({ type: 'error', text: data.message || 'IMEI/Device tidak sesuai.' });
@@ -308,7 +312,14 @@ export default function LoginServer() {
         }
       }
     } catch (err: any) {
-      setLoginOutput({ type: 'error', text: `Network Error: ${err.message}` });
+      const raw = String(err?.message || err || '');
+      const isNetwork = /failed to fetch|networkerror|network request failed|load failed|timeout|timed out|econn|enotfound|socket/i.test(raw) || err?.name === 'TypeError';
+      setLoginOutput({
+        type: 'error',
+        text: isNetwork
+          ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.'
+          : `Terjadi kesalahan: ${raw || 'Gagal login.'}`
+      });
     } finally { setLoading(false); }
   };
 
@@ -324,7 +335,11 @@ export default function LoginServer() {
       } else {
         setChangePwdOutput({ type: 'error', text: data.message || 'Gagal mengubah password.' });
       }
-    } catch (err: any) { setChangePwdOutput({ type: 'error', text: `Network Error: ${err.message}` }); }
+    } catch (err: any) {
+      const raw = String(err?.message || err || '');
+      const isNetwork = /failed to fetch|networkerror|network request failed|load failed|timeout|timed out|econn|enotfound|socket/i.test(raw) || err?.name === 'TypeError';
+      setChangePwdOutput({ type: 'error', text: isNetwork ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.' : `Terjadi kesalahan: ${raw || 'Gagal mengubah password.'}` });
+    }
     finally { setLoading(false); }
   };
 
@@ -340,7 +355,11 @@ export default function LoginServer() {
       } else {
         setImeiOutput({ type: 'error', text: data?.message || data?.error || 'Update gagal. Coba lagi.' });
       }
-    } catch (err: any) { setImeiOutput({ type: 'error', text: `Network Error: ${err.message}` }); }
+    } catch (err: any) {
+      const raw = String(err?.message || err || '');
+      const isNetwork = /failed to fetch|networkerror|network request failed|load failed|timeout|timed out|econn|enotfound|socket/i.test(raw) || err?.name === 'TypeError';
+      setImeiOutput({ type: 'error', text: isNetwork ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.' : `Terjadi kesalahan: ${raw || 'Gagal update IMEI.'}` });
+    }
     finally { setImeiLoading(false); }
   };
 
