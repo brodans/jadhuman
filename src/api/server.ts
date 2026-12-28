@@ -203,12 +203,15 @@ async function startServer() {
   // ── Proxy web-new (presensi.ponorogo.go.id/web-new/api) untuk Kendala Presensi/Dispensasi ──
   app.post("/api/webnew-proxy", async (req, res) => {
     try {
-      const { path: apiPath, method, payload, token, params, fileBase64, fileName, fileContentType, fieldName } = req.body || {};
+      const { path: apiPath, method, payload, token, params, fileBase64, fileName, fileContentType, fieldName, base: apiBase } = req.body || {};
       if (!apiPath || typeof apiPath !== 'string' || !apiPath.startsWith('/')) {
         return res.status(400).json({ error: 'path tidak valid' });
       }
 
-      const base = 'https://presensi.ponorogo.go.id/web-new/api';
+      // Default: web-new API. Opsi "old" untuk endpoint presensi lama (/api/...) saat dibutuhkan fallback.
+      const base = apiBase === 'old'
+        ? 'https://presensi.ponorogo.go.id/api'
+        : 'https://presensi.ponorogo.go.id/web-new/api';
       const urlObj = new URL(base + apiPath);
       if (params && typeof params === 'object') {
         for (const [k, v] of Object.entries(params as Record<string, any>)) {

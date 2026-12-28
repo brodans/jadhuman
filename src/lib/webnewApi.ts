@@ -22,10 +22,19 @@ export function saveWebNewSession(s: WebNewSession | null) {
 }
 
 export function resolveWebnewLampiranUrl(lampiran: any): string {
-  const raw = String(lampiran || '').trim();
+  // Some endpoints return the attachment as an object instead of a string.
+  const source = lampiran && typeof lampiran === 'object'
+    ? (lampiran.url || lampiran.path || lampiran.lampiran || lampiran.file || lampiran.data || '')
+    : lampiran;
+  const raw = String(source || '').trim();
   if (!raw) return '';
   // Data URI (base64) dan blob URL harus dipakai apa adanya.
   if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+  // Some older records contain an un-prefixed base64 payload. Detect the
+  // common PDF/image signatures instead of turning it into a server path.
+  if (/^JVBERi0/i.test(raw)) return `data:application/pdf;base64,${raw}`;
+  if (/^\/9j\//.test(raw)) return `data:image/jpeg;base64,${raw}`;
+  if (/^iVBORw0KGgo/i.test(raw)) return `data:image/png;base64,${raw}`;
   // web-new may return paths like "uploads/..." or "/uploads/..."
   if (raw.startsWith('//')) return `https:${raw}`;
   if (raw.startsWith('/')) return `https://presensi.ponorogo.go.id${raw}`;

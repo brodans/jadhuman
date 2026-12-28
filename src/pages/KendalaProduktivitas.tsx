@@ -313,22 +313,41 @@ export default function KendalaProduktivitas() {
     setRencanaAksi(pickRencanaAksi(it));
   };
 
-  const fetchMasterTupoksi = async () => {
+  const fetchMasterTupoksi = async (opts?: { pegawaiId?: string; nip?: string }) => {
     if (!session?.token) return;
     setLoadingMasterTupoksi(true);
     try {
+      const pegawaiId = String(opts?.pegawaiId || selectedPegawai?.id || '').trim();
+      const nip = String(opts?.nip || selectedPegawai?.nip || pegawai?.nip || '').trim();
       const kodeInstansi = String(selectedPegawai?.kode_instansi || pegawai?.kode_instansi || session?.kodeInstansi || '').trim();
       const baseParams: any = { pageNumber: 1, pageSize: 500, page: 1, limit: 500 };
-      const candidates = [
-        { path: '/tupoksi', params: { ...baseParams, ...(kodeInstansi ? { kodeInstansi, kode_instansi: kodeInstansi } : {}) } },
-        { path: '/master/tupoksi', params: { ...baseParams, ...(kodeInstansi ? { kodeInstansi, kode_instansi: kodeInstansi } : {}) } },
-        { path: '/tupoksi', params: baseParams },
-      ];
+
+      const candidates: Array<{ path: string; params?: any; base?: 'old' | 'webnew' }> = [];
+      // 1) Sesuai akun pegawai (web-new style) - coba beberapa variasi
+      if (pegawaiId) {
+        candidates.push({ path: '/tupoksi', params: { ...baseParams, idPegawai: pegawaiId, pegawaiId } });
+        candidates.push({ path: '/master/tupoksi', params: { ...baseParams, idPegawai: pegawaiId, pegawaiId } });
+        // Endpoint presensi lama (sesuai web admin lama): /api/master/tupoksi/tupoksi-jdbc/{idPegawai}/null
+        candidates.push({ path: `/master/tupoksi/tupoksi-jdbc/${encodeURIComponent(pegawaiId)}/null`, params: { 'page.page': 1, 'page.size': 500 }, base: 'old' });
+        candidates.push({ path: `/master/tupoksi/tupoksi-jdbc/${encodeURIComponent(pegawaiId)}/-`, params: { 'page.page': 1, 'page.size': 500 }, base: 'old' });
+      }
+      if (nip) {
+        candidates.push({ path: '/tupoksi', params: { ...baseParams, nip } });
+      }
+      // 2) Fallback per instansi
+      candidates.push({ path: '/tupoksi', params: { ...baseParams, ...(kodeInstansi ? { kodeInstansi, kode_instansi: kodeInstansi } : {}) } });
+      candidates.push({ path: '/master/tupoksi', params: { ...baseParams, ...(kodeInstansi ? { kodeInstansi, kode_instansi: kodeInstansi } : {}) } });
+      // 3) Fallback umum
+      candidates.push({ path: '/tupoksi', params: baseParams });
+
       for (const c of candidates) {
         try {
-          const resp = await webnewApi({ path: c.path, method: 'GET', params: c.params, token: session.token });
-          const items = Array.isArray(resp?.data) ? resp.data : (resp?.data?.data || resp?.items || []);
-          const mapped = (Array.isArray(items) ? items : []).map((x: any) => ({ id: String(x.id ?? x.kode ?? ''), nama: String(x.nama || x.name || x.uraian || x.tupoksi || x.tugas || '') })).filter((x: any) => x.id && x.nama);
+          const resp = await webnewApi({ path: c.path, method: 'GET', params: c.params, token: session.token, ...(c.base ? { base: c.base } : {}) });
+          const items = Array.isArray(resp?.data) ? resp.data : (resp?.data?.data || resp?.items || resp?.content || resp?.rows || []);
+          const mapped = (Array.isArray(items) ? items : []).map((x: any) => ({
+            id: String(x.id ?? x.kode ?? x.idTupoksi ?? ''),
+            nama: String(x.nama || x.name || x.uraian || x.tupoksi || x.tugas || x.namaTupoksi || x.uraianTupoksi || '')
+          })).filter((x: any) => x.id && x.nama);
           if (mapped.length > 0) {
             setMasterTupoksiList(mapped);
             return;
@@ -372,16 +391,16 @@ export default function KendalaProduktivitas() {
       const parsed = parseEkinerjaReference(resp);
       setEkinerjaRef(parsed);
       if (parsed.indicators.length === 0) {
-        setEkinerjaError('Referensi e-kinerja tidak memiliki indikator untuk NIP ini. Menggunakan daftar Tupoksi master sebagai fallback.');
-        void fetchMasterTupoksi();
+        setEkinerjaError('Referensi e-kinerja tidak memiliki indikator untuk NIP ini. Sistem mencoba memuat Tupoksi sesuai pegawai (fallback).');
+        void fetchMasterTupoksi({ pegawaiId: selectedPegawai?.id, nip });
       }
     } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       setEkinerjaRef(null);
       const msg = e?.message || 'Gagal memuat referensi e-kinerja.';
-      setEkinerjaError(`${msg}. Server e-kinerja presensi sedang bermasalah; fallback ke Tupoksi master agar form tetap bisa dipakai.`);
-      // Fallback agar form tetap bisa dipakai
-      void fetchMasterTupoksi();
+      setEkinerjaError(`${msg}. Server e-kinerja presensi sedang bermasalah; sistem mencoba memuat Tupoksi sesuai pegawai sebagai fallback.`);
+      // Fallback agar form tetap bisa dipakai (coba tupoksi per pegawai dulu)
+      void fetchMasterTupoksi({ pegawaiId: selectedPegawai?.id, nip });
     } finally {
       setLoadingEkinerja(false);
     }
@@ -393,13 +412,15 @@ export default function KendalaProduktivitas() {
     setIndikatorQuery('');
     setIndikatorKerja('');
     setRencanaAksi('');
+    setMasterTupoksiList([]);
+    setEkinerjaError('');
     if (session?.token) fetchEkinerja(String(selectedPegawai?.nip || pegawai?.nip || ''));
-    else setEkinerjaRef(null);
+    else { setEkinerjaRef(null); setMasterTupoksiList([]); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.token, selectedPegawai?.nip, pegawai?.nip]);
+  }, [session?.token, selectedPegawai?.nip, pegawai?.nip, selectedPegawai?.id]);
 
   useEffect(() => {
-    if (session?.token && masterTupoksiList.length === 0) void fetchMasterTupoksi();
+    if (session?.token && masterTupoksiList.length === 0) void fetchMasterTupoksi({ pegawaiId: selectedPegawai?.id, nip: selectedPegawai?.nip });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.token]);
   useEffect(() => {
@@ -678,9 +699,9 @@ export default function KendalaProduktivitas() {
               ) : ekinerjaIndicators.length === 0 ? (
                 <div className="text-[11px] text-slate-500">
                   {loadingMasterTupoksi
-                    ? 'Memuat daftar tupoksi master...'
+                    ? 'Memuat daftar tupoksi (fallback sesuai pegawai)...'
                     : masterTupoksiList.length > 0
-                      ? `Referensi e-kinerja tidak tersedia. Menggunakan ${masterTupoksiList.length} tupoksi master sebagai fallback (indikator bisa diisi manual).`
+                      ? `Referensi e-kinerja tidak tersedia. Menggunakan ${masterTupoksiList.length} tupoksi (fallback, dicoba sesuai pegawai/instansi). Indikator bisa diisi manual.`
                       : 'Belum ada referensi e-kinerja untuk NIP ini (atau belum dimuat).'}
                 </div>
               ) : (
