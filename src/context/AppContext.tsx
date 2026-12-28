@@ -211,7 +211,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     'tabReview': '/review-produktivitas',
     'tabLogPresensiInstansi': '/history-presensi-instansi',
     'tabDatabase': '/database-pegawai',
-    'tabUnor': '/struktur-organisasi',
+    'tabUnor': '/struktur-instansi',
     'tabLokasi': '/lokasi-instansi',
     'tabReport': '/laporan',
     'tabAutomasi': '/automasi',
