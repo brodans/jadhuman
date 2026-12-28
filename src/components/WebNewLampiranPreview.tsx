@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import ImageLightbox from './ui/ImageLightbox';
+import { buildWebnewFileProxyUrl } from '../lib/webnewApi';
 
 type WebNewLampiranPreviewItem = { url: string; name: string; isImage: boolean };
 
@@ -15,14 +16,16 @@ export default function WebNewLampiranPreview({
   item: WebNewLampiranPreviewItem | null;
   onClose: () => void;
 }) {
-  const showImage = !!item && (item.isImage || isImageUrl(item.url));
+  const resolvedUrl = item ? buildWebnewFileProxyUrl(item.url) : '';
+  const showImage = !!item && (item.isImage || isImageUrl(item.url) || isImageUrl(resolvedUrl));
   const showDoc = !!item && !showImage;
+  const safeItem = item ? { ...item, url: resolvedUrl || item.url } : null;
   return (
     <AnimatePresence>
-      {showImage && item && (
-        <ImageLightbox key="img" src={item.url} title={item.name || 'Lampiran'} onClose={onClose} />
+      {showImage && safeItem && (
+        <ImageLightbox key="img" src={safeItem.url} title={safeItem.name || 'Lampiran'} onClose={onClose} />
       )}
-      {showDoc && item && (
+      {showDoc && safeItem && (
         <div key="doc" className="modal-layer fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-4">
           <motion.div
             initial={{ opacity: 0 }}
@@ -39,7 +42,7 @@ export default function WebNewLampiranPreview({
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 px-4 py-3 bg-slate-50 dark:bg-slate-800/80">
               <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{item.name || 'Lampiran'}</div>
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{safeItem.name || 'Lampiran'}</div>
                 <div className="text-[11px] text-slate-500 mt-0.5">Pratinjau lampiran</div>
               </div>
               <button
@@ -53,8 +56,8 @@ export default function WebNewLampiranPreview({
             </div>
             <div className="flex-1 min-h-0 bg-slate-100 dark:bg-slate-950">
               <iframe
-                src={item.url}
-                title={item.name || 'Lampiran'}
+                src={safeItem.url}
+                title={safeItem.name || 'Lampiran'}
                 className="w-full h-full border-0 bg-white"
               />
             </div>

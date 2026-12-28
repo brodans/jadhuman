@@ -11,7 +11,7 @@ import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import { loadPegawaiSearchList } from '../lib/pegawaiData';
 import { getTodayWIB } from '../lib/dateFormatter';
 import { useBackButton } from '../hooks/useBackButton';
-import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran } from '../lib/webnewApi';
+import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran, buildWebnewFileProxyUrl } from '../lib/webnewApi';
 import { loadOpdList, type OPD } from '../data/opd';
 import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
 import WebNewPagination from '../components/WebNewPagination';
@@ -63,13 +63,50 @@ const MAX_FILE_SIZE_MB = 1;
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'application/pdf'];
 const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
 
-const DISPENSASI_OPTIONS = [
+const DEFAULT_DISPENSASI_OPTIONS = [
   { value: '1', label: 'Tidak Ada Sinyal' },
   { value: '2', label: 'Handphone Hilang' },
   { value: '3', label: 'Pegawai Tidak Bisa Absen/Force Close' },
   { value: '4', label: 'Penugasan' },
   { value: '5', label: 'Maintenance Server' },
 ];
+
+function normalizeDispensasiLabel(v: any): string {
+  return String(v ?? '').trim().replace(/\s+/g, ' ');
+}
+
+function mergeDispensasiOptions(
+  base: { value: string; label: string }[],
+  incoming: Array<{ value?: any; label?: any; nama?: any; name?: any; dispensasi?: any; jenisKendala?: any; id?: any }>
+) {
+  const out = [...base];
+  const seen = new Set(out.map((o) => `${o.value}::${o.label.toLowerCase()}`));
+  for (const item of incoming) {
+    const rawLabel = normalizeDispensasiLabel(item?.label ?? item?.nama ?? item?.name ?? item?.dispensasi ?? item?.jenisKendala ?? item?.value ?? '');
+    if (!rawLabel) continue;
+    const rawValue = item?.value ?? item?.id ?? rawLabel;
+    // map numeric-like to string
+    let value = String(rawValue).trim();
+    // if value is a label that matches known default label, keep known value
+    const byLabel = out.find((o) => o.label.toLowerCase() === rawLabel.toLowerCase());
+    if (byLabel) {
+      // ensure label casing from server doesn't duplicate
+      continue;
+    }
+    // if numeric value matches known default, skip (keep default label)
+    const byValue = out.find((o) => o.value === value && /^\d+$/.test(value));
+    if (byValue) continue;
+    // avoid duplicate labels
+    const key = `${value}::${rawLabel.toLowerCase()}`;
+    if (seen.has(key) || out.some((o) => o.label.toLowerCase() === rawLabel.toLowerCase())) continue;
+    // if this is numeric label? no.
+    // if incoming gave id as value and label separately, good
+    if (!value) value = rawLabel;
+    out.push({ value, label: rawLabel });
+    seen.add(key);
+  }
+  return out;
+}
 
 export default function KendalaPresensi() {
   const { pegawai, userRole, tabPermissions } = useAppContext();
@@ -93,6 +130,8 @@ export default function KendalaPresensi() {
   const [jam, setJam] = useState('07:30');
   const [dispensasi, setDispensasi] = useState('3');
   const [keterangan, setKeterangan] = useState('');
+  const [dispensasiOptions, setDispensasiOptions] = useState<{ value: string; label: string }[]>(DEFAULT_DISPENSASI_OPTIONS);
+  const [loadingDispensasiOptions, setLoadingDispensasiOptions] = useState(false);
   const [lampiranFile, setLampiranFile] = useState<File | null>(null);
   const [lampiranPreview, setLampiranPreview] = useState<string>('');
   const [lampiranError, setLampiranError] = useState('');
@@ -298,7 +337,7 @@ export default function KendalaPresensi() {
       const payload: any = {
         idPegawai: String(selectedPegawai.id),
         tanggal: `${tanggal} ${jam.length === 5 ? jam + ':00' : jam}`,
-        dispensasi: Number(dispensasi) || 3,
+        dispensasi: /^\d+$/.test(String(dispensasi)) ? Number(dispensasi) : dispensasi,
         keterangan: keterangan.trim() || '-',
         kodeInstansi: String(selectedPegawai.kode_instansi || ''),
         lampiran: up.lampiran,
@@ -343,6 +382,61 @@ export default function KendalaPresensi() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const createSnapshotRef = useRef<any>(null);
 
+  const mergeDispensasiFromItems = (items: any[]) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    const incoming = items.map((item) => {
+      const raw = item?.dispensasi ?? item?.jenisKendala ?? item?.jenis_kendala ?? item?.namaJenisKendala ?? '';
+      const id = item?.jenisKendalaId ?? item?.idJenisKendala ?? item?.dispensasiId ?? item?.idDispensasi ?? null;
+      const label = normalizeDispensasiLabel(raw);
+      // Jika raw numerik, cocokkan ke default label
+      if (/^\d+$/.test(label)) {
+        const found = DEFAULT_DISPENSASI_OPTIONS.find((o) => o.value === label);
+        return found ? { value: found.value, label: found.label } : { value: label, label: label };
+      }
+      // Jika raw adalah label yang sudah dikenal
+      const found = DEFAULT_DISPENSASI_OPTIONS.find((o) => o.label.toLowerCase() === label.toLowerCase());
+      if (found) return { value: found.value, label: found.label };
+      return { value: id != null && String(id).trim() !== '' ? String(id) : label, label };
+    }).filter((x) => normalizeDispensasiLabel(x.label));
+    setDispensasiOptions((prev) => mergeDispensasiOptions(prev, incoming));
+  };
+
+  const fetchDispensasiOptions = async () => {
+    if (!session?.token) return;
+    setLoadingDispensasiOptions(true);
+    try {
+      const candidates = [
+        { path: '/absensi/dispensasi/jenis', method: 'GET' as const },
+        { path: '/absensi/jenis-dispensasi', method: 'GET' as const },
+        { path: '/jenis-dispensasi', method: 'GET' as const },
+        { path: '/master/jenis-dispensasi', method: 'GET' as const },
+      ];
+      for (const c of candidates) {
+        try {
+          const resp = await webnewApi({ path: c.path, method: c.method, token: session.token });
+          const arr = Array.isArray(resp) ? resp : (Array.isArray(resp?.data) ? resp.data : (Array.isArray(resp?.data?.data) ? resp.data.data : (Array.isArray(resp?.items) ? resp.items : [])));
+          if (Array.isArray(arr) && arr.length > 0) {
+            const mapped = arr.map((it: any) => {
+              const label = normalizeDispensasiLabel(it?.nama ?? it?.name ?? it?.label ?? it?.jenisKendala ?? it?.dispensasi ?? it?.keterangan ?? '');
+              const value = String(it?.id ?? it?.value ?? it?.kode ?? label).trim();
+              return { value, label: label || value };
+            }).filter((x: any) => x.label);
+            if (mapped.length > 0) {
+              setDispensasiOptions((prev) => mergeDispensasiOptions(prev, mapped));
+              return;
+            }
+          }
+        } catch {
+          // coba endpoint berikutnya
+        }
+      }
+    } finally {
+      setLoadingDispensasiOptions(false);
+    }
+  };
+
+  useEffect(() => { if (session?.token) void fetchDispensasiOptions(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session?.token]);
+
   const fetchRiwayat = async (targetPage = 1) => {
     if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; }
     setLoadingRiwayat(true); setRiwayatError('');
@@ -360,6 +454,7 @@ export default function KendalaPresensi() {
       const resp = await webnewApi({ path: '/absensi/dispensasi', method: 'GET', params, token: session.token });
       const list = normalizeWebNewList(resp);
       setRiwayat(list.items);
+      mergeDispensasiFromItems(list.items);
       setRiwayatTotal(list.total);
       setRiwayatPage(list.page || targetPage);
     } catch (e: any) {
@@ -380,15 +475,28 @@ export default function KendalaPresensi() {
       if (t) setJam(t.slice(0,5));
     }
     const disp = String(item.dispensasi ?? item.jenisKendalaId ?? item.idJenisKendala ?? item.jenisKendala ?? '');
-    // map label/number
-    if (['1','2','3','4','5'].includes(disp)) setDispensasi(disp);
-    else {
-      const found = DISPENSASI_OPTIONS.find(o => o.label.toLowerCase() === disp.toLowerCase());
-      if (found) setDispensasi(found.value);
+    // map label/number from server values
+    const foundByValue = dispensasiOptions.find((o) => o.value === disp);
+    const foundByLabel = dispensasiOptions.find((o) => o.label.toLowerCase() === disp.toLowerCase());
+    if (foundByValue) {
+      setDispensasi(foundByValue.value);
+    } else if (foundByLabel) {
+      setDispensasi(foundByLabel.value);
+    } else if (/^\d+$/.test(disp)) {
+      const foundDefault = DEFAULT_DISPENSASI_OPTIONS.find((o) => o.value === disp);
+      if (foundDefault) setDispensasi(foundDefault.value);
       else {
-        const n = Number(disp);
-        if (Number.isFinite(n) && n >= 1 && n <= 5) setDispensasi(String(n));
+        const label = normalizeDispensasiLabel(item?.jenisKendala || item?.namaJenisKendala || disp);
+        const opt = { value: disp, label: label || `Jenis Kendala ${disp}` };
+        setDispensasiOptions((prev) => mergeDispensasiOptions(prev, [opt]));
+        setDispensasi(disp);
       }
+    } else if (disp) {
+      const opt = { value: disp, label: disp };
+      setDispensasiOptions((prev) => mergeDispensasiOptions(prev, [opt]));
+      setDispensasi(disp);
+    } else {
+      setDispensasi('3');
     }
     setKeterangan(item.keterangan ? String(item.keterangan) : '');
     const lamp = item.lampiran || item.lampiranUrl || item.fileLampiran || '';
@@ -425,7 +533,7 @@ export default function KendalaPresensi() {
   }
 
   const activePegawai = selectedPegawai || pegawai;
-  const selectedDispensasiLabel = DISPENSASI_OPTIONS.find(o => o.value === dispensasi)?.label || dispensasi;
+  const selectedDispensasiLabel = dispensasiOptions.find(o => o.value === dispensasi)?.label || DEFAULT_DISPENSASI_OPTIONS.find(o => o.value === dispensasi)?.label || dispensasi;
 
   return (
     <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
@@ -514,7 +622,7 @@ export default function KendalaPresensi() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Jenis Kendala <span className="text-red-500">*</span></label>
-                <Select value={dispensasi} onChange={setDispensasi} options={DISPENSASI_OPTIONS} placeholder="Pilih jenis kendala" />
+                <Select value={dispensasi} onChange={setDispensasi} options={dispensasiOptions} placeholder={loadingDispensasiOptions ? 'Memuat jenis kendala...' : 'Pilih jenis kendala'} />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan</label>
@@ -667,7 +775,7 @@ export default function KendalaPresensi() {
                 <div className="text-[11px] text-slate-500 mt-0.5">{String(item.tanggal || '').replace('T',' ').replace('Z','')} • {item.dispensasi || item.jenisKendala || '-'}</div>
                 {item.keterangan && <div className="text-[11px] text-slate-500 mt-0.5 truncate">{item.keterangan}</div>}
                 {lampiranUrl && (
-                  <button type="button" onClick={() => setPreviewLampiran({ url: lampiranUrl, name: String(item.filename || item.namaPegawai || item.nama || 'Lampiran'), isImage: isImageLampiran(item) })} className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300">
+                  <button type="button" onClick={() => setPreviewLampiran({ url: buildWebnewFileProxyUrl(lampiranUrl, session?.token), name: String(item.filename || item.namaPegawai || item.nama || 'Lampiran'), isImage: isImageLampiran(item) })} className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300">
                     <FileText className="w-3.5 h-3.5" /> Lihat Lampiran
                   </button>
                 )}
@@ -717,7 +825,7 @@ export default function KendalaPresensi() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Jenis Kendala <span className="text-red-500">*</span></label>
-                    <Select value={dispensasi} onChange={setDispensasi} options={DISPENSASI_OPTIONS} placeholder="Pilih jenis kendala" />
+                    <Select value={dispensasi} onChange={setDispensasi} options={dispensasiOptions} placeholder={loadingDispensasiOptions ? 'Memuat jenis kendala...' : 'Pilih jenis kendala'} />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan</label>
@@ -726,7 +834,7 @@ export default function KendalaPresensi() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Lampiran / Bukti <span className="text-red-500">*</span></label>
-                  {!lampiranFile && existingLampiran?.lampiran && (() => { const url = resolveWebnewLampiranUrl(existingLampiran.lampiran); return url ? <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2"><span className="text-[11px] text-slate-600 dark:text-slate-300 truncate">Lampiran lama tersedia (tetap dipakai jika tidak ganti file).</span><button type="button" onClick={() => setPreviewLampiran({ url, name: existingLampiran.filename || 'Lampiran lama', isImage: isImageLampiran(existingLampiran) })} className="text-[11px] font-semibold text-sky-600 hover:text-sky-700 shrink-0">Lihat</button></div> : null; })()}
+                  {!lampiranFile && existingLampiran?.lampiran && (() => { const url = resolveWebnewLampiranUrl(existingLampiran.lampiran); return url ? <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2"><span className="text-[11px] text-slate-600 dark:text-slate-300 truncate">Lampiran lama tersedia (tetap dipakai jika tidak ganti file).</span><button type="button" onClick={() => setPreviewLampiran({ url: buildWebnewFileProxyUrl(url, session?.token), name: existingLampiran.filename || 'Lampiran lama', isImage: isImageLampiran(existingLampiran) })} className="text-[11px] font-semibold text-sky-600 hover:text-sky-700 shrink-0">Lihat</button></div> : null; })()}
                   {lampiranFile ? (
                     <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900/50 dark:bg-sky-950/20">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600 shadow-sm dark:bg-slate-800 dark:text-sky-400 overflow-hidden">{lampiranPreview && lampiranFile.type.startsWith('image/') ? <img src={lampiranPreview} alt="" className="w-full h-full object-cover" /> : <FileText className="h-5 w-5" />}</div>

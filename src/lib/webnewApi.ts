@@ -32,6 +32,35 @@ export function resolveWebnewLampiranUrl(lampiran: any): string {
   return `https://presensi.ponorogo.go.id/${raw.replace(/^\/+/, '')}`;
 }
 
+export function buildWebnewFileProxyUrl(url: string, token?: string | null): string {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^(data:|blob:)/i.test(raw)) return raw;
+  // Sudah proxy lokal
+  if (raw.startsWith('/api/webnew-file-proxy')) return raw;
+  try {
+    const u = new URL(raw, window.location.origin);
+    const isPresensiHost = u.hostname === 'presensi.ponorogo.go.id';
+    const isLocalProxy = u.origin === window.location.origin && u.pathname.startsWith('/api/webnew-file-proxy');
+    if (isLocalProxy) return raw;
+    if (isPresensiHost) {
+      const params = new URLSearchParams();
+      params.set('url', u.toString());
+      if (token) params.set('token', token);
+      return `/api/webnew-file-proxy?${params.toString()}`;
+    }
+  } catch {
+    // bukan URL absolut; coba treat sebagai path presensi
+    if (raw.startsWith('/')) {
+      const params = new URLSearchParams();
+      params.set('path', raw);
+      if (token) params.set('token', token);
+      return `/api/webnew-file-proxy?${params.toString()}`;
+    }
+  }
+  return raw;
+}
+
 export function isImageLampiran(item: any): boolean {
   const rawLampiran = String(item?.lampiran || item?.lampiranUrl || item?.fileLampiran || '').trim().toLowerCase();
   if (rawLampiran.startsWith('data:image/')) return true;

@@ -275,6 +275,77 @@ async function startServer() {
     }
   });
 
+  // ── Proxy file/lampiran web-new (gambar/pdf) agar bisa dipreview lintas origin ──
+  app.get('/api/webnew-file-proxy', async (req, res) => {
+    try {
+      const rawUrl = String(req.query.url || '').trim();
+      const rawPath = String(req.query.path || '').trim();
+      const token = String(req.query.token || '').trim();
+
+      let target = '';
+      if (rawUrl) {
+        let u: URL;
+        try { u = new URL(rawUrl); } catch { return res.status(400).json({ error: 'URL lampiran tidak valid.' }); }
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') return res.status(400).json({ error: 'Protokol URL tidak diizinkan.' });
+        if (u.hostname !== 'presensi.ponorogo.go.id') return res.status(400).json({ error: 'Host lampiran tidak diizinkan.' });
+        target = u.toString();
+      } else if (rawPath) {
+        const normalized = rawPath.startsWith('/') ? rawPath : `/${rawPath.replace(/^\/+/, '')}`;
+        target = `https://presensi.ponorogo.go.id${normalized}`;
+      } else {
+        return res.status(400).json({ error: 'Parameter url/path wajib diisi.' });
+      }
+
+      const headers: Record<string, string> = {
+        'Accept': '*/*',
+        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const tryFetch = async (url: string) => {
+        const r = await fetchWithRetryAndTimeout(url, { method: 'GET', headers }, 1, 30000);
+        const ct = r.headers.get('content-type') || 'application/octet-stream';
+        const buf = Buffer.from(await r.arrayBuffer());
+        return { r, ct, buf };
+      };
+
+      let { r: response, ct: contentType, buf: buffer } = await tryFetch(target);
+
+      // Fallback: beberapa deployment menyimpan file di bawah /web-new/files/...
+      if (!response.ok) {
+        try {
+          const u = new URL(target);
+          if (u.pathname.startsWith('/files/')) {
+            const alt = new URL(target);
+            alt.pathname = `/web-new${u.pathname}`;
+            const retry = await tryFetch(alt.toString());
+            if (retry.r.ok) { response = retry.r; contentType = retry.ct; buffer = retry.buf; }
+          } else if (u.pathname.startsWith('/web-new/files/')) {
+            const alt = new URL(target);
+            alt.pathname = u.pathname.replace(/^\/web-new/, '');
+            const retry = await tryFetch(alt.toString());
+            if (retry.r.ok) { response = retry.r; contentType = retry.ct; buffer = retry.buf; }
+          }
+        } catch {}
+      }
+
+      if (!response.ok) {
+        const text = buffer.toString('utf-8');
+        return res.status(response.status).json({ error: 'Gagal mengambil lampiran dari server pusat.', status: response.status, detail: text.slice(0, 300), target });
+      }
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'private, max-age=300');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      // Izinkan ditampilkan di iframe/img dari app ini
+      res.setHeader('Content-Disposition', 'inline');
+      return res.status(200).send(buffer);
+    } catch (err: any) {
+      console.error('webnew-file-proxy error:', err);
+      res.status(500).json({ error: err.message || 'Internal server error' });
+    }
+  });
+
   // ── Endpoint proxy multipart/form-data untuk pengajuan izin dengan lampiran ──
   // Menerima: endpoint (string), fields (JSON object), file (base64 + metadata)
   // Meneruskan ke ABSENSI_API_URL sebagai multipart/form-data (native Node.js 18+)
