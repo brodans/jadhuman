@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, FileText, Loader2, RefreshCw, Search, Send, UploadCloud, X } from 'lucide-react';
-import PawikonIcon from '../components/icons/PawikonIcon';
+import AdminPeacockIcon from '../components/icons/AdminPeacockIcon';
 import WebNewAdminLoginCard, { type WebNewSession } from '../components/WebNewAdminLoginCard';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAppContext } from '../context/AppContext';
@@ -381,7 +381,7 @@ export default function KendalaProduktivitas() {
       <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-700">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <div className="p-2 bg-sky-100 dark:bg-sky-900/30 rounded-xl"><PawikonIcon className="w-6 h-6 text-sky-600 dark:text-sky-400" /></div>
+            <div className="p-2 bg-sky-100 dark:bg-sky-900/30 rounded-xl"><AdminPeacockIcon className="w-6 h-6 text-sky-600 dark:text-sky-400" /></div>
             Kendala Produktivitas
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 ml-12">Input kendala teknis produktivitas (manual tukin) lewat web admin</p>

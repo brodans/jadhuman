@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Eye, EyeOff, Loader2, LogOut, RefreshCw } from 'lucide-react';
-import PawikonIcon from './icons/PawikonIcon';
+import AdminPeacockIcon from './icons/AdminPeacockIcon';
 import type { WebNewSession } from '../lib/webnewApi';
 export type { WebNewSession };
 
@@ -46,7 +46,7 @@ export default function WebNewAdminLoginCard({
           <div className="relative shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 via-sky-600 to-indigo-600 text-white flex items-center justify-center shadow-sm overflow-hidden">
             <div className="absolute inset-0 opacity-25" style={{ backgroundImage: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.35) 0, rgba(255,255,255,0.35) 1px, transparent 1px, transparent 6px)' }} />
             <div className="absolute inset-0 opacity-15" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.8) 1px, transparent 1px)', backgroundSize: '6px 6px' }} />
-            <PawikonIcon size={20} className="relative z-10" />
+            <AdminPeacockIcon size={20} className="relative z-10" />
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Login Web Admin</h3>
@@ -164,7 +164,7 @@ export default function WebNewAdminLoginCard({
               disabled={loadingLogin}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white text-sm font-bold disabled:opacity-60 transition-colors"
             >
-              {loadingLogin ? <Loader2 className="w-4 h-4 animate-spin" /> : <PawikonIcon size={16} className="w-4 h-4" />}
+              {loadingLogin ? <Loader2 className="w-4 h-4 animate-spin" /> : <AdminPeacockIcon size={16} className="w-4 h-4" />}
               {loadingLogin ? 'Memproses...' : 'Login Web Admin'}
             </button>
           </div>

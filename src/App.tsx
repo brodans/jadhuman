@@ -5,7 +5,7 @@ import {
   Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
   Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, Fingerprint, CalendarCheck
 } from 'lucide-react';
-import PawikonIcon from './components/icons/PawikonIcon';
+import AdminPeacockIcon from './components/icons/AdminPeacockIcon';
 import { useDarkMode } from './hooks/useDarkMode';
 import { AppProvider, useAppContext } from './context/AppContext';
 import LoginServer from './pages/LoginServer';
@@ -140,7 +140,7 @@ const SIDEBAR_MENU: SidebarMenuItemDef[] = [
   { kind: 'page', id: 'tabLogin' },
   { kind: 'group', key: 'presensi', label: 'Presensi', icon: Camera, tone: 'cart', children: ['tabAbsen', 'tabLog'] },
   { kind: 'group', key: 'produktivitas', label: 'Produktivitas', icon: Activity, tone: 'tag', children: ['tabInputAktivitas', 'tabAktivitas', 'tabReview'] },
-  { kind: 'group', key: 'fitur-admin', label: 'Fitur Admin', icon: PawikonIcon, tone: 'wallet', children: ['tabIzinPenugasanAdmin', 'tabKehadiranKegiatan', 'tabKendalaPresensi', 'tabKendalaProduktivitas', 'tabSkorSkp', 'tabSkorHukumanDisiplin'] },
+  { kind: 'group', key: 'fitur-admin', label: 'Fitur Admin', icon: AdminPeacockIcon, tone: 'wallet', children: ['tabIzinPenugasanAdmin', 'tabKehadiranKegiatan', 'tabKendalaPresensi', 'tabKendalaProduktivitas', 'tabSkorSkp', 'tabSkorHukumanDisiplin'] },
   { kind: 'page', id: 'tabIzin' },
   { kind: 'page', id: 'tabLogPresensiInstansi' },
   { kind: 'page', id: 'tabDatabase' },
