@@ -89,6 +89,8 @@ export default function IzinPenugasanAdmin() {
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [confirmApproveId, setConfirmApproveId] = useState<string | null>(null);
   const [previewLampiran, setPreviewLampiran] = useState<{ url: string; name: string; isImage: boolean } | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const createSnapshotRef = useRef<any>(null);
   const [jenisError, setJenisError] = useState('');
   useBackButton(() => { setIsConfirmOpen(false); return true; }, isConfirmOpen);
 
@@ -182,7 +184,7 @@ export default function IzinPenugasanAdmin() {
       const resp = await webnewApi({ path: editingId ? `/absensi/ijin-cuti-pegawai/${editingId}` : '/absensi/ijin-cuti-pegawai', method: editingId ? 'PUT' : 'POST', payload, token: session!.token });
       if (resp?.success === false) throw new Error(resp?.message || resp?.error || (editingId ? 'Gagal memperbarui izin/penugasan.' : 'Gagal menyimpan izin/penugasan.'));
       setResult({ ok: true, message: resp?.message || (editingId ? 'Izin/penugasan berhasil diperbarui.' : 'Izin/penugasan berhasil disimpan.'), detail: resp?.data || resp });
-      if (editingId) { setEditingId(null); setExistingLampiran(null); }
+      if (editingId) { const snap = createSnapshotRef.current; if (snap) { setSelectedJenis(snap.selectedJenis); setTglMulai(snap.tglMulai); setTglSelesai(snap.tglSelesai); setNoSurat(snap.noSurat); setKeterangan(snap.keterangan); setLampiranFile(snap.lampiranFile); setLampiranPreview(snap.lampiranPreview); setLampiranError(snap.lampiranError); createSnapshotRef.current = null; } setEditingId(null); setExistingLampiran(null); setIsEditModalOpen(false); }
     } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       const msg = e.message || 'Gagal menyimpan izin/penugasan.';
@@ -193,18 +195,23 @@ export default function IzinPenugasanAdmin() {
   const fetchRiwayat = async (targetPage = 1) => { if (!session?.token) { setRiwayatError('Login web admin dulu untuk melihat riwayat.'); return; } setLoadingRiwayat(true); setRiwayatError(''); try { const params = buildWebNewListParams({ page: targetPage, pageSize: riwayatPageSize, sortBy: 'createdAt', sortType: 'desc', tanggal1: tglMulai, tanggal2: tglSelesai }); const resp = await webnewApi({ path: '/absensi/ijin-cuti-pegawai', method: 'GET', params, token: session.token }); const list = normalizeWebNewList(resp); setRiwayat(list.items); setRiwayatTotal(list.total); setRiwayatPage(list.page || targetPage); } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setRiwayatError(e.message || 'Gagal memuat riwayat.'); } finally { setLoadingRiwayat(false); } };
   const startEditRiwayat = (item: any) => {
+    createSnapshotRef.current = { selectedJenis, tglMulai, tglSelesai, noSurat, keterangan, lampiranFile, lampiranPreview, lampiranError };
     setEditingId(String(item.id)); setResult(null); setRiwayatError('');
     if (item.tglMulai) setTglMulai(String(item.tglMulai).slice(0,10));
     if (item.tglSelesai) setTglSelesai(String(item.tglSelesai).slice(0,10));
-    if (item.noSurat) setNoSurat(String(item.noSurat));
-    if (item.keterangan) setKeterangan(String(item.keterangan));
+    setNoSurat(item.noSurat ? String(item.noSurat) : '');
+    setKeterangan(item.keterangan ? String(item.keterangan) : '');
     if (item.idJenisIjinCuti) setSelectedJenis(String(item.idJenisIjinCuti));
     const lamp = item.lampiran || item.lampiranUrl || item.fileLampiran || '';
     setExistingLampiran(lamp ? { lampiran: String(lamp), lampiranType: item.lampiranType || item.filetype || '', filename: item.filename || '', filesize: item.filesize ?? null, filetype: item.filetype || item.lampiranType || '' } : null);
     removeFile();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setIsEditModalOpen(true);
   };
-  const cancelEdit = () => { setEditingId(null); setExistingLampiran(null); setResult(null); };
+  const cancelEdit = () => {
+    const snap = createSnapshotRef.current;
+    if (snap) { setSelectedJenis(snap.selectedJenis); setTglMulai(snap.tglMulai); setTglSelesai(snap.tglSelesai); setNoSurat(snap.noSurat); setKeterangan(snap.keterangan); setLampiranFile(snap.lampiranFile); setLampiranPreview(snap.lampiranPreview); setLampiranError(snap.lampiranError); createSnapshotRef.current = null; }
+    setEditingId(null); setExistingLampiran(null); setIsEditModalOpen(false); setResult(null);
+  };
 
   const isPendingStatus = (item: any) => {
     const s = item?.status;
@@ -349,21 +356,12 @@ export default function IzinPenugasanAdmin() {
               {lampiranError && <p className="mt-2 text-xs font-medium text-red-500">{lampiranError}</p>}
             </div>
 
-            {editingId && (
-              <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300 text-sm flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-medium">Mode edit aktif. Perubahan akan memperbarui data yang dipilih.</div>
-                  <div className="text-xs mt-1 opacity-90">{lampiranFile ? 'Lampiran baru dipilih dan akan diunggah saat simpan.' : (existingLampiran?.lampiran ? 'Lampiran lama akan dipertahankan jika Anda tidak memilih file baru.' : 'Lampiran belum tersedia. Pilih lampiran sebelum menyimpan.')}</div>
-                  {!lampiranFile && existingLampiran?.lampiran && (() => { const url = resolveWebnewLampiranUrl(existingLampiran.lampiran); return url ? <button type="button" onClick={() => setPreviewLampiran({ url, name: existingLampiran.filename || 'Lampiran lama', isImage: isImageLampiran(existingLampiran) })} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-2">Lihat lampiran lama</button> : null; })()}
-                </div>
-                <button type="button" onClick={cancelEdit} className="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/30 shrink-0">Batal Edit</button>
-              </div>
-            )}
+
             {result && (<div className={`p-4 rounded-xl border text-sm ${result.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300' : 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-900/20 dark:border-rose-800 dark:text-rose-300'}`}><div className="flex items-start gap-2">{result.ok ? <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> : <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />}<div className="min-w-0"><div className="font-semibold">{result.message}</div>{result.ok && result.detail?.id && <div className="mt-1.5 text-xs opacity-90 break-all">ID: {result.detail.id}</div>}</div></div></div>)}
 
             <button type="button" disabled={submitting} onClick={() => { if (validationError) { setResult({ ok: false, message: validationError }); return; } setResult(null); setIsConfirmOpen(true); }} className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-colors">
               {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-              {submitting ? (editingId ? 'Menyimpan...' : 'Mengirim...') : (editingId ? 'Simpan Perubahan' : 'Simpan Izin / Penugasan')}
+              {submitting ? 'Mengirim...' : 'Simpan Izin / Penugasan'}
             </button>
           </div>
         </div>
@@ -439,6 +437,54 @@ export default function IzinPenugasanAdmin() {
         )}
       </div>
 
+
+      <AnimatePresence>
+        {isEditModalOpen && editingId && (
+          <div className="modal-layer fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-950/50 backdrop-blur-[3px]" onClick={cancelEdit} />
+            <motion.div initial={{ opacity: 0, scale: 0.97, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 8 }} className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-14px_rgba(3,55,102,0.4)] flex flex-col">
+              <div className="flex items-center justify-between border-b border-[var(--app-border)] px-4 py-3 shrink-0">
+                <div><span className="text-[13px] font-bold text-[var(--app-fg)]">Edit Izin / Penugasan</span><p className="text-[11px] text-slate-500 mt-0.5">Perbarui data izin/penugasan yang dipilih.</p></div>
+                <button type="button" aria-label="Tutup" onClick={cancelEdit} className="grid size-8 place-items-center rounded-lg text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]"><X className="w-4 h-4" /></button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Jenis Izin / Penugasan <span className="text-red-500">*</span></label>
+                  <Select value={selectedJenis} onChange={setSelectedJenis} options={jenisOptions} placeholder={loadingJenis ? 'Memuat...' : 'Pilih jenis izin/penugasan'} />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <DatePicker label="Tanggal Mulai *" value={tglMulai} onChange={setTglMulai} />
+                  <DatePicker label="Tanggal Selesai *" value={tglSelesai} onChange={setTglSelesai} />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Nomor Surat</label>
+                  <input value={noSurat} onChange={e => setNoSurat(e.target.value)} className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500" placeholder="Nomor surat (opsional)" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan</label>
+                  <textarea rows={3} value={keterangan} onChange={e => setKeterangan(e.target.value)} className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 text-sm font-semibold resize-none focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white" placeholder="Keterangan (opsional)..." />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Lampiran <span className="text-red-500">*</span></label>
+                  {!lampiranFile && existingLampiran?.lampiran && (() => { const url = resolveWebnewLampiranUrl(existingLampiran.lampiran); return url ? <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2"><span className="text-[11px] text-slate-600 dark:text-slate-300 truncate">Lampiran lama tersedia (tetap dipakai jika tidak ganti file).</span><button type="button" onClick={() => setPreviewLampiran({ url, name: existingLampiran.filename || 'Lampiran lama', isImage: isImageLampiran(existingLampiran) })} className="text-[11px] font-semibold text-sky-600 hover:text-sky-700 shrink-0">Lihat</button></div> : null; })()}
+                  {lampiranFile ? (
+                    <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900/50 dark:bg-sky-950/20"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600 shadow-sm dark:bg-slate-800 dark:text-sky-400 overflow-hidden">{lampiranPreview && lampiranFile.type.startsWith('image/') ? <img src={lampiranPreview} alt="" className="w-full h-full object-cover" /> : <FileText className="h-5 w-5" />}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">{lampiranFile.name}</p><p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{formatFileSize(lampiranFile.size)} · Siap dilampirkan</p></div><button type="button" onClick={removeFile} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800"><X className="h-4 w-4" /></button></div>
+                  ) : (
+                    <div role="button" tabIndex={0} onClick={() => fileInputRef.current?.click()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }} onDragOver={(e) => { e.preventDefault(); setIsDraggingFile(true); }} onDragLeave={(e) => { e.preventDefault(); setIsDraggingFile(false); }} onDrop={handleFileDrop} className={`cursor-pointer rounded-2xl border border-dashed px-4 py-6 text-center transition-all ${isDraggingFile ? 'border-sky-400 bg-sky-50/80 dark:border-sky-500 dark:bg-sky-950/20' : 'border-slate-300 bg-slate-50/80 hover:border-sky-300 hover:bg-sky-50/50 dark:border-slate-600 dark:bg-slate-900/40 dark:hover:border-sky-700 dark:hover:bg-sky-950/10'}`}><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-sky-600 shadow-sm dark:bg-slate-800 dark:text-sky-400"><UploadCloud className="h-5 w-5" /></div><p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-100">Tarik dan lepas file di sini</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">atau klik untuk memilih dari perangkat</p><p className="mt-3 text-[11px] font-medium text-slate-400 dark:text-slate-500">JPG, PNG, atau PDF · Maksimal 1 MB</p></div>
+                  )}
+                  <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" className="hidden" onChange={handleFileChange} />
+                  {lampiranError && <p className="mt-2 text-xs font-medium text-rose-600">{lampiranError}</p>}
+                </div>
+                {result && !result.ok && <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-medium">{result.message}</div>}
+              </div>
+              <div className="grid grid-cols-2 gap-2 border-t border-[var(--app-border)] bg-slate-50/60 px-4 py-3 dark:bg-slate-900/20 shrink-0">
+                <button type="button" onClick={cancelEdit} className="h-10 rounded-lg border border-[var(--app-border)] bg-[var(--app-card)] text-xs font-semibold text-[var(--app-fg)] transition-colors hover:bg-[var(--app-accent)]">Batal</button>
+                <button type="button" disabled={submitting} onClick={() => { if (validationError) { setResult({ ok: false, message: validationError }); return; } void submit(); }} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-xs font-semibold text-white transition-all">{submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}{submitting ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
       <WebNewLampiranPreview item={previewLampiran} onClose={() => setPreviewLampiran(null)} />
 
       <AnimatePresence>
