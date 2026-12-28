@@ -317,9 +317,12 @@ export default function KendalaProduktivitas() {
     if (!session?.token) return;
     setLoadingMasterTupoksi(true);
     try {
+      const kodeInstansi = String(selectedPegawai?.kode_instansi || pegawai?.kode_instansi || session?.kodeInstansi || '').trim();
+      const baseParams: any = { pageNumber: 1, pageSize: 500, page: 1, limit: 500 };
       const candidates = [
-        { path: '/tupoksi', params: { pageNumber: 1, pageSize: 500, page: 1, limit: 500 } },
-        { path: '/master/tupoksi', params: { pageNumber: 1, pageSize: 500, page: 1, limit: 500 } },
+        { path: '/tupoksi', params: { ...baseParams, ...(kodeInstansi ? { kodeInstansi, kode_instansi: kodeInstansi } : {}) } },
+        { path: '/master/tupoksi', params: { ...baseParams, ...(kodeInstansi ? { kodeInstansi, kode_instansi: kodeInstansi } : {}) } },
+        { path: '/tupoksi', params: baseParams },
       ];
       for (const c of candidates) {
         try {
@@ -348,8 +351,11 @@ export default function KendalaProduktivitas() {
     try {
       let resp: any = null;
       let lastErr: any = null;
+      const tahunNow = new Date().getFullYear();
       const attempts = [
+        { path: '/absensi/manual-tukin/ekinerja', params: { nip, tahun: tahunNow } },
         { path: '/absensi/manual-tukin/ekinerja', params: { nip } },
+        { path: '/absensi/manual-tukin/ekinerja', params: { nip: nip.replace(/\s+/g, ''), tahun: tahunNow } },
         { path: '/absensi/manual-tukin/ekinerja', params: { nip: nip.replace(/\s+/g, '') } },
       ];
       for (const a of attempts) {
@@ -366,14 +372,14 @@ export default function KendalaProduktivitas() {
       const parsed = parseEkinerjaReference(resp);
       setEkinerjaRef(parsed);
       if (parsed.indicators.length === 0) {
-        setEkinerjaError('Referensi e-kinerja tidak memiliki indikator untuk NIP ini. Menggunakan daftar Tupoksi master.');
+        setEkinerjaError('Referensi e-kinerja tidak memiliki indikator untuk NIP ini. Menggunakan daftar Tupoksi master sebagai fallback.');
         void fetchMasterTupoksi();
       }
     } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); }
       setEkinerjaRef(null);
       const msg = e?.message || 'Gagal memuat referensi e-kinerja.';
-      setEkinerjaError(`${msg} (fallback ke Tupoksi master)`);
+      setEkinerjaError(`${msg}. Server e-kinerja presensi sedang bermasalah; fallback ke Tupoksi master agar form tetap bisa dipakai.`);
       // Fallback agar form tetap bisa dipakai
       void fetchMasterTupoksi();
     } finally {
