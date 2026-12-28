@@ -299,8 +299,10 @@ async function startServer() {
       }
 
       const headers: Record<string, string> = {
-        'Accept': '*/*',
-        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'image/*,application/pdf,*/*;q=0.8',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Referer': 'https://presensi.ponorogo.go.id/web-new/',
+        'Origin': 'https://presensi.ponorogo.go.id',
       };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
