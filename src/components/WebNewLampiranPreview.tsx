@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, X } from 'lucide-react';
+import { Download, FileText, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import ImageLightbox from './ui/ImageLightbox';
 import { buildWebnewFileProxyUrl } from '../lib/webnewApi';
@@ -17,6 +17,12 @@ function getExtLabel(nameOrUrl: string) {
   return ext || 'FILE';
 }
 
+function isPdfLike(nameOrUrl: string, contentType?: string) {
+  const ct = String(contentType || '').toLowerCase();
+  if (ct.includes('application/pdf')) return true;
+  return /\.pdf(\?|#|$)/i.test(String(nameOrUrl || ''));
+}
+
 export default function WebNewLampiranPreview({
   item,
   onClose,
@@ -26,6 +32,9 @@ export default function WebNewLampiranPreview({
 }) {
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [blobUrl, setBlobUrl] = useState('');
+  const [blobType, setBlobType] = useState('');
   useEffect(() => { setMounted(true); }, []);
 
   const resolvedUrl = item ? buildWebnewFileProxyUrl(item.url) : '';
@@ -35,8 +44,54 @@ export default function WebNewLampiranPreview({
   const extLabel = getExtLabel(safeItem?.name || safeItem?.url || '');
 
   useEffect(() => {
-    if (!showDoc) return;
+    if (!showDoc || !safeItem?.url) return;
+    let cancelled = false;
+    let objectUrl = '';
+    const controller = new AbortController();
     setLoading(true);
+    setError('');
+    setBlobUrl('');
+    setBlobType('');
+
+    (async () => {
+      try {
+        const res = await fetch(safeItem.url, { signal: controller.signal, credentials: 'same-origin' });
+        if (!res.ok) {
+          let msg = `HTTP ${res.status}`;
+          try {
+            const j = await res.clone().json();
+            msg = j?.error || j?.message || msg;
+          } catch {
+            try { const t = await res.clone().text(); if (t) msg = t.slice(0, 180); } catch {}
+          }
+          throw new Error(msg);
+        }
+        const rawBlob = await res.blob();
+        if (cancelled) return;
+
+        // Deteksi PDF: beberapa server memberi content-type octet-stream.
+        let finalBlob = rawBlob;
+        const nameLooksPdf = isPdfLike(safeItem.name || safeItem.url, rawBlob.type);
+        if (nameLooksPdf && !String(rawBlob.type || '').toLowerCase().includes('pdf')) {
+          finalBlob = new Blob([await rawBlob.arrayBuffer()], { type: 'application/pdf' });
+        }
+
+        objectUrl = URL.createObjectURL(finalBlob);
+        setBlobUrl(objectUrl);
+        setBlobType(finalBlob.type || rawBlob.type || '');
+        setLoading(false);
+      } catch (e: any) {
+        if (cancelled || e?.name === 'AbortError') return;
+        setError(e?.message || 'Gagal memuat lampiran.');
+        setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [showDoc, safeItem?.url]);
 
   useEffect(() => {
@@ -52,6 +107,9 @@ export default function WebNewLampiranPreview({
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
   }, [showDoc]);
+
+  const isPdf = isPdfLike(safeItem?.name || safeItem?.url || '', blobType);
+  const downloadName = safeItem?.name || `lampiran.${extLabel.toLowerCase() === 'file' ? 'bin' : extLabel.toLowerCase()}`;
 
   const docModal = (
     <AnimatePresence>
@@ -84,15 +142,27 @@ export default function WebNewLampiranPreview({
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
-                aria-label="Tutup"
-                title="Tutup"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {blobUrl && (
+                  <a
+                    href={blobUrl}
+                    download={downloadName}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+                    title="Unduh"
+                  >
+                    <Download className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Unduh</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+                  aria-label="Tutup"
+                  title="Tutup"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div className="relative min-h-0 flex-1 bg-slate-100 dark:bg-slate-950">
@@ -104,13 +174,42 @@ export default function WebNewLampiranPreview({
                   </div>
                 </div>
               )}
-              <iframe
-                src={safeItem.url}
-                title={safeItem.name || 'Lampiran'}
-                className="h-full w-full border-0 bg-white"
-                onLoad={() => setLoading(false)}
-                onError={() => setLoading(false)}
-              />
+
+              {!loading && error && (
+                <div className="flex h-full items-center justify-center p-6">
+                  <div className="max-w-md rounded-2xl border border-rose-200 bg-white p-5 text-center shadow-sm dark:border-rose-900/50 dark:bg-slate-900">
+                    <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Lampiran gagal dimuat</p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 break-words">{error}</p>
+                    <a href={safeItem.url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700">Buka sumber</a>
+                  </div>
+                </div>
+              )}
+
+              {!loading && !error && blobUrl && isPdf && (
+                <iframe
+                  src={blobUrl}
+                  title={safeItem.name || 'Lampiran'}
+                  className="h-full w-full border-0 bg-white"
+                />
+              )}
+
+              {!loading && !error && blobUrl && !isPdf && (
+                <div className="flex h-full items-center justify-center p-6">
+                  <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300">
+                      <FileText className="h-6 w-6" />
+                    </div>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{safeItem.name || 'Lampiran'}</p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Pratinjau langsung tidak tersedia untuk tipe file ini. Silakan unduh untuk melihat.</p>
+                    <a href={blobUrl} download={downloadName} className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700">
+                      <Download className="h-3.5 w-3.5" /> Unduh Lampiran
+                    </a>
+                  </div>
+                </div>
+              )}
             </div>
           </motion.div>
         </div>
