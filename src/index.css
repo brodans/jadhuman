@@ -114,6 +114,7 @@
     /* Fill-available height agar iOS Safari tidak ada gap */
     height: -webkit-fill-available;
     color-scheme: light;
+    overflow: hidden;
   }
   html.dark { color-scheme: dark; background-color: #111d2f; }
   html { background-color: #f6f8fb; }
@@ -132,9 +133,15 @@
     min-height: -webkit-fill-available;
     /* Hilangkan highlight biru saat tap di mobile */
     -webkit-tap-highlight-color: transparent;
-    overflow-x: hidden;
+    overflow: hidden;
     background-color: #f6f8fb;
     color: #0f1225;
+  }
+
+  #root {
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
   }
   html.dark body { background-color: #111d2f; color: #edf3fb; }
 
