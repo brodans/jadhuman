@@ -917,6 +917,20 @@ class PageErrorBoundary extends React.Component<React.PropsWithChildren<{ pageId
 function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => void, isDarkMode: boolean, toggleDarkMode: () => void }) {
   const { pegawai, setPegawai, setConfig, setLoginForm, activePage, setActivePage, tabPermissions, currentUser, userRole, setCurrentUser, autoLoginTrigger, developerMode, setDeveloperMode } = useAppContext();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Aktifkan pull-to-refresh native browser di mobile saat sudah login.
+  React.useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtml = html.style.overscrollBehaviorY;
+    const prevBody = body.style.overscrollBehaviorY;
+    html.style.overscrollBehaviorY = 'auto';
+    body.style.overscrollBehaviorY = 'auto';
+    return () => {
+      html.style.overscrollBehaviorY = prevHtml;
+      body.style.overscrollBehaviorY = prevBody;
+    };
+  }, []);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [flyout, setFlyout] = useState<{ key: string; top: number; left: number } | null>(null);
@@ -1547,7 +1561,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         </header>
 
         {/* Scrollable Page Content */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto custom-scrollbar relative">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-y-auto custom-scrollbar relative" style={{ WebkitOverflowScrolling: 'touch' }}>
           <main className="app-mobile-main flex-1 min-w-0 overflow-x-hidden px-4 py-5 sm:px-6 lg:py-5 w-full">
             <div className="mx-auto min-w-0 w-full max-w-[1600px]">
               <PageErrorBoundary key={activePageData.id} pageId={activePageData.id}>
