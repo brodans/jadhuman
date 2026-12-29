@@ -12,6 +12,7 @@ import type { UserAccountSafe, TabPermissions } from '../lib/userManager';
 import { useAppContext } from '../context/AppContext';
 import { createAdminUserAccount, clearSessionByRole } from '../lib/sessionManager';
 import AppLogo from './ui/AppLogo';
+import PullToRefresh from './PullToRefresh';
 
 interface LoginScreenProps {
   onLogin: () => void;
@@ -521,7 +522,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     sanitizePassword(state.pin).length > 0;
 
   return (
-    <div className="login-sky relative h-[100dvh] overflow-hidden flex flex-col font-sans antialiased">
+    <PullToRefresh className="login-sky relative h-[100dvh] overflow-hidden flex flex-col font-sans antialiased">
       <div className="login-blue-glow" aria-hidden="true" />
       <div className="login-orbitals" aria-hidden="true">
         <div className="login-orbital-ring login-orbital-ring-1" />
@@ -698,6 +699,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
           </form>
         </section>
       </main>
-    </div>
+    </PullToRefresh>
   );
 }

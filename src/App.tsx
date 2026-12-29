@@ -76,6 +76,7 @@ const SkorHukumanDisiplin = lazyPage('tabSkorHukumanDisiplin');
 import LoginScreen from './components/LoginScreen';
 import DeveloperInspector from './components/DeveloperInspector';
 import AkunDropdown, { type AkunDropdownItem } from './components/ui/AkunDropdown';
+import PullToRefresh from './components/PullToRefresh';
 import ConfirmDialog from './components/ui/ConfirmDialog';
 import AppLogo from './components/ui/AppLogo';
 import { db } from './lib/firebase';
@@ -1561,7 +1562,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         </header>
 
         {/* Scrollable Page Content */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-y-auto custom-scrollbar relative" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <PullToRefresh className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-y-auto custom-scrollbar relative" style={{ WebkitOverflowScrolling: 'touch' }}>
           <main className="app-mobile-main flex-1 min-w-0 overflow-x-hidden px-4 py-5 sm:px-6 lg:py-5 w-full">
             <div className="mx-auto min-w-0 w-full max-w-[1600px]">
               <PageErrorBoundary key={activePageData.id} pageId={activePageData.id}>
@@ -1578,7 +1579,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
               </PageErrorBoundary>
             </div>
           </main>
-        </div>
+        </PullToRefresh>
       </div>
 
       <AnimatePresence>
