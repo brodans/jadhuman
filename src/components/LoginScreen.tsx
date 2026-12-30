@@ -1,14 +1,9 @@
 import React, { useState, useEffect, useReducer, useRef } from 'react';
-import {
-  Lock, LogIn, AlertCircle,
-  Eye, EyeOff, Clock, CheckCircle2,
-  Sun, Moon, User, ShieldAlert,
-} from 'lucide-react';
+import { AlertCircle, Check, Eye, EyeOff, Loader2, Moon, ShieldAlert, Sun } from 'lucide-react';
 import { LoginBlockedError, signInWithUsername } from '../lib/auth';
 import { sanitizeString } from '../lib/userManager';
 import { useAppContext } from '../context/AppContext';
 import { clearSessionByRole } from '../lib/sessionManager';
-import AppLogo from './ui/AppLogo';
 import PullToRefresh from './PullToRefresh';
 
 interface LoginScreenProps {
@@ -198,11 +193,6 @@ function sanitizePassword(val: string): string {
   return val.replace(/[\x00-\x1F\x7F]/g, '').substring(0, MAX_PASSWORD_LEN);
 }
 
-const cleanInputClass =
-  'flex-1 min-w-0 h-full bg-transparent text-[14px] text-slate-800 dark:text-slate-100 ' +
-  'placeholder-slate-400 dark:placeholder-slate-500 border-0 outline-none ring-0 shadow-none ' +
-  'focus:outline-none focus:ring-0 disabled:opacity-50';
-
 // ─── Main Component ──────────────────────────────────────────────
 export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: LoginScreenProps) {
   const { setCurrentUser } = useAppContext();
@@ -287,7 +277,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     const pass  = sanitizePassword(state.pin);
 
     if (!uname || !pass) {
-      dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, lockLevel: state.lockLevel, cooldownUntil: null, errorMsg: 'ID pengguna dan kata sandi wajib diisi.' } });
+      dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, lockLevel: state.lockLevel, cooldownUntil: null, errorMsg: 'Isi username dan kata sandi dulu.' } });
       return;
     }
 
@@ -363,190 +353,97 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
 
   const isLocked  = state.status === 'LOCKED';
   const isAuthing = state.status === 'AUTHENTICATING';
-  const canSubmit =
-    !isLocked &&
-    !isAuthing &&
-    sanitizeUsername(state.username).length > 0 &&
-    sanitizePassword(state.pin).length > 0;
+  const isSuccess = state.status === 'SUCCESS';
+  const isBusy    = isAuthing || isSuccess;
 
   return (
-    <div className="login-sky relative h-[100dvh] overflow-hidden flex flex-col font-sans antialiased">
-      <div className="login-blue-glow" aria-hidden="true" />
-      <div className="login-orbitals" aria-hidden="true">
-        <div className="login-orbital-ring login-orbital-ring-1" />
-        <div className="login-orbital-ring login-orbital-ring-2" />
-        <div className="login-orbital-ring login-orbital-ring-3" />
-      </div>
+    <div className="login-shell font-sans antialiased">
+      <PullToRefresh className="login-brand" scrollSelector="[data-ptr-scroll]">
+        <div className="login-brand-clip" aria-hidden="true"><div className="login-brand-mark" /></div>
+        <div className="login-brand-text">
+          <p className="login-brand-name">JADHUMAN</p>
+          <p className="login-brand-desc">Jaringan Administrasi dan Manajemen Absensi</p>
+        </div>
+      </PullToRefresh>
 
-      <div className="login-clouds" aria-hidden="true">
-        <div className="login-cloud-layer login-cloud-back">
-          <div className="login-cloud-puff" style={{ width: 480, height: 280, left: '2%', bottom: 60 }} />
-          <div className="login-cloud-puff" style={{ width: 560, height: 320, left: '22%', bottom: 40 }} />
-          <div className="login-cloud-puff" style={{ width: 520, height: 300, left: '52%', bottom: 55 }} />
-          <div className="login-cloud-puff" style={{ width: 540, height: 310, right: '2%', bottom: 45 }} />
-        </div>
-        <div className="login-cloud-layer login-cloud-mid">
-          <div className="login-cloud-puff" style={{ width: 440, height: 260, left: '-3%', bottom: 15 }} />
-          <div className="login-cloud-puff" style={{ width: 500, height: 290, left: '18%', bottom: -10 }} />
-          <div className="login-cloud-puff" style={{ width: 470, height: 270, left: '45%', bottom: 10 }} />
-          <div className="login-cloud-puff" style={{ width: 520, height: 300, left: '68%', bottom: -5 }} />
-          <div className="login-cloud-puff" style={{ width: 420, height: 250, right: '-4%', bottom: 20 }} />
-        </div>
-        <div className="login-cloud-layer login-cloud-front">
-          <div className="login-cloud-puff" style={{ width: 650, height: 260, left: '-5%', bottom: -40 }} />
-          <div className="login-cloud-puff" style={{ width: 720, height: 290, left: '25%', bottom: -50 }} />
-          <div className="login-cloud-puff" style={{ width: 700, height: 280, right: '-5%', bottom: -45 }} />
-        </div>
-      </div>
-
-      <PullToRefresh className="relative z-20" scrollSelector="[data-ptr-scroll]">
-      <header className="w-full px-5 pt-4 sm:px-10 sm:pt-8 flex items-center justify-between">
-        <div className="inline-flex items-center gap-2.5">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[12px] bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shadow-md shadow-slate-900/10 dark:shadow-black/25">
-            <AppLogo className="w-6 h-6 sm:w-7 sm:h-7" />
-          </div>
-          <span className="font-display font-bold text-[18px] sm:text-[19px] tracking-tight text-slate-900 dark:text-slate-100">JADHUMAN</span>
-        </div>
+      <main data-ptr-scroll="1" className="login-sheet hide-scrollbar">
         <button
           type="button"
           onClick={toggleDarkMode}
-          className="p-2 sm:p-2.5 rounded-xl bg-white/70 dark:bg-slate-800/80 border border-white/80 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-sm transition-colors shadow-sm"
+          className="login-icon-btn login-theme"
           aria-label={isDarkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
         >
-          {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          {isDarkMode ? <Sun className="size-5" /> : <Moon className="size-5" />}
         </button>
-      </header>
-      </PullToRefresh>
 
-      <main data-ptr-scroll="1" className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-4 py-2 sm:py-4 sm:px-6 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <section className="login-card relative w-full max-w-[420px] px-5 py-5 sm:px-8 sm:py-7" aria-labelledby="login-heading">
-          <div className="flex justify-center mb-1.5 sm:mb-2">
-            <img
-              src="/assets/jdm-animated.svg"
-              alt="JADHUMAN"
-              className="w-[88px] h-[88px] sm:w-[120px] sm:h-[120px] object-contain select-none pointer-events-none drop-shadow-[0_10px_24px_rgba(15,23,42,0.12)] dark:drop-shadow-[0_12px_28px_rgba(0,0,0,0.32)]"
-              draggable={false}
-              decoding="async"
-              loading="eager"
-            />
-          </div>
+        <section className="login-panel" aria-labelledby="login-heading">
+          <img src="/assets/jdm-animated.svg" alt="" className="login-logo" draggable={false} decoding="async" />
+          <h1 id="login-heading" className="login-title">Masuk</h1>
+          <p className="login-subtitle">Gunakan akun JADHUMAN Anda.</p>
 
-          <div className="text-center mb-4 sm:mb-5">
-            <h1 id="login-heading" className="font-display font-bold text-[22px] sm:text-[25px] tracking-tight text-slate-900 dark:text-slate-100 mb-1.5 sm:mb-2">
-              Masuk ke JADHUMAN
-            </h1>
-            <p className="text-[13px] sm:text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400 max-w-[300px] mx-auto">
-              Masuk dengan akun Anda untuk melanjutkan.
-            </p>
-          </div>
-
-          {state.status === 'SUCCESS' && (
-            <div className="absolute inset-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm flex flex-col justify-center items-center rounded-[28px]">
-              <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-500/10 rounded-full flex items-center justify-center mb-4 border border-emerald-200 dark:border-emerald-500/30">
-                <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">Autentikasi Berhasil</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Menyiapkan workspace...</p>
-            </div>
-          )}
-
-          <form onSubmit={handleAuthentication} className="space-y-4 relative">
+          <form onSubmit={handleAuthentication} noValidate>
             {state.errorMessage && (
-              <div className={`flex items-start gap-3 p-3.5 rounded-xl text-sm border ${
-                isLocked
-                  ? 'bg-red-50/90 border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300'
-                  : 'bg-amber-50/90 border-amber-200 text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-300'
-              }`}>
-                {isLocked ? <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" /> : <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />}
-                <span className="leading-relaxed">{state.errorMessage}</span>
+              <div role="alert" className="login-alert" data-tone={isLocked ? 'locked' : 'error'}>
+                {isLocked ? <ShieldAlert aria-hidden="true" /> : <AlertCircle aria-hidden="true" />}
+                <span>{state.errorMessage}</span>
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label htmlFor="login-username" className="block text-xs font-medium text-slate-600 dark:text-slate-300 px-0.5">
-                ID Pengguna
-              </label>
-              <div className="login-input-wrap flex items-center px-3.5 h-[48px] overflow-hidden">
-                <User className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 shrink-0 mr-2.5" />
-                <input
-                  id="login-username"
-                  type="text"
-                  value={state.username}
-                  disabled={isLocked || isAuthing}
-                  onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })}
-                  className={cleanInputClass}
-                  placeholder="Masukkan ID pengguna"
-                  autoComplete="username"
-                  spellCheck={false}
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                />
-              </div>
+            <div className="login-field">
+              <label htmlFor="login-username">Username</label>
+              <input
+                id="login-username"
+                type="text"
+                value={state.username}
+                disabled={isLocked || isBusy}
+                onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })}
+                autoComplete="username"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="none"
+                enterKeyHint="next"
+              />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center px-0.5">
-                <label htmlFor="login-password" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
-                  Kata Sandi
-                </label>
-                {isLocked && (
-                  <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> {fmtTime(timeLeft)}
-                  </span>
-                )}
-              </div>
-              <div className="login-input-wrap flex items-center px-3.5 h-[48px] overflow-hidden">
-                <Lock className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 shrink-0 mr-2.5" />
+            <div className="login-field">
+              <label htmlFor="login-password">Kata sandi</label>
+              <div className="login-field-control">
                 <input
                   id="login-password"
                   type={showPin ? 'text' : 'password'}
                   value={state.pin}
-                  disabled={isLocked || isAuthing}
+                  disabled={isLocked || isBusy}
                   onChange={e => dispatch({ type: 'SET_PIN', payload: e.target.value })}
-                  className={cleanInputClass}
-                  placeholder={isLocked ? 'Terkunci' : 'Masukkan kata sandi'}
                   autoComplete="current-password"
                   spellCheck={false}
                   autoCorrect="off"
                   autoCapitalize="none"
+                  enterKeyHint="go"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPin(!showPin)}
-                  disabled={isLocked || isAuthing}
-                  className="ml-2 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg transition-colors disabled:opacity-50 shrink-0"
+                  disabled={isLocked || isBusy}
+                  className="login-icon-btn login-reveal"
                   aria-label={showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 >
-                  {showPin ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
+                  {showPin ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </div>
             </div>
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={!canSubmit}
-                className="login-btn-primary w-full h-[48px] rounded-[13px] text-white font-semibold text-[14.5px] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-              >
-                {isAuthing ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Memverifikasi...</span>
-                  </>
-                ) : isLocked ? (
-                  <>
-                    <Lock className="w-4 h-4" />
-                    <span>Akses Tertutup</span>
-                  </>
-                ) : (
-                  <>
-                    <LogIn className="w-4 h-4" />
-                    <span>Masuk</span>
-                  </>
-                )}
-              </button>
-            </div>
+            <button type="submit" disabled={isLocked || isBusy} className="login-submit" data-state={state.status}>
+              {isAuthing ? (
+                <><Loader2 className="size-5 animate-spin" aria-hidden="true" /> Memeriksa akun...</>
+              ) : isSuccess ? (
+                <><Check className="size-5" aria-hidden="true" /> Berhasil, membuka aplikasi</>
+              ) : isLocked ? (
+                <>Coba lagi dalam {fmtTime(timeLeft)}</>
+              ) : 'Masuk'}
+            </button>
           </form>
+
+          <p className="login-help">Lupa kata sandi? Hubungi administrator untuk mengatur ulang.</p>
         </section>
       </main>
     </div>
