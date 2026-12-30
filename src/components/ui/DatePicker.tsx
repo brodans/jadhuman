@@ -514,12 +514,12 @@ export default function DatePicker({ label, value, onChange, className = '' }: D
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
-      {label && <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">{label}</label>}
+      {label && <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">{label.replace(/ \*$/, '')}{label.endsWith(' *') && <span className="text-red-500"> *</span>}</label>}
       <button
         ref={buttonRef}
         type="button"
         onClick={handleOpen}
-        className="w-full min-w-0 flex items-center justify-between gap-2 px-3 sm:px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white hover:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all text-left"
+        className="w-full min-w-0 flex items-center justify-between gap-2 h-11 px-3.5 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-white hover:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all text-left"
       >
         <span className="min-w-0 truncate">
           {value ? (

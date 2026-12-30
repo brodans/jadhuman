@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import LampiranViewer from './LampiranViewer';
 import { X, Download, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 
 interface ImageItem {
@@ -38,6 +39,8 @@ export default function ImageLightbox({
   const [localIndex, setLocalIndex] = useState<number>(currentIndex ?? -1);
   const [isImgLoading, setIsImgLoading] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
+  // Lampiran yang ternyata bukan gambar (mis. PDF), atau gagal dimuat, dibuka di penampil lampiran.
+  const [failedSrc, setFailedSrc] = useState('');
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -361,6 +364,7 @@ export default function ImageLightbox({
   };
 
   if (!isMounted) return null;
+  if (failedSrc && failedSrc === currentSrc) return <LampiranViewer item={{ url: currentSrc, name: currentTitle || 'Lampiran' }} onClose={onClose} />;
 
   return createPortal(
     <div
@@ -486,7 +490,7 @@ export default function ImageLightbox({
             src={currentSrc}
             alt={currentTitle}
             onLoad={() => setIsImgLoading(false)}
-            onError={() => setIsImgLoading(false)}
+            onError={() => setFailedSrc(currentSrc)}
             className="max-w-[90vw] max-h-[75vh] object-contain rounded-md shadow-2xl pointer-events-none"
             referrerPolicy="no-referrer"
           />

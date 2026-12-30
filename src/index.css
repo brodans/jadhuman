@@ -519,6 +519,9 @@ input[type="file"].custom-file-input:hover::before {
   .login-shell *, .login-shell { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }
 
+/* Halaman dokumen Word di penampil lampiran. */
+.docx-pages section { background: #ffffff; margin-bottom: 14px; border-radius: 6px; box-shadow: 0 2px 14px rgba(3, 35, 70, .18); }
+
 /* ─── Custom Range Slider ─── */
 .range-custom {
   -webkit-appearance: none;
@@ -1188,6 +1191,14 @@ input[type="file"].custom-file-input:hover::before {
 .dark thead th {
   color: #c2d3e7;
 }
+
+/* Teks redup tetap terbaca: slate-400 bawaan hanya 2,6:1 di atas putih. */
+html:not(.dark) .text-slate-400:not([class*="text-slate-300"]) { color: #66768a; }
+html:not(.dark) .text-amber-600 { color: #a65205; }
+html:not(.dark) .text-emerald-600 { color: #08794f; }
+.dark .text-rose-600:not([class*="dark:text-"]),
+.dark .text-rose-700:not([class*="dark:text-"]),
+.dark .text-red-600:not([class*="dark:text-"]) { color: #fda4af; }
 
 /* Muted text balance */
 .dark .text-slate-500 { color: #9bb0c9 !important; }

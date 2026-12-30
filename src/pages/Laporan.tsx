@@ -334,7 +334,7 @@ export default function Laporan() {
                     setReportFormat('pdf');
                     setPdfUrl(null);
                   }}
-                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'pdf' ? 'border-blue-500 bg-blue-50/20 text-blue-700 dark:text-blue-400 font-extrabold ring-1 ring-blue-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
+                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'pdf' ? 'border-blue-500 bg-blue-50/20 dark:bg-blue-500/15 text-blue-700 dark:text-blue-200 font-extrabold ring-1 ring-blue-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
                 >
                   <FileText className="w-3.5 h-3.5 text-blue-500" /> Dokumen PDF
                 </button>
@@ -344,7 +344,7 @@ export default function Laporan() {
                     setReportFormat('xls');
                     setPdfUrl(null);
                   }}
-                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'xls' ? 'border-blue-500 bg-blue-50/20 text-blue-700 dark:text-blue-400 font-extrabold ring-1 ring-blue-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
+                  className={`px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${reportFormat === 'xls' ? 'border-blue-500 bg-blue-50/20 dark:bg-blue-500/15 text-blue-700 dark:text-blue-200 font-extrabold ring-1 ring-blue-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'}`}
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-blue-500" /> Excel Spreadsheet
                 </button>
@@ -385,7 +385,7 @@ export default function Laporan() {
                       }}
                       className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
                     >
-                      <span className="text-[10px] font-bold bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded-md">Batal</span>
+                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded-md">Batal</span>
                     </button>
                   )}
                 </div>
@@ -484,7 +484,7 @@ export default function Laporan() {
                         }}
                         className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
                       >
-                        <span className="text-[10px] font-bold bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded-md">Batal</span>
+                        <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded-md">Batal</span>
                       </button>
                     )}
                   </div>

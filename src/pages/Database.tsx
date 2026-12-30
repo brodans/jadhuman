@@ -6,6 +6,7 @@ import { sendRequest } from '../api';
 import { getTodayWIB, formatBeautifulDateTime } from '../lib/dateFormatter';
 import LazyImage from '../components/ui/LazyImage';
 import ImageLightbox from '../components/ui/ImageLightbox';
+import { resolveFotoUrl } from '../lib/lampiran';
 import { useAppContext } from '../context/AppContext';
 
 export default function Database() {
@@ -169,16 +170,6 @@ export default function Database() {
       });
   };
 
-  // Helper: build photo URL from lampiran value (same logic as TabLog)
-  const buildPhotoUrl = (lamp: string): string => {
-    if (lamp.startsWith('/9j/') || lamp.startsWith('iVBOR')) {
-      return `data:image/jpeg;base64,${lamp}`;
-    } else if (lamp.startsWith('http')) {
-      return lamp;
-    }
-    return `/api/proxy-image?path=${encodeURIComponent(lamp)}`;
-  };
-
   // Helper: extract a valid photo URL from a log_detail API response
   // Helper: extract a valid photo URL + metadata from a log_detail API response
   const extractPhotoFromResponse = (res: any): { url: string; jam: string; tanggal: string } | null => {
@@ -189,7 +180,7 @@ export default function Database() {
       const lamp = (item.lampiran || item.foto || '').trim();
       if (lamp && lamp !== 'no_image.png' && !lamp.includes('no_image')) {
         return {
-          url: buildPhotoUrl(lamp),
+          url: resolveFotoUrl(lamp),
           jam: item.jam || '',
           tanggal: item.tanggal || item.tgl || '',
         };

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { FileText } from 'lucide-react';
 
 interface LazyImageProps {
   src: string;
@@ -117,12 +118,14 @@ export default function LazyImage({
         </div>
       )}
 
-      {/* Error state */}
-      {error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-100 dark:bg-slate-900 text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 italic">
-          Gagal Memuat
-        </div>
-      )}
+      {/* Bukan gambar (mis. PDF) atau gagal dimuat: tetap bisa dibuka di penampil lampiran. */}
+      {error && (onClick ? (
+        <button type="button" onClick={onClick} className="absolute inset-0 flex w-full flex-col items-center justify-center gap-1 bg-[var(--app-accent)] text-[11px] font-semibold leading-tight text-[var(--app-primary)]">
+          <FileText className="size-5" aria-hidden="true" /> Buka file
+        </button>
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-100 p-1 text-center text-[11px] text-slate-500 dark:bg-slate-900 dark:text-slate-400">Gagal dimuat</div>
+      ))}
 
       {/* Gambar hanya di-render saat shouldLoad = true (masuk viewport + delay) */}
       {shouldLoad && !error && (

@@ -7,13 +7,15 @@ type Props = {
   disabled?: boolean;
   /** Selector for the scroll container to check scrollTop. Falls back to window. */
   scrollSelector?: string;
+  /** Letak penanda: di bawah area ini (bawaan), atau turun dari tepi atas layar. */
+  indicator?: 'below' | 'top';
 };
 
 /**
  * Pull-to-refresh yang HANYA terpicu bila gesture dimulai dari area ini (topbar).
  * Pasang sebagai wrapper pada header/topbar, bukan pada konten scroll.
  */
-export default function PullToRefresh({ children, className = '', disabled = false, scrollSelector = '[data-ptr-scroll]' }: Props) {
+export default function PullToRefresh({ children, className = '', disabled = false, scrollSelector = '[data-ptr-scroll]', indicator = 'below' }: Props) {
   const startY = useRef(0);
   const startX = useRef(0);
   const pulling = useRef(false);
@@ -90,10 +92,10 @@ export default function PullToRefresh({ children, className = '', disabled = fal
       onTouchCancel={() => { pulling.current = false; armed.current = false; setDistance(0); }}
     >
       {show && (
-        <div className="pointer-events-none absolute left-0 right-0 top-full z-[80] flex justify-center sm:hidden" aria-hidden="true">
+        <div className={`pointer-events-none absolute left-0 right-0 z-[80] flex justify-center sm:hidden ${indicator === 'top' ? 'top-[env(safe-area-inset-top)]' : 'top-full'}`} aria-hidden="true">
           <div
             className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 px-2.5 py-1 shadow-sm backdrop-blur-sm"
-            style={{ transform: `translateY(${Math.max(0, distance - 32)}px)`, opacity: refreshing ? 1 : Math.max(0.45, progress) }}
+            style={{ transform: `translateY(${indicator === 'top' ? (refreshing ? 4 : Math.min(4, distance - 40)) : Math.max(0, distance - 32)}px)`, opacity: refreshing ? 1 : Math.max(0.45, progress) }}
           >
             <Loader2
               className={`w-3 h-3 text-slate-500 dark:text-slate-300 ${refreshing || progress >= 1 ? 'animate-spin' : ''}`}

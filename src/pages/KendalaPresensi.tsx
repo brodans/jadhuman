@@ -8,13 +8,16 @@ import DatePicker from '../components/ui/DatePicker';
 import Select from '../components/ui/Select';
 import TimePicker from '../components/ui/TimePicker';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
-import { getTodayWIB } from '../lib/dateFormatter';
+import { getTodayWIB, formatCompactDateTime } from '../lib/dateFormatter';
 import { useOpdList, usePegawaiList } from '../hooks/useStaticData';
 import { useBackButton } from '../hooks/useBackButton';
-import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran, buildWebnewFileProxyUrl } from '../lib/webnewApi';
+import { webnewApi, loadWebNewSession, saveWebNewSession } from '../lib/webnewApi';
+import { resolveWebnewLampiranUrl } from '../lib/lampiran';
 import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
 import WebNewPagination from '../components/WebNewPagination';
-import WebNewLampiranPreview from '../components/WebNewLampiranPreview';
+import LampiranViewer, { type LampiranItem } from '../components/ui/LampiranViewer';
+import Alert from '../components/ui/Alert';
+import RiwayatItem from '../components/RiwayatItem';
 
 
 
@@ -361,7 +364,7 @@ export default function KendalaPresensi() {
   const [searchOpdRiwayat, setSearchOpdRiwayat] = useState('');
   const [showOpdRiwayatDropdown, setShowOpdRiwayatDropdown] = useState(false);
   const opdRiwayatRef = useRef<HTMLDivElement>(null);
-  const [previewLampiran, setPreviewLampiran] = useState<{ url: string; name: string; isImage: boolean } | null>(null);
+  const [previewLampiran, setPreviewLampiran] = useState<LampiranItem | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const createSnapshotRef = useRef<any>(null);
 
@@ -519,7 +522,7 @@ export default function KendalaPresensi() {
   const selectedDispensasiLabel = dispensasiOptions.find(o => o.value === dispensasi)?.label || DEFAULT_DISPENSASI_OPTIONS.find(o => o.value === dispensasi)?.label || dispensasi;
 
   return (
-    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
+    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-4 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
       <div className="w-full space-y-5">
         {/* Pilih pegawai */}
         {canSearchPegawai ? (
@@ -540,7 +543,7 @@ export default function KendalaPresensi() {
                   className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-14 py-2 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-sky-500 shadow-sm"
                 />
                 {selectedPegawai && (
-                  <button type="button" onClick={() => { setSelectedPegawai(null); setSearchPegawai(''); }} className="absolute right-3 top-2 text-[10px] font-bold text-rose-500">Reset</button>
+                  <button type="button" onClick={() => { setSelectedPegawai(null); setSearchPegawai(''); }} className="absolute right-3 top-2 text-xs font-bold text-rose-700 dark:text-rose-300">Reset</button>
                 )}
                 {showPegawaiDropdown && searchPegawai.trim() && (
                   <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">
@@ -741,39 +744,28 @@ export default function KendalaPresensi() {
             </div>
           </div>
         </div>
-        {riwayatError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">{riwayatError}</div>}
-        <div className="space-y-2">
-          {riwayat.length === 0 && !loadingRiwayat ? (
-            <div className="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-sm text-slate-500 text-center">Belum ada data. Klik "Tarik Riwayat".</div>
-          ) : riwayat.map((item: any) => {
+        {riwayatError && <Alert tone="error" className="mb-3">{riwayatError}</Alert>}
+        <div className="space-y-2.5">
+          {riwayat.length === 0 && !loadingRiwayat && (
+            <p className="rounded-xl border border-dashed border-[var(--app-border)] px-4 py-8 text-center text-sm text-[var(--app-muted-fg)]">Belum ada data. Atur tanggal dan instansi, lalu tekan tombol muat di atas.</p>
+          )}
+          {riwayat.map((item: any) => {
             const lampiranUrl = resolveWebnewLampiranUrl(item.lampiran || item.lampiranUrl || item.fileLampiran);
             return (
-            <div key={item.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{item.namaPegawai || item.nama || '-'} <span className="text-slate-400 font-normal">({item.nip || '-'})</span></div>
-                <div className="text-[11px] text-slate-500 mt-0.5">{String(item.tanggal || '').replace('T',' ').replace('Z','')} • {item.dispensasi || item.jenisKendala || '-'}</div>
-                {item.keterangan && <div className="text-[11px] text-slate-500 mt-0.5 truncate">{item.keterangan}</div>}
-                {lampiranUrl && (
-                  <button type="button" onClick={() => setPreviewLampiran({ url: buildWebnewFileProxyUrl(lampiranUrl, session?.token), name: String(item.filename || item.namaPegawai || item.nama || 'Lampiran'), isImage: isImageLampiran(item) })} className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300">
-                    <FileText className="w-3.5 h-3.5" /> Lihat Lampiran
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {confirmDeleteId === item.id ? (
-                  <>
-                    <button type="button" onClick={() => deleteRiwayat(item.id)} disabled={deletingId === item.id} className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-60">{deletingId === item.id ? 'Menghapus...' : 'Ya, Hapus'}</button>
-                    <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200">Batal</button>
-                  </>
-                ) : (
-                  <>
-                    <button type="button" onClick={() => startEditRiwayat(item)} className="px-3 py-2 rounded-lg border border-sky-200 text-sky-700 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-900/20 text-xs font-semibold transition-colors">Edit</button>
-                    <button type="button" onClick={() => setConfirmDeleteId(item.id)} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-900/20 text-xs font-semibold transition-colors">Hapus</button>
-                  </>
-                )}
-              </div>
-            </div>
-          );})}
+              <RiwayatItem
+                key={item.id}
+                nama={item.namaPegawai || item.nama}
+                nip={item.nip}
+                rincian={[formatCompactDateTime(String(item.tanggal || '')), dispensasiOptions.find(o => o.value === String(item.dispensasi))?.label || item.dispensasi || item.jenisKendala, item.keterangan]}
+                onLihatLampiran={lampiranUrl ? () => setPreviewLampiran({ url: lampiranUrl, name: String(item.filename || item.namaPegawai || item.nama || 'Lampiran'), token: session?.token }) : undefined}
+                onEdit={() => startEditRiwayat(item)}
+                konfirmasi={confirmDeleteId === item.id ? 'hapus' : null}
+                onKonfirmasi={aksi => setConfirmDeleteId(aksi ? item.id : null)}
+                onJalankan={() => void deleteRiwayat(item.id)}
+                memproses={deletingId === item.id}
+              />
+            );
+          })}
         </div>
         {riwayat.length > 0 && (
           <WebNewPagination page={riwayatPage} pageSize={riwayatPageSize} total={riwayatTotal} itemCount={riwayat.length} loading={loadingRiwayat} onPageChange={(p) => fetchRiwayat(p)} />
@@ -813,7 +805,7 @@ export default function KendalaPresensi() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Lampiran / Bukti <span className="text-red-500">*</span></label>
-                  {!lampiranFile && existingLampiran?.lampiran && (() => { const url = resolveWebnewLampiranUrl(existingLampiran.lampiran); return url ? <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2"><span className="text-[11px] text-slate-600 dark:text-slate-300 truncate">Lampiran lama tersedia (tetap dipakai jika tidak ganti file).</span><button type="button" onClick={() => setPreviewLampiran({ url: buildWebnewFileProxyUrl(url, session?.token), name: existingLampiran.filename || 'Lampiran lama', isImage: isImageLampiran(existingLampiran) })} className="text-[11px] font-semibold text-sky-600 hover:text-sky-700 shrink-0">Lihat</button></div> : null; })()}
+                  {!lampiranFile && existingLampiran?.lampiran && (() => { const url = resolveWebnewLampiranUrl(existingLampiran.lampiran); return url ? <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2"><span className="text-[11px] text-slate-600 dark:text-slate-300 truncate">Lampiran lama tersedia (tetap dipakai jika tidak ganti file).</span><button type="button" onClick={() => setPreviewLampiran({ url: url, name: existingLampiran.filename || 'Lampiran lama', token: session?.token })} className="text-[11px] font-semibold text-sky-600 hover:text-sky-700 shrink-0">Lihat</button></div> : null; })()}
                   {lampiranFile ? (
                     <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900/50 dark:bg-sky-950/20">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600 shadow-sm dark:bg-slate-800 dark:text-sky-400 overflow-hidden">{lampiranPreview && lampiranFile.type.startsWith('image/') ? <img src={lampiranPreview} alt="" className="w-full h-full object-cover" /> : <FileText className="h-5 w-5" />}</div>
@@ -831,7 +823,7 @@ export default function KendalaPresensi() {
                   <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" className="hidden" onChange={handleFileChange} />
                   {lampiranError && <p className="mt-2 text-xs font-medium text-rose-600">{lampiranError}</p>}
                 </div>
-                {result && !result.ok && <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-medium">{result.message}</div>}
+                {result && !result.ok && <Alert tone="error">{result.message}</Alert>}
               </div>
               <div className="grid grid-cols-2 gap-2 border-t border-[var(--app-border)] bg-slate-50/60 px-4 py-3 dark:bg-slate-900/20 shrink-0">
                 <button type="button" onClick={cancelEdit} className="h-10 rounded-lg border border-[var(--app-border)] bg-[var(--app-card)] text-xs font-semibold text-[var(--app-fg)] transition-colors hover:bg-[var(--app-accent)]">Batal</button>
@@ -841,7 +833,7 @@ export default function KendalaPresensi() {
           </div>
         )}
       </AnimatePresence>
-      <WebNewLampiranPreview item={previewLampiran} onClose={() => setPreviewLampiran(null)} />
+      <LampiranViewer item={previewLampiran} onClose={() => setPreviewLampiran(null)} />
 
       <AnimatePresence>
         {isConfirmOpen && (

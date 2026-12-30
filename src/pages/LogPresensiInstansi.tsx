@@ -4,6 +4,7 @@ import { publishApiTraffic } from '../api';
 import { useAppContext } from '../context/AppContext';
 import DatePicker from '../components/ui/DatePicker';
 import ImageLightbox from '../components/ui/ImageLightbox';
+import { resolveFotoUrl } from '../lib/lampiran';
 import { formatCompactDateTime } from '../lib/dateFormatter';
 import LazyImage from '../components/ui/LazyImage';
 import { useOpdList } from '../hooks/useStaticData';
@@ -233,7 +234,8 @@ export default function LogPresensiInstansi() {
     return filteredLogs.map((item) => {
       const lamp = item.lampiran || "";
       if (!lamp) return null;
-      const imgUrl = `/api/proxy-image?path=${encodeURIComponent(lamp)}`;
+      const imgUrl = resolveFotoUrl(lamp);
+      if (!imgUrl) return null;
       return {
         src: imgUrl,
         title: `Foto ${item.nama_pegawai || 'Pegawai'} - ${item.tanggal || ''} ${item.jam || ''}`
@@ -324,7 +326,7 @@ export default function LogPresensiInstansi() {
                   }}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
-                  <span className="text-[10px] font-bold bg-slate-200 dark:bg-slate-600 px-1.5 py-0.5 rounded cursor-pointer">Batal</span>
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-600 px-1.5 py-0.5 rounded cursor-pointer">Batal</span>
                 </button>
               )}
             </div>
@@ -399,7 +401,7 @@ export default function LogPresensiInstansi() {
                     setSearchQuery('');
                     fetchLogs(1, unorCode, '');
                   }}
-                  className="absolute right-3 top-2.5 text-[10px] font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300 transition-colors"
+                  className="absolute right-3 top-2.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300 transition-colors"
                 >
                   Batal
                 </button>
@@ -536,9 +538,7 @@ export default function LogPresensiInstansi() {
                     const rowNumber = (currentPage - 1) * pageSize + idx + 1;
                     const lamp = item.lampiran || "";
                     // Photo proxy url using the default port 8087 proxy
-                    const imgUrl = lamp 
-                      ? `/api/proxy-image?path=${encodeURIComponent(lamp)}`
-                      : "";
+                    const imgUrl = resolveFotoUrl(lamp);
 
                     return (
                       <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 transition-colors align-top">

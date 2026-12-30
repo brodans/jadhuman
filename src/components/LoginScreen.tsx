@@ -370,7 +370,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     <div className="login-shell font-sans antialiased">
       <SkyScene isDark={isDarkMode} />
 
-      <PullToRefresh className="login-brand" scrollSelector="[data-ptr-scroll]">
+      <PullToRefresh className="login-brand" scrollSelector="[data-ptr-scroll]" indicator="top">
         <div className="login-brand-inner">
           <LoginEmblem busy={isAuthing} />
           <p className="login-brand-name">JADHUMAN</p>

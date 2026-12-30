@@ -24,7 +24,7 @@ function getImage(path: string, viaHttps: boolean): Promise<ImageResponse> {
     };
     // Sertifikat diabaikan hanya untuk koneksi langsung ke IP ini, bukan seluruh proses.
     const request = viaHttps
-      ? https.request({ hostname: DIRECT_IP, port: 443, path, headers: { ...headers, Host: 'presensi.ponorogo.go.id' }, rejectUnauthorized: false }, onResponse)
+      ? https.request({ hostname: DIRECT_IP, port: 443, path: `/api-image${path}`, headers: { ...headers, Host: 'presensi.ponorogo.go.id' }, rejectUnauthorized: false }, onResponse)
       : http.request({ hostname: IMAGE_HOST, port: 8087, path, headers }, onResponse);
     request.on('error', reject);
     request.setTimeout(15000, () => request.destroy(new Error('Timeout')));

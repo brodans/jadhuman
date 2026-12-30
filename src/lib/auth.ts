@@ -18,7 +18,7 @@ import { callAuthApi, AuthApiError } from './authApi';
 function usernameToEmail(username: string): string {
   // Titik di tepi/berurutan tidak sah di email. '+' tidak mungkin ada di username, jadi tetap unik.
   const local = /^\.|\.$|\.\./.test(username) ? username.replace(/\./g, '+') : username;
-  return `${local}@jadhuman.local`;
+  return `${local}@jadhuman.id`;
 }
 
 function emailToUsername(email: string | null): string {

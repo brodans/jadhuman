@@ -5,6 +5,7 @@ import { sendRequest } from '../api';
 import DatePicker from '../components/ui/DatePicker';
 import { formatBeautifulDateTime, getTodayWIB } from '../lib/dateFormatter';
 import ImageLightbox from '../components/ui/ImageLightbox';
+import { resolveFotoUrl } from '../lib/lampiran';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import LazyImage from '../components/ui/LazyImage';
@@ -46,19 +47,8 @@ export default function LogProduktivitas() {
     if (!dataAkt) return [];
     return dataAkt.slice(0, visibleCount).map((item) => {
       let lamp = item.lampiran || item.foto || item.file_lampiran;
-      let hasImage = false;
-      let imgUrl = '';
-      
-      if (lamp && lamp !== 'no_image.png' && !lamp.includes('no_image')) {
-        hasImage = true;
-        if (lamp.startsWith('/9j/') || lamp.startsWith('iVBOR')) {
-          imgUrl = `data:image/jpeg;base64,${lamp}`;
-        } else if (lamp.startsWith('http')) {
-          imgUrl = lamp;
-        } else {
-          imgUrl = `/api/proxy-image?path=${encodeURIComponent(lamp)}`;
-        }
-      }
+      const imgUrl = resolveFotoUrl(lamp);
+      const hasImage = !!imgUrl;
 
       if (!hasImage) return null;
 
@@ -302,19 +292,8 @@ export default function LogProduktivitas() {
                   else if (item.status === 'BELUM DIAKHIRI') statusClass = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400';
                   
                   const lamp = item.lampiran || item.foto || item.file_lampiran;
-                  let hasImage = false;
-                  let imgUrl = '';
-                  
-                  if (lamp && lamp !== 'no_image.png' && !lamp.includes('no_image')) {
-                    hasImage = true;
-                    if (lamp.startsWith('/9j/') || lamp.startsWith('iVBOR')) {
-                      imgUrl = `data:image/jpeg;base64,${lamp}`;
-                    } else if (lamp.startsWith('http')) {
-                      imgUrl = lamp;
-                    } else {
-                      imgUrl = `/api/proxy-image?path=${encodeURIComponent(lamp)}`;
-                    }
-                  }
+                  const imgUrl = resolveFotoUrl(lamp);
+                  const hasImage = !!imgUrl;
 
                   return (
                     <tr key={i} className="border-b border-slate-200 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-[10px] sm:text-sm transition-colors">

@@ -6,6 +6,7 @@ import cors from "cors";
 import https from "https";
 import { URL as NodeURL } from "url";
 import authHandler from "../../api/auth";
+import webnewFileProxy from "../../api/webnew-file-proxy";
 
 // IP/base URL server absensi — bisa di-override lewat env variable
 const ABSENSI_BASE_HOST = process.env.ABSENSI_BASE_HOST || '103.109.206.102';
@@ -304,114 +305,7 @@ async function startServer() {
     }
   });
 
-  // ── Proxy file/lampiran web-new (gambar/pdf) agar bisa dipreview lintas origin ──
-  app.get('/api/webnew-file-proxy', async (req, res) => {
-    try {
-      const rawUrl = String(req.query.url || '').trim();
-      const rawPath = String(req.query.path || '').trim();
-      const token = String(req.query.token || '').trim();
-
-      let target = '';
-      if (rawUrl) {
-        let u: URL;
-        try { u = new URL(rawUrl); } catch { return res.status(400).json({ error: 'URL lampiran tidak valid.' }); }
-        if (u.protocol !== 'https:' && u.protocol !== 'http:') return res.status(400).json({ error: 'Protokol URL tidak diizinkan.' });
-        if (u.hostname !== 'presensi.ponorogo.go.id') return res.status(400).json({ error: 'Host lampiran tidak diizinkan.' });
-        target = u.toString();
-      } else if (rawPath) {
-        const normalized = rawPath.startsWith('/') ? rawPath : `/${rawPath.replace(/^\/+/, '')}`;
-        target = `https://presensi.ponorogo.go.id${normalized}`;
-      } else {
-        return res.status(400).json({ error: 'Parameter url/path wajib diisi.' });
-      }
-
-      const headers: Record<string, string> = {
-        'Accept': 'image/*,application/pdf,*/*;q=0.8',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Referer': 'https://presensi.ponorogo.go.id/web-new/',
-        'Origin': 'https://presensi.ponorogo.go.id',
-      };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const tryFetch = async (url: string) => {
-        const r = await fetchWithRetryAndTimeout(url, { method: 'GET', headers }, 1, 30000);
-        const ct = r.headers.get('content-type') || 'application/octet-stream';
-        const buf = Buffer.from(await r.arrayBuffer());
-        return { r, ct, buf };
-      };
-
-      const buildCandidates = (raw: string): string[] => {
-        const out: string[] = [];
-        const push = (v: string) => { if (v && !out.includes(v)) out.push(v); };
-        push(raw);
-        try {
-          const u = new URL(raw);
-          const p = u.pathname || '/';
-          const variants = new Set<string>([p]);
-          if (p.startsWith('/files/')) variants.add(`/web-new${p}`);
-          if (p.startsWith('/web-new/files/')) variants.add(p.replace(/^\/web-new/, ''));
-          // beberapa deployment menyimpan lampiran di /uploads/ atau /storage/
-          if (p.startsWith('/files/')) {
-            variants.add(p.replace(/^\/files\//, '/uploads/'));
-            variants.add(p.replace(/^\/files\//, '/storage/'));
-            variants.add(p.replace(/^\/files\//, '/lampiran/'));
-          }
-          if (p.startsWith('/web-new/files/')) {
-            const noWebnew = p.replace(/^\/web-new/, '');
-            variants.add(noWebnew.replace(/^\/files\//, '/uploads/'));
-            variants.add(noWebnew.replace(/^\/files\//, '/storage/'));
-          }
-          for (const v of variants) {
-            const alt = new URL(raw);
-            alt.pathname = v;
-            push(alt.toString());
-          }
-        } catch {}
-        return out;
-      };
-
-      const candidates = buildCandidates(target);
-      let response: any = null;
-      let contentType = 'application/octet-stream';
-      let buffer: Buffer = Buffer.alloc(0);
-      let lastTarget = target;
-      for (const candidate of candidates) {
-        lastTarget = candidate;
-        const tried = await tryFetch(candidate);
-        response = tried.r; contentType = tried.ct; buffer = tried.buf;
-        if (response.ok) {
-          target = candidate;
-          break;
-        }
-      }
-
-      if (!response || !response.ok) {
-        const text = buffer.toString('utf-8');
-        return res.status(response?.status || 502).json({ error: 'Gagal mengambil lampiran dari server pusat.', status: response?.status || 502, detail: text.slice(0, 300), target: lastTarget, tried: candidates.slice(0, 6) });
-      }
-
-      // Pastikan browser menggunakan PDF/image viewer walau upstream mengirim MIME generik.
-      const pathLower = target.split('?')[0].toLowerCase();
-      const looksLikePdf = buffer.length >= 4 && buffer.subarray(0, 4).toString('ascii') === '%PDF';
-      if (looksLikePdf) contentType = 'application/pdf';
-      if (!contentType || contentType === 'text/html' || contentType === 'application/octet-stream') {
-        if (/\.pdf$/.test(pathLower)) contentType = 'application/pdf';
-        else if (/\.(jpe?g|png|gif|webp|bmp)$/.test(pathLower)) {
-          const ext = pathLower.split('.').pop();
-          contentType = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : `image/${ext}`;
-        }
-      }
-      res.setHeader('Content-Type', contentType);
-      res.setHeader('Cache-Control', 'private, max-age=300');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      // Izinkan ditampilkan di iframe/img dari app ini
-      res.setHeader('Content-Disposition', 'inline');
-      return res.status(200).send(buffer);
-    } catch (err: any) {
-      console.error('webnew-file-proxy error:', err);
-      res.status(500).json({ error: err.message || 'Internal server error' });
-    }
-  });
+  app.get('/api/webnew-file-proxy', webnewFileProxy);
 
   // ── Endpoint proxy multipart/form-data untuk pengajuan izin dengan lampiran ──
   // Menerima: endpoint (string), fields (JSON object), file (base64 + metadata)
@@ -646,7 +540,7 @@ async function startServer() {
         primaryUrl = cleanPath;
       } else {
         const port8087Url = `${ABSENSI_IMG_URL}${cleanPath}`;
-        const port80Url = `https://presensi.ponorogo.go.id${cleanPath}`;
+        const port80Url = `https://presensi.ponorogo.go.id/api-image${cleanPath}`;
         
         if (use_base_url === 'true') {
           primaryUrl = port80Url;

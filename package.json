@@ -34,12 +34,14 @@
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "crypto-js": "^4.2.0",
+    "docx-preview": "^0.4.1",
     "express": "^5.2.1",
     "firebase": "^12.15.0",
     "firebase-admin": "^12.7.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.22.0",
     "motion": "^12.42.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
   }

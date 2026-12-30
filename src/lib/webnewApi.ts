@@ -21,65 +21,6 @@ export function saveWebNewSession(s: WebNewSession | null) {
   } catch {}
 }
 
-export function resolveWebnewLampiranUrl(lampiran: any): string {
-  // Some endpoints return the attachment as an object instead of a string.
-  const source = lampiran && typeof lampiran === 'object'
-    ? (lampiran.url || lampiran.path || lampiran.lampiran || lampiran.file || lampiran.data || '')
-    : lampiran;
-  const raw = String(source || '').trim();
-  if (!raw) return '';
-  // Data URI (base64) dan blob URL harus dipakai apa adanya.
-  if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
-  // Some older records contain an un-prefixed base64 payload. Detect the
-  // common PDF/image signatures instead of turning it into a server path.
-  if (/^JVBERi0/i.test(raw)) return `data:application/pdf;base64,${raw}`;
-  if (/^\/9j\//.test(raw)) return `data:image/jpeg;base64,${raw}`;
-  if (/^iVBORw0KGgo/i.test(raw)) return `data:image/png;base64,${raw}`;
-  // web-new may return paths like "uploads/..." or "/uploads/..."
-  if (raw.startsWith('//')) return `https:${raw}`;
-  if (raw.startsWith('/')) return `https://presensi.ponorogo.go.id${raw}`;
-  return `https://presensi.ponorogo.go.id/${raw.replace(/^\/+/, '')}`;
-}
-
-export function buildWebnewFileProxyUrl(url: string, token?: string | null): string {
-  const raw = String(url || '').trim();
-  if (!raw) return '';
-  if (/^(data:|blob:)/i.test(raw)) return raw;
-  // Sudah proxy lokal
-  if (raw.startsWith('/api/webnew-file-proxy')) return raw;
-  try {
-    const u = new URL(raw, window.location.origin);
-    const isPresensiHost = u.hostname === 'presensi.ponorogo.go.id';
-    const isLocalProxy = u.origin === window.location.origin && u.pathname.startsWith('/api/webnew-file-proxy');
-    if (isLocalProxy) return raw;
-    if (isPresensiHost) {
-      const params = new URLSearchParams();
-      params.set('url', u.toString());
-      if (token) params.set('token', token);
-      return `/api/webnew-file-proxy?${params.toString()}`;
-    }
-  } catch {
-    // bukan URL absolut; coba treat sebagai path presensi
-    if (raw.startsWith('/')) {
-      const params = new URLSearchParams();
-      params.set('path', raw);
-      if (token) params.set('token', token);
-      return `/api/webnew-file-proxy?${params.toString()}`;
-    }
-  }
-  return raw;
-}
-
-export function isImageLampiran(item: any): boolean {
-  const rawLampiran = String(item?.lampiran || item?.lampiranUrl || item?.fileLampiran || '').trim().toLowerCase();
-  if (rawLampiran.startsWith('data:image/')) return true;
-  const t = String(item?.lampiranType || item?.filetype || item?.fileType || '').toLowerCase();
-  const name = String(item?.filename || item?.lampiran || '').toLowerCase();
-  if (t.startsWith('image/')) return true;
-  if (/^data:image\//.test(name)) return true;
-  return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$)/i.test(name);
-}
-
 function isWebNewAuthError(err: any): boolean {
   const msg = String(err?.message || err || '').toLowerCase();
   return (

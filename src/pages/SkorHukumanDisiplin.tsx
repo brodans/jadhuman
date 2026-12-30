@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertCircle, Check, CheckCircle2, Loader2, RefreshCw, Search, X } from 'lucide-react';
+import { Check, Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useOpdList } from '../hooks/useStaticData';
 import { useBackButton } from '../hooks/useBackButton';
 import ServerDataNotice from '../components/ServerDataNotice';
 import WebNewAdminLoginCard from '../components/WebNewAdminLoginCard';
+import Alert from '../components/ui/Alert';
 import { loadWebNewSession, saveWebNewSession, webnewApi, type WebNewSession } from '../lib/webnewApi';
 
 type Row = { key: string; idPegawai?: string; nip: string; nama: string; scores: Record<string, number | null>; rawByYear: Record<string, any> };
@@ -157,7 +158,7 @@ export default function SkorHukumanDisiplin() {
   const to = total !== null ? Math.min(page * pageSize, total) : (page - 1) * pageSize + rows.length;
 
   return (
-    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
+    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-4 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-20">
       <div className="w-full space-y-5">
         <div>
           <WebNewAdminLoginCard session={session} username={username} password={password} captchaAnswer={captchaAnswer} captchaImg={captchaImg} loadingCaptcha={loadingCaptcha} loadingLogin={loadingLogin} loginError={loginError} onUsernameChange={setUsername} onPasswordChange={setPassword} onCaptchaAnswerChange={setCaptchaAnswer} onRefreshCaptcha={fetchCaptcha} onLogin={doLogin} onLogout={doLogout} />
@@ -190,24 +191,26 @@ export default function SkorHukumanDisiplin() {
           <button type="button" onClick={() => fetchRows(1)} disabled={loading} aria-label="Tarik Data" title="Tarik Data" className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors h-11 w-11 shrink-0">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}</button>
         </div>
 
-        {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-start gap-2"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /><span>{error}</span></div>}
-        {saveMsg && saveMsg.ok && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium flex items-start gap-2"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /><span>{saveMsg.text}</span></div>}
+        {error && <Alert tone="error">{error}</Alert>}
+        {saveMsg?.ok && <Alert tone="success">{saveMsg.text}</Alert>}
 
+        {rows.length === 0 && !loading ? (
+          <p className="rounded-xl border border-dashed border-[var(--app-border)] px-4 py-10 text-center text-sm text-[var(--app-muted-fg)]">Belum ada data. Pilih instansi, lalu tekan tombol muat.</p>
+        ) : (
+        <>
         <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
-          <table className="min-w-[980px] w-full text-sm">
+          <table className="min-w-[880px] sm:min-w-[980px] w-full text-sm">
             <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="px-3 py-3 text-left font-bold border-b border-slate-200 dark:border-slate-700 w-14">No.</th>
-                <th className="px-3 py-3 text-left font-bold border-b border-slate-200 dark:border-slate-700 min-w-[260px]">Pegawai</th>
+                <th className="hidden sm:table-cell px-3 py-3 text-left font-bold border-b border-slate-200 dark:border-slate-700 w-14">No.</th>
+                <th className="px-3 py-3 text-left font-bold border-b border-slate-200 dark:border-slate-700 min-w-[190px] sm:min-w-[260px]">Pegawai</th>
                 {years.map(y => <th key={y} className="px-3 py-3 text-center font-bold border-b border-slate-200 dark:border-slate-700 w-20">{y}</th>)}
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && !loading ? (
-                <tr><td colSpan={2 + years.length} className="px-4 py-8 text-center text-slate-500">Belum ada data. Pilih instansi lalu klik "Tarik Data".</td></tr>
-              ) : rows.map((row, idx) => (
+              {rows.map((row, idx) => (
                 <tr key={row.key} className="odd:bg-white even:bg-slate-50/60 dark:odd:bg-slate-800 dark:even:bg-slate-800/60">
-                  <td className="px-3 py-3 border-b border-slate-100 dark:border-slate-700/70 text-slate-500 align-top">{(page - 1) * pageSize + idx + 1}.</td>
+                  <td className="hidden sm:table-cell px-3 py-3 border-b border-slate-100 dark:border-slate-700/70 text-slate-500 align-top">{(page - 1) * pageSize + idx + 1}.</td>
                   <td className="px-3 py-3 border-b border-slate-100 dark:border-slate-700/70 align-top">
                     <div className="font-semibold text-slate-800 dark:text-slate-100 uppercase leading-snug">{row.nama || '-'}</div>
                     <div className="text-xs text-slate-500 mt-1">{row.nip || '-'}</div>
@@ -217,7 +220,7 @@ export default function SkorHukumanDisiplin() {
                     return (
                       <td key={y} className="px-2 py-2 border-b border-slate-100 dark:border-slate-700/70 text-center align-middle">
                         <button type="button" onClick={() => openEdit(row, y)} className={`min-w-[44px] px-2 py-1.5 rounded-lg text-sm font-semibold transition-colors ${v === null || v === undefined ? 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700' : 'text-slate-800 dark:text-slate-100 hover:bg-sky-50 dark:hover:bg-sky-900/20'}`} title="Klik untuk isi/ubah skor">
-                          {v === null || v === undefined ? '0' : v}
+                          {v === null || v === undefined ? '–' : v}
                         </button>
                       </td>
                     );
@@ -242,7 +245,9 @@ export default function SkorHukumanDisiplin() {
             <button type="button" disabled={loading || (totalPages ? page >= totalPages : rows.length < pageSize)} onClick={() => fetchRows(page + 1)} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50">Next</button>
           </div>
         </div>
-        <div className="text-[11px] text-slate-400">Menampilkan {from}-{to} data. Klik angka skor pada tabel untuk mengisi/mengubah.</div>
+        <div className="text-[11px] text-slate-400">Menampilkan {from}-{to} data. Tekan angka skor untuk mengisi atau mengubah. Tanda – berarti belum diisi.</div>
+        </>
+        )}
       </div>
 
       <AnimatePresence>
@@ -271,7 +276,7 @@ export default function SkorHukumanDisiplin() {
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan</label>
                   <textarea rows={2} value={editKeterangan} onChange={(e) => setEditKeterangan(e.target.value)} className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white resize-none" placeholder="Keterangan (opsional)" />
                 </div>
-                {saveMsg && <div className={`p-3 rounded-xl border text-xs font-medium ${saveMsg.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>{saveMsg.text}</div>}
+                {saveMsg && <Alert tone={saveMsg.ok ? 'success' : 'error'}>{saveMsg.text}</Alert>}
               </div>
               <div className="grid grid-cols-2 gap-2 border-t border-[var(--app-border)] bg-slate-50/60 px-4 py-3 dark:bg-slate-900/20">
                 <button type="button" onClick={() => setEditing(null)} className="h-10 rounded-lg border border-[var(--app-border)] bg-[var(--app-card)] text-xs font-semibold text-[var(--app-fg)] transition-colors hover:bg-[var(--app-accent)]">Batal</button>

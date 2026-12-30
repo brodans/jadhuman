@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Eye, EyeOff, Loader2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Loader2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import Alert from './ui/Alert';
 import type { WebNewSession } from '../lib/webnewApi';
 export type { WebNewSession };
 
@@ -38,41 +39,39 @@ export default function WebNewAdminLoginCard({
 }: Props) {
   const [showPassword, setShowPassword] = useState(false);
 
+  if (session) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-[var(--app-border)] bg-slate-50 p-3 sm:px-4 dark:bg-slate-900/40">
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+          <ShieldCheck className="size-5" aria-hidden="true" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-[var(--app-fg)]">{session.fullname || session.username}</p>
+          <p className="truncate text-xs text-[var(--app-muted-fg)]">Web admin aktif, {session.roleName}{session.kodeInstansi ? ` (${session.kodeInstansi})` : ''}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-rose-200 bg-[var(--app-card)] px-3 text-[13px] font-semibold text-rose-700 transition-colors hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
+        >
+          <LogOut className="size-4" aria-hidden="true" /> Keluar
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-slate-50 dark:bg-slate-900/40 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
-      <div className="flex items-start justify-between gap-3 mb-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="shrink-0 w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/30 border border-sky-200/70 dark:border-sky-800/50 flex items-center justify-center text-sky-600 dark:text-sky-400 shadow-sm">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Login Web Admin</h3>
-            <p className="text-[11px] text-slate-500 mt-0.5">Login untuk mengakses fitur admin web.</p>
-          </div>
+      <div className="mb-4 flex items-start gap-3">
+        <div className="shrink-0 w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center text-sky-700 dark:text-sky-300">
+          <ShieldCheck className="w-5 h-5" aria-hidden="true" />
         </div>
-        {session && (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-[10px] font-bold shrink-0">
-            <Check className="w-3 h-3" /> Aktif
-          </span>
-        )}
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Login Web Admin</h3>
+          <p className="text-xs text-[var(--app-muted-fg)] mt-0.5">Menu ini memakai akun admin web presensi.</p>
+        </div>
       </div>
 
-      {session ? (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex-1 min-w-0 p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-            <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{session.fullname || session.username}</div>
-            <div className="text-xs text-slate-500 mt-0.5 break-words">{session.username} • {session.roleName}{session.kodeInstansi ? ` • ${session.kodeInstansi}` : ''}</div>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/20 dark:text-rose-300 dark:hover:bg-rose-950/30 text-sm font-semibold transition-colors shrink-0"
-          >
-            <LogOut className="w-4 h-4" />
-            Keluar Admin
-          </button>
-        </div>
-      ) : (
         <div className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
@@ -155,9 +154,7 @@ export default function WebNewAdminLoginCard({
 
             <div>
               {loginError ? (
-                <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-950/20 dark:border-rose-900/40 dark:text-rose-300 text-xs">
-                  {loginError}
-                </div>
+                <Alert tone="error" className="mb-3">{loginError}</Alert>
               ) : <div className="hidden md:block mb-3 h-[42px]" aria-hidden="true" />}
               <button
                 type="button"
@@ -171,7 +168,6 @@ export default function WebNewAdminLoginCard({
             </div>
           </div>
         </div>
-      )}
     </div>
   );
 }

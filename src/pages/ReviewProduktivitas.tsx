@@ -6,6 +6,7 @@ import {
 import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
 import ImageLightbox from '../components/ui/ImageLightbox';
+import { resolveFotoUrl } from '../lib/lampiran';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import ServerDataNotice from '../components/ServerDataNotice';
 import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
@@ -866,7 +867,7 @@ export default function ReviewProduktivitas() {
                   }}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
-                  <span className="text-[10px] font-bold bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded">Batal</span>
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded">Batal</span>
                 </button>
               )}
             </div>
@@ -881,7 +882,7 @@ export default function ReviewProduktivitas() {
               {loading ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
               ) : (
-                <Search className="w-4 h-4" />
+                <><Search className="w-4 h-4" /><span className="sm:hidden">Cari</span></>
               )}
               <span className="hidden sm:inline">{loading ? 'Memuat...' : 'Cek Produktivitas'}</span>
             </button>
@@ -1473,21 +1474,13 @@ export default function ReviewProduktivitas() {
                   {/* Photo Section if any */}
                   {(() => {
                     const lamp = detailedKegiatan.lampiran || detailedKegiatan.foto || detailedKegiatan.file_lampiran;
-                    if (!lamp || lamp === 'no_image.png' || lamp.includes('no_image')) {
+                    const imgUrl = resolveFotoUrl(lamp);
+                    if (!imgUrl) {
                       return (
                         <div className="p-4 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900/20 text-center text-xs text-slate-500 dark:text-slate-400">
                           Tidak ada foto lampiran aktivitas.
                         </div>
                       );
-                    }
-
-                    let imgUrl = '';
-                    if (lamp.startsWith('/9j/') || lamp.startsWith('iVBOR')) {
-                      imgUrl = `data:image/jpeg;base64,${lamp}`;
-                    } else if (lamp.startsWith('http')) {
-                      imgUrl = lamp;
-                    } else {
-                      imgUrl = `/api/proxy-image?path=${encodeURIComponent(lamp)}`;
                     }
 
                     return (

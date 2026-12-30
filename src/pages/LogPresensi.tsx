@@ -5,6 +5,7 @@ import { useAppContext } from '../context/AppContext';
 import { sendRequest } from '../api';
 import DatePicker from '../components/ui/DatePicker';
 import ImageLightbox from '../components/ui/ImageLightbox';
+import { resolveFotoUrl } from '../lib/lampiran';
 import ServerDataNotice from '../components/ServerDataNotice';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
@@ -151,19 +152,8 @@ export default function LogPresensi() {
     if (!dataHariIni) return [];
     return dataHariIni.slice(0, visibleCountHariIni).map((item) => {
       const lamp = item.lampiran || item.foto;
-      let hasImage = false;
-      let imgUrl = '';
-      
-      if (lamp && lamp !== 'no_image.png' && !lamp.includes('no_image')) {
-        hasImage = true;
-        if (lamp.startsWith('/9j/') || lamp.startsWith('iVBOR')) {
-          imgUrl = `data:image/jpeg;base64,${lamp}`;
-        } else if (lamp.startsWith('http')) {
-          imgUrl = lamp;
-        } else {
-          imgUrl = `/api/proxy-image?path=${encodeURIComponent(lamp)}`;
-        }
-      }
+      const imgUrl = resolveFotoUrl(lamp);
+      const hasImage = !!imgUrl;
 
       if (!hasImage) return null;
 
@@ -546,19 +536,8 @@ export default function LogPresensi() {
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                     {dataHariIni.slice(0, visibleCountHariIni).map((item, i) => {
                       const lamp = item.lampiran || item.foto;
-                      let hasImage = false;
-                      let imgUrl = '';
-                      
-                      if (lamp && lamp !== 'no_image.png' && !lamp.includes('no_image')) {
-                        hasImage = true;
-                        if (lamp.startsWith('/9j/') || lamp.startsWith('iVBOR')) {
-                          imgUrl = `data:image/jpeg;base64,${lamp}`;
-                        } else if (lamp.startsWith('http')) {
-                          imgUrl = lamp;
-                        } else {
-                          imgUrl = `/api/proxy-image?path=${encodeURIComponent(lamp)}`;
-                        }
-                      }
+                      const imgUrl = resolveFotoUrl(lamp);
+                      const hasImage = !!imgUrl;
 
                       // Prioritas: hitung dari jam kerja (status_absen API sering selalu "Absen Masuk")
                       const computed = getDisplayStatus(item.jam);

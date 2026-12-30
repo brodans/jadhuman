@@ -65,7 +65,7 @@ function ensureApp(): void {
 function usernameToEmail(username: string): string {
   // Titik di tepi/berurutan tidak sah di email. '+' tidak mungkin ada di username, jadi tetap unik.
   const local = /^\.|\.$|\.\./.test(username) ? username.replace(/\./g, '+') : username;
-  return `${local}@jadhuman.local`;
+  return `${local}@jadhuman.id`;
 }
 
 function toAuthPassword(password: string): string {
@@ -144,6 +144,19 @@ async function saveAuthUser(uid: string, username: string, password: string, rol
   await auth.setCustomUserClaims(uid, { role });
 }
 
+/** Ganti email akun dari domain lama. Username dan password tetap. False = tidak ada akun lama. */
+async function moveToCurrentDomain(username: string): Promise<boolean> {
+  const email = usernameToEmail(username);
+  try {
+    const { uid } = await getAuth().getUserByEmail(email.replace(/@.*$/, '@jadhuman.local'));
+    await getAuth().updateUser(uid, { email });
+    return true;
+  } catch (error) {
+    if (errorCode(error) === 'auth/user-not-found') return false;
+    throw error;
+  }
+}
+
 async function getAdminUsername(): Promise<string> {
   const snap = await getFirestore().doc('settings/auth').get();
   return String(snap.data()?.adminUsername || 'admin').toLowerCase().trim();
@@ -192,8 +205,12 @@ async function migrate(body: Record<string, unknown>) {
   const adminPending = isAdminName && !!(adminData.pinHash || adminData.pinEncrypted);
   const userDoc = users.docs.find(item => item.id !== ADMIN_UID);
   const userPending = !!userDoc && !!(userDoc.get('passwordHash') || userDoc.get('passwordEncrypted'));
-  // Sudah pindah atau tidak ada: Firebase Auth yang berwenang dan membatasi percobaannya.
-  if (!adminPending && !userPending) throw invalid;
+  if (!adminPending && !userPending) {
+    // Sudah pindah atau tidak ada: Firebase Auth yang berwenang dan membatasi percobaannya.
+    // Akun yang dibuat saat domainnya masih .local cukup diganti emailnya, lalu login diulang aplikasi.
+    if (await moveToCurrentDomain(username)) return { ok: true };
+    throw invalid;
+  }
 
   const throttleRef = db.collection(THROTTLE).doc(createHash('sha256').update(username).digest('hex'));
   // Dicatat sebelum verifikasi agar percobaan paralel tidak lolos dari batas.
