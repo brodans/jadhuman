@@ -8,7 +8,7 @@ import { formatBeautifulDateTime, getTodayWIB, getTodayWIBWithOffset } from '../
 import ImageLightbox from '../components/ui/ImageLightbox';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
-import { loadPegawaiSearchList } from '../lib/pegawaiData';
+import { usePegawaiList } from '../hooks/useStaticData';
 import ServerDataNotice from '../components/ServerDataNotice';
 
 interface JenisIzin { id: string; nama: string; }
@@ -38,27 +38,10 @@ const MAX_FILE_SIZE_MB = 5;
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
 const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx'];
 
-function useLazyPegawaiList(enabled: boolean) {
-  const [pegawaiList, setPegawaiList] = useState<any[]>([]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let mounted = true;
-    loadPegawaiSearchList().then(list => {
-      if (mounted) setPegawaiList(list);
-    }).catch(error => {
-      console.error('Gagal memuat daftar pegawai:', error);
-    });
-    return () => { mounted = false; };
-  }, [enabled]);
-
-  return pegawaiList;
-}
-
 function IzinForm() {
   const { pegawai, config, tabPermissions, userRole } = useAppContext();
   const canSearchPegawai = userRole === 'admin' || tabPermissions.allowSearchIzin;
-  const pegawaiList = useLazyPegawaiList(canSearchPegawai);
+  const { pegawaiList, loadingPegawai } = usePegawaiList(canSearchPegawai);
   const { selectedPegawai, setSelectedPegawai, searchPegawai, setSearchPegawai, showPegawaiDropdown, setShowPegawaiDropdown, pegawaiDropdownRef, filteredPegawai } = usePegawaiSearch(pegawaiList, { maxResults: 50 });
   const today = getTodayWIB();
   const [form, setForm] = useState<FormState>({ id_jenis_ijin_cuti: '', tgl_mulai: today, tgl_selesai: today, keterangan: '' });
@@ -149,12 +132,16 @@ function IzinForm() {
       const ts = new Date().toISOString();
       let response: Response;
       try {
-        response = await fetch('/api/proxy-multipart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) });
+        response = await fetch('/api/proxy-multipart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(90000) });
       } catch (fetchErr: any) {
         publishApiTraffic({ endpoint: '[MULTIPART] /Izin/insert_ijin', payload: { ...fields, file: filePayload ? { filename: filePayload.filename, mimeType: filePayload.mimeType, base64: `[base64:${filePayload.base64.length}]` } : undefined }, error: `Koneksi gagal: ${fetchErr?.message || fetchErr}`, duration: Math.round(performance.now() - startedAt), timestamp: ts });
         throw fetchErr;
       }
-      const data = await response.json();
+      const data = await response.json().catch(() => ({
+        error: response.status === 413
+          ? 'Lampiran terlalu besar untuk dikirim. Perkecil ukuran file lalu coba lagi.'
+          : `Server mengembalikan respons tidak valid (HTTP ${response.status}).`,
+      }));
       publishApiTraffic({ endpoint: '[MULTIPART] /Izin/insert_ijin', payload: { ...fields, file: filePayload ? { filename: filePayload.filename, mimeType: filePayload.mimeType, base64: `[base64:${filePayload.base64.length}]` } : undefined }, response: data, status: response.status, duration: Math.round(performance.now() - startedAt), timestamp: ts });
       if (data?.success || data?.status === 'success' || data?.code === 200 || data?.code === '200') {
         setSuccessMsg(data.message || 'Pengajuan izin berhasil dikirim!');
@@ -162,7 +149,7 @@ function IzinForm() {
         removeFile();
       } else setErrorMsg(data.message || data.error || 'Pengajuan gagal. Silakan coba lagi.');
     } catch (err: any) {
-      setErrorMsg(`Network Error: ${err.message}`);
+      setErrorMsg(err?.name === 'TimeoutError' ? 'Server terlalu lama merespons. Cek History Izin dulu sebelum mengirim ulang.' : err?.name === 'TypeError' ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.' : err.message);
     } finally { setLoading(false); }
   };
 
@@ -175,7 +162,7 @@ function IzinForm() {
   }
   return (
     <div className="w-full space-y-5">
-      {canSearchPegawai ? <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50 relative z-30"><div className="flex flex-col md:flex-row md:items-center justify-between gap-4"><div><p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Pengajuan Untuk</p><p className="text-sm font-bold text-slate-800 dark:text-slate-200">{selectedPegawai ? selectedPegawai.nama : pegawai.nama}</p><p className="text-xs text-slate-500">NIP: {selectedPegawai ? selectedPegawai.nip : pegawai.nip}</p></div><div className="relative w-full md:w-80" ref={pegawaiDropdownRef}><Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" /><input value={searchPegawai} onChange={event => { setSearchPegawai(event.target.value); setShowPegawaiDropdown(true); }} onFocus={() => setShowPegawaiDropdown(true)} placeholder="Cari nama, NIP, atau jabatan..." className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-14 py-2 text-xs font-bold" />{selectedPegawai && <button type="button" onClick={() => { setSelectedPegawai(null); setSearchPegawai(''); }} className="absolute right-3 top-2 text-[10px] font-bold text-rose-500">Reset</button>}{showPegawaiDropdown && <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">{filteredPegawai.slice(0, 10).map((item: any) => <button key={item.id} type="button" onClick={() => { setSelectedPegawai(item); setSearchPegawai(''); setShowPegawaiDropdown(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700"><span className="block text-xs font-bold">{item.nama}</span><span className="block text-[10px] text-slate-400">NIP: {item.nip || '-'}{(item.jabatan || item.nama_jabatan) ? ` • ${item.jabatan || item.nama_jabatan}` : ''}</span>{item.nama_instansi && <span className="block text-[10px] text-slate-400 truncate">{item.nama_instansi}</span>}</button>)}</div>}</div></div></div> : <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl"><p className="text-xs font-bold">{pegawai.nama}</p><p className="text-xs text-slate-500">{pegawai.nip}</p></div>}
+      {canSearchPegawai ? <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50 relative z-30"><div className="flex flex-col md:flex-row md:items-center justify-between gap-4"><div><p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Pengajuan Untuk</p><p className="text-sm font-bold text-slate-800 dark:text-slate-200">{selectedPegawai ? selectedPegawai.nama : pegawai.nama}</p><p className="text-xs text-slate-500">NIP: {selectedPegawai ? selectedPegawai.nip : pegawai.nip}</p></div><div className="relative w-full md:w-80" ref={pegawaiDropdownRef}><Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" /><input value={searchPegawai} onChange={event => { setSearchPegawai(event.target.value); setShowPegawaiDropdown(true); }} onFocus={() => setShowPegawaiDropdown(true)} placeholder="Cari nama, NIP, atau jabatan..." className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-14 py-2 text-xs font-bold" />{selectedPegawai && <button type="button" onClick={() => { setSelectedPegawai(null); setSearchPegawai(''); }} className="absolute right-3 top-2 text-[10px] font-bold text-rose-500">Reset</button>}{showPegawaiDropdown && <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">{filteredPegawai.length === 0 && <div className="p-3 text-center text-slate-400 text-xs">{loadingPegawai ? 'Memuat data pegawai...' : 'Pegawai tidak ditemukan.'}</div>}{filteredPegawai.slice(0, 10).map((item: any) => <button key={item.id} type="button" onClick={() => { setSelectedPegawai(item); setSearchPegawai(''); setShowPegawaiDropdown(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700"><span className="block text-xs font-bold">{item.nama}</span><span className="block text-[10px] text-slate-400">NIP: {item.nip || '-'}{(item.jabatan || item.nama_jabatan) ? ` • ${item.jabatan || item.nama_jabatan}` : ''}</span>{item.nama_instansi && <span className="block text-[10px] text-slate-400 truncate">{item.nama_instansi}</span>}</button>)}</div>}</div></div></div> : <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl"><p className="text-xs font-bold">{pegawai.nama}</p><p className="text-xs text-slate-500">{pegawai.nip}</p></div>}
       <div ref={jenisDropdownRef}><label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Jenis Izin / Cuti <span className="text-red-500">*</span></label><button type="button" onClick={() => setJenisDropdownOpen(value => !value)} disabled={loadingJenis} className="w-full flex items-center justify-between bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 text-sm text-left"><span>{loadingJenis ? 'Memuat jenis izin...' : selectedJenisNama || 'Pilih jenis izin / cuti'}</span>{loadingJenis ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronDown className="w-4 h-4" />}</button>{jenisDropdownOpen && <div className="mt-1 max-h-56 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl">{jenisIzinList.map(item => <button key={item.id} type="button" onClick={() => { setForm(prev => ({ ...prev, id_jenis_ijin_cuti: item.id })); setJenisDropdownOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 dark:hover:bg-slate-700">{item.nama}</button>)}</div>}</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><DatePicker label="Tanggal Mulai *" value={form.tgl_mulai} onChange={value => setForm(prev => ({ ...prev, tgl_mulai: value }))} /><DatePicker label="Tanggal Selesai *" value={form.tgl_selesai} onChange={value => setForm(prev => ({ ...prev, tgl_selesai: value }))} /></div>
       <div><label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan / Alasan <span className="text-red-500">*</span></label><textarea rows={4} value={form.keterangan} onChange={event => setForm(prev => ({ ...prev, keterangan: event.target.value }))} className="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 text-sm resize-none" placeholder="Tulis alasan / keterangan pengajuan izin..." /></div>
@@ -285,7 +272,7 @@ export default function Izin() {
 
   // Boleh cari pegawai lain jika admin atau permission allowSearchIzin aktif
   const canSearchIzin = userRole === 'admin' || tabPermissions.allowSearchIzin;
-  const pegawaiList = useLazyPegawaiList(canSearchIzin);
+  const { pegawaiList, loadingPegawai } = usePegawaiList(canSearchIzin);
 
   const {
     selectedPegawai,
@@ -308,6 +295,7 @@ export default function Izin() {
   const [visibleCount, setVisibleCount] = useState(50);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
 
   // Hook up back button to close lightbox
   useBackButton(() => {
@@ -326,7 +314,8 @@ export default function Izin() {
 
   const handleDeleteIzin = async (item: any) => {
     const id = item?.id || item?.id_ijin || item?.id_izin || item?.id_cuti;
-    if (!id) { alert('ID izin tidak ditemukan, tidak bisa menghapus.'); return; }
+    if (!id) { setActionError('ID izin tidak ditemukan, tidak bisa menghapus.'); return; }
+    setActionError('');
     setDeletingId(String(id));
     try {
       // coba beberapa endpoint yang umum
@@ -345,13 +334,14 @@ export default function Izin() {
       setData(prev => (prev || []).filter((x: any) => String(x?.id || x?.id_ijin || x?.id_izin || x?.id_cuti) !== String(id)));
       setConfirmDeleteId(null);
     } catch (e: any) {
-      alert(e?.message || 'Gagal menghapus izin.');
+      setActionError(e?.message || 'Gagal menghapus izin.');
     } finally {
       setDeletingId(null);
     }
   };
 
   const fetchIzin = async () => {
+    setActionError('');
     setLoading(true);
     setError('');
     setData(null);
@@ -386,7 +376,7 @@ export default function Izin() {
   }, [pegawai?.id, config.idPegawai, canHistory]);
 
   if (!pegawai) {
-    return null; // App.tsx will auto-redirect to tabLogin
+    return <ServerDataNotice message="Menu Izin/Cuti membutuhkan data pegawai dari server. Buka Beranda agar sesi server termuat, lalu coba buka menu ini lagi." />;
   }
 
   return (
@@ -498,7 +488,7 @@ export default function Izin() {
               <div className="absolute right-0 left-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-[70] divide-y divide-slate-100 dark:divide-slate-700/50 custom-scrollbar">
                 {filteredPegawai.length === 0 ? (
                   <div className="p-3 text-center text-slate-400 text-xs">
-                    Pegawai tidak ditemukan.
+                    {loadingPegawai ? 'Memuat data pegawai...' : 'Pegawai tidak ditemukan.'}
                   </div>
                 ) : (
                   filteredPegawai.slice(0, 10).map((p: any) => (
@@ -550,10 +540,10 @@ export default function Izin() {
         <Search className="w-5 h-5" /> {loading ? 'Menarik Data...' : 'Tarik History Izin'}
       </button>
 
-      {error && (
-        <div className="mt-4 p-4 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20 font-medium text-sm rounded-xl flex items-start gap-3">
+      {(error || actionError) && (
+        <div role="alert" className="mt-4 p-4 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20 font-medium text-sm rounded-xl flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 shrink-0" />
-          <span className="leading-relaxed">{error}</span>
+          <span className="leading-relaxed">{actionError || error}</span>
         </div>
       )}
 
@@ -608,7 +598,7 @@ export default function Izin() {
                           <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 rounded-md border border-slate-300 dark:border-slate-600 text-[10px] font-semibold">Batal</button>
                         </div>
                       ) : (
-                        <button type="button" onClick={() => { if (!realId) { alert('ID izin tidak ditemukan pada data ini.'); return; } setConfirmDeleteId(rowId); }} className="px-2 py-1 rounded-md border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-900/20 text-[10px] font-semibold">Hapus</button>
+                        <button type="button" onClick={() => { if (!realId) { setActionError('ID izin tidak ditemukan pada data ini.'); return; } setConfirmDeleteId(rowId); }} className="px-2 py-1 rounded-md border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-900/20 text-[10px] font-semibold">Hapus</button>
                       ); })()}
                     </td>
                   </tr>

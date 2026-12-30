@@ -5,6 +5,7 @@ import { createServer as createViteServer } from "vite";
 import cors from "cors";
 import https from "https";
 import { URL as NodeURL } from "url";
+import authHandler from "../../api/auth";
 
 // IP/base URL server absensi — bisa di-override lewat env variable
 const ABSENSI_BASE_HOST = process.env.ABSENSI_BASE_HOST || '103.109.206.102';
@@ -15,6 +16,9 @@ const PRESENSI_DIRECT_IP = process.env.PRESENSI_DIRECT_IP || '103.109.206.102';
 
 // Regex: tanggal YYYY-MM-DD
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Kode error saat koneksi belum terbentuk (request pasti belum sampai ke server).
+const NOT_CONNECTED_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
 
 /**
  * Melakukan HTTPS GET langsung ke IP server (bypass Cloudflare/DNS),
@@ -57,6 +61,9 @@ function httpsGetDirect(
 }
 
 async function startServer() {
+  // Vercel mengisi env sendiri; di server lokal baca .env (tanpa menimpa env yang sudah ada).
+  try { process.loadEnvFile('.env'); } catch { /* .env opsional */ }
+
   const app = express();
   const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
@@ -69,19 +76,22 @@ async function startServer() {
     .map(o => o.trim())
     .filter(Boolean);
 
-  app.use(cors({
-    origin: (origin, callback) => {
-      // Izinkan requests tanpa origin (server-to-server, curl, Electron, dll)
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      callback(new Error(`CORS: origin "${origin}" tidak diizinkan`));
-    },
-    methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+  app.use(cors((req, callback) => {
+    const origin = req.headers.origin;
+    // Browser mengirim Origin juga untuk asset <script type="module"> milik app sendiri,
+    // jadi same-origin harus selalu lolos di port/domain mana pun.
+    const isSameOrigin = !!origin && URL.canParse(origin) && new URL(origin).host === req.headers.host;
+    // Tanpa origin = server-to-server, curl, Electron, dll.
+    if (origin && !isSameOrigin && !allowedOrigins.includes(origin)) {
+      return callback(new Error(`CORS: origin "${origin}" tidak diizinkan`));
+    }
+    callback(null, { origin: true, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] });
   }));
 
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+  app.post('/api/auth', authHandler);
 
   const USER_AGENTS = [
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -148,8 +158,12 @@ async function startServer() {
       } catch (err: any) {
         clearTimeout(id);
         const isTimeout = err.name === 'AbortError';
-        
-        if (attempt === retries) {
+        // POST/PUT/DELETE bisa sudah diproses server pusat walau respons gagal diterima.
+        // Ulangi hanya bila koneksi memang belum pernah terbentuk, agar data tidak ganda.
+        const isRead = ['GET', 'HEAD'].includes(String(options.method || 'GET').toUpperCase());
+        const canRetry = isRead || NOT_CONNECTED_CODES.has(err?.cause?.code);
+
+        if (attempt === retries || !canRetry) {
           if (isTimeout) {
             throw new Error(`Timeout ${timeoutMs}ms saat menghubungi server pusat. Silakan coba lagi.`);
           }
@@ -164,7 +178,10 @@ async function startServer() {
 
   app.post("/api/proxy", async (req, res) => {
     try {
-      const { endpoint, payload } = req.body;
+      const { endpoint, payload } = req.body || {};
+      if (typeof endpoint !== 'string' || !endpoint.startsWith('/')) {
+        return res.status(400).json({ error: 'endpoint tidak valid' });
+      }
       const url = `${ABSENSI_API_URL}${endpoint}`;
       
       const params = new URLSearchParams();
@@ -459,11 +476,13 @@ async function startServer() {
       if (start && !DATE_RE.test(start)) return res.status(400).json({ error: 'Format dateStart tidak valid (YYYY-MM-DD).' });
       if (end   && !DATE_RE.test(end))   return res.status(400).json({ error: 'Format dateEnd tidak valid (YYYY-MM-DD).' });
 
-      const finalStart = start || new Date().toISOString().split('T')[0];
-      const finalEnd   = end   || new Date().toISOString().split('T')[0];
+      const todayWIB = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const finalStart = start || todayWIB;
+      const finalEnd   = end   || todayWIB;
 
-      const requestedPage = Math.max(1, parseInt(String(page || '1'), 10));
-      const s = Math.min(100, Math.max(1, parseInt(String(size || '10'), 10)));
+      const requestedPage = Math.max(1, parseInt(String(page || '1'), 10) || 1);
+      // UI mengirim 999999 untuk opsi "Semua baris".
+      const s = Math.min(999999, Math.max(1, parseInt(String(size || '10'), 10) || 10));
 
       // Strip karakter berbahaya dari string filter
       const stripDanger = (v: unknown) => String(v || '').replace(/[^a-zA-Z0-9 ._-]/g, '').trim();
@@ -512,9 +531,17 @@ async function startServer() {
 
   app.get("/api/report-pdf", async (req, res) => {
     try {
-      const { reportType, idp, idu, t1, t2, status, format } = req.query;
-      
+      const { reportType, format } = req.query;
       const fileExt = format === 'xls' ? 'xls' : 'pdf';
+      // Nilai ini masuk ke URL server pusat dan nama file: validasi tanggal, encode sisanya.
+      const t1 = String(req.query.t1 || '');
+      const t2 = String(req.query.t2 || '');
+      if (!DATE_RE.test(t1) || !DATE_RE.test(t2)) {
+        return res.status(400).json({ error: 'Format tanggal laporan tidak valid (YYYY-MM-DD).' });
+      }
+      const idp = encodeURIComponent(String(req.query.idp || ''));
+      const idu = encodeURIComponent(String(req.query.idu || ''));
+      const status = encodeURIComponent(String(req.query.status || ''));
       
       let targetUrl = '';
       if (reportType === 'per-pegawai') {
@@ -611,6 +638,11 @@ async function startServer() {
       let fallbackUrl = '';
 
       if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
+        // Cegah proxy dipakai mengakses host lain (SSRF ke jaringan internal).
+        const allowedHosts = new Set(['presensi.ponorogo.go.id', ABSENSI_BASE_HOST, PRESENSI_DIRECT_IP]);
+        if (!URL.canParse(cleanPath) || !allowedHosts.has(new URL(cleanPath).hostname)) {
+          return res.status(400).json({ error: 'Host gambar tidak diizinkan.' });
+        }
         primaryUrl = cleanPath;
       } else {
         const port8087Url = `${ABSENSI_IMG_URL}${cleanPath}`;

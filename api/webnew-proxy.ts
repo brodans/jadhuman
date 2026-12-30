@@ -17,12 +17,14 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { path, method, payload, token, params, fileBase64, fileName, fileContentType, fieldName } = req.body || {};
+    const { path, method, payload, token, params, fileBase64, fileName, fileContentType, fieldName, base: apiBase } = req.body || {};
     if (!path || typeof path !== 'string' || !path.startsWith('/')) {
       return res.status(400).json({ error: 'path tidak valid' });
     }
 
-    const base = 'https://presensi.ponorogo.go.id/web-new/api';
+    const base = apiBase === 'old'
+      ? 'https://presensi.ponorogo.go.id/api'
+      : 'https://presensi.ponorogo.go.id/web-new/api';
     const url = new URL(base + path);
     if (params && typeof params === 'object') {
       for (const [k, v] of Object.entries(params)) {
@@ -37,7 +39,18 @@ export default async function handler(req: any, res: any) {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     };
     if (token && typeof token === 'string') {
-      headers['Authorization'] = `Bearer ${token}`;
+      const cleanToken = token.replace(/^Bearer\s+/i, '').trim();
+      headers['Authorization'] = `Bearer ${cleanToken}`;
+      // Compatibility with web-new deployments that do not read Authorization.
+      headers['X-Access-Token'] = cleanToken;
+      headers['X-Auth-Token'] = cleanToken;
+      headers['X-Token'] = cleanToken;
+      headers['Access-Token'] = cleanToken;
+      headers['access-token'] = cleanToken;
+      headers['Token'] = cleanToken;
+      // web-new's browser client also sends these cookie names on protected calls.
+      const userCookie = JSON.stringify({ username: 'web-admin', jenisUser: 'WEB', active: true });
+      headers.Cookie = `presensi_new_token=${encodeURIComponent(cleanToken)}; presensi_new_token_user=${encodeURIComponent(userCookie)}`;
     }
 
     const upperMethod = String(method || 'GET').toUpperCase();

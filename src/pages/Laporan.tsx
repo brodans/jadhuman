@@ -5,9 +5,8 @@ import DatePicker from '../components/ui/DatePicker';
 import Select from '../components/ui/Select';
 import { getTodayWIB } from '../lib/dateFormatter';
 import ServerDataNotice from '../components/ServerDataNotice';
-import { loadOpdList } from '../data/opd';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
-import { loadPegawaiSearchList } from '../lib/pegawaiData';
+import { useOpdList, usePegawaiList } from '../hooks/useStaticData';
 
 interface PegawaiSelection {
   id: string;
@@ -66,8 +65,7 @@ export default function Laporan() {
   const [dateEnd, setDateEnd] = useState(() => getTodayWIB());
   
   // Pegawai Selection state
-  const [pegawaiList, setPegawaiList] = useState<PegawaiSelection[]>([]);
-  const [loadingPegawai, setLoadingPegawai] = useState(false);
+  const { pegawaiList, loadingPegawai }: { pegawaiList: PegawaiSelection[]; loadingPegawai: boolean } = usePegawaiList();
   const {
     selectedPegawai,
     setSelectedPegawai,
@@ -80,7 +78,7 @@ export default function Laporan() {
   } = usePegawaiSearch(pegawaiList);
 
   // Instansi Selection state
-  const [instansiList, setInstansiList] = useState<InstansiSelection[]>([]);
+  const instansiList: InstansiSelection[] = useOpdList();
   const [selectedInstansi, setSelectedInstansi] = useState<InstansiSelection | null>(null);
   const [searchInstansi, setSearchInstansi] = useState('');
   const [showInstansiDropdown, setShowInstansiDropdown] = useState(false);
@@ -105,8 +103,6 @@ export default function Laporan() {
     }
     setReportModalOpen(false);
     setReportModalFullscreen(false);
-    setPdfLoading(false);
-    setPdfLoadError(false);
     setPdfLoading(false);
     setPdfLoadError(false);
   };
@@ -159,57 +155,19 @@ export default function Laporan() {
     }
   }, [reportType]);
 
-  // Load employee database and extract unique instansi
+  // Pilih otomatis pegawai yang sedang login
   useEffect(() => {
-    let cancelled = false;
+    const loggedIn = config.idPegawai && pegawaiList.find(p => p.id === config.idPegawai);
+    if (loggedIn) setSelectedPegawai(loggedIn);
+  }, [pegawaiList, config.idPegawai, setSelectedPegawai]);
 
-    const loadData = async () => {
-      try {
-        setLoadingPegawai(true);
-        const pegawaiSearchList = await loadPegawaiSearchList();
-        if (cancelled) return;
-        setPegawaiList(pegawaiSearchList);
-
-        // Pre-select logged-in employee if exists
-        if (config.idPegawai) {
-          const loggedIn = pegawaiSearchList.find((p: any) => p.id === config.idPegawai);
-          if (loggedIn) {
-            setSelectedPegawai(loggedIn);
-          }
-        }
-
-        const opd = await loadOpdList();
-        const listInstansi: InstansiSelection[] = opd.map((item: any) => ({
-          kode: item.kode,
-          nama: item.nama
-        }));
-
-        setInstansiList(listInstansi);
-
-        // Pre-select current instansi of logged-in employee
-        const userInstCode = config.kodeInstansi || config.kodeUnor;
-        if (userInstCode) {
-          const found = listInstansi.find(i => i.kode === userInstCode);
-          if (found) {
-            setSelectedInstansi(found);
-            setManualInstansiId(found.kode);
-          } else {
-            setManualInstansiId(userInstCode);
-          }
-        } else {
-          setManualInstansiId('5.19.00.00.00');
-        }
-
-      } catch (err) {
-        console.error("Error preparing report lists:", err);
-      } finally {
-        if (!cancelled) setLoadingPegawai(false);
-      }
-    };
-
-    void loadData();
-    return () => { cancelled = true; };
-  }, [config.idPegawai, config.kodeInstansi, config.kodeUnor]);
+  // Pilih otomatis instansi pegawai yang sedang login
+  useEffect(() => {
+    const kode = config.kodeInstansi || config.kodeUnor;
+    const found = instansiList.find(i => i.kode === kode);
+    if (found) setSelectedInstansi(found);
+    setManualInstansiId(kode || '5.19.00.00.00');
+  }, [instansiList, config.kodeInstansi, config.kodeUnor]);
 
   // Filter lists based on search
   const filteredInstansi = instansiList.filter(i => 
@@ -266,11 +224,6 @@ export default function Laporan() {
         setPdfLoadError(false);
         setReportModalOpen(true);
       }
-
-      const reqPayload: Record<string, string> = {};
-      params.forEach((value, key) => {
-        reqPayload[key] = value;
-      });
     } catch (err: any) {
       setError(err.message || 'Terjadi kesalahan saat memformulasikan report.');
     } finally {

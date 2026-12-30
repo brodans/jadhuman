@@ -14,7 +14,7 @@ import { db } from '../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useBackButton } from '../hooks/useBackButton';
 import { encryptPayload, decryptPayload } from '../lib/encryption';
-import { loadPegawaiDatabase, loadPegawaiSearchList } from '../lib/pegawaiData';
+import { loadPegawaiDatabase, pegawaiSearchData } from '../lib/pegawaiData';
 import { getServerLoginCache, setServerLoginCache, updateServerLoginCacheFoto } from '../lib/cacheManager';
 
 const sanitizeText = (text?: string): string => {
@@ -173,7 +173,7 @@ export default function LoginServer() {
   }, [canEdit, pegawai]);
 
   const loadPegawaiIndex = async () => {
-    if (!pegawaiIndexRef.current) pegawaiIndexRef.current = await loadPegawaiSearchList();
+    if (!pegawaiIndexRef.current) pegawaiIndexRef.current = await pegawaiSearchData.load();
     return pegawaiIndexRef.current;
   };
 
@@ -258,7 +258,8 @@ export default function LoginServer() {
     setLoading(true);
     setLoginOutput(null);
     let resolvedUsername = userToLogin;
-    const pegawaiIndex = (await loadPegawaiIndex()) ?? [];
+    // Daftar pegawai hanya perlu bila yang diketik adalah nama, bukan NIP.
+    const pegawaiIndex = /^\d+$/.test(userToLogin) ? [] : (await loadPegawaiIndex()) ?? [];
     if (pegawaiIndex.length > 0) {
       const matched = pegawaiIndex.find((p: any) => (p.nama || '').toLowerCase() === String(userToLogin).toLowerCase() || (p.nip || '') === userToLogin);
       if (matched?.nip) resolvedUsername = matched.nip;
@@ -268,10 +269,8 @@ export default function LoginServer() {
       if (data.success) {
         setPegawai({ ...data, password: passToLogin });
         // Simpan nomor review (message) agar bisa dipakai ulang dari database sendiri.
-        const jadhumanUsername = currentUser?.username ?? 'default_admin';
-        if (data?.message) {
-          const docKey = `login_${jadhumanUsername.replace(/[^a-zA-Z0-9_]/g, '_')}`;
-          setDoc(doc(db, 'settings', docKey), { review_nomor: String(data.message) }, { merge: true }).catch(() => {});
+        if (data?.message && currentUser) {
+          setDoc(doc(db, 'jadhuman_server_logins', currentUser.id), { review_nomor: String(data.message) }, { merge: true }).catch(() => {});
         }
         setConfig((prev: any) => {
           const newConfig = {
@@ -290,9 +289,8 @@ export default function LoginServer() {
             pegawai: { ...data, password: passToLogin },
             config: { idPegawai: newConfig.idPegawai, deviceId: newConfig.deviceId, latitude: newConfig.latitude, longitude: newConfig.longitude, idLokasi: newConfig.idLokasi, kodeInstansi: newConfig.kodeInstansi, kodeUnor: newConfig.kodeUnor },
           });
-          const docKey = `login_${jadhumanUsername.replace(/[^a-zA-Z0-9_]/g, '_')}`;
           const encryptedStr = encryptPayload({ username: userToLogin, password: passToLogin, timestamp: new Date().toISOString(), idPegawai: newConfig.idPegawai, deviceId: newConfig.deviceId, latitude: newConfig.latitude, longitude: newConfig.longitude, idLokasi: newConfig.idLokasi, kodeInstansi: newConfig.kodeInstansi, kodeUnor: newConfig.kodeUnor, message: data?.message || '' });
-          setDoc(doc(db, 'settings', docKey), { encrypted: encryptedStr }, { merge: true }).catch(() => {});
+          if (currentUser) setDoc(doc(db, 'jadhuman_server_logins', currentUser.id), { encrypted: encryptedStr }, { merge: true }).catch(() => {});
           return newConfig;
         });
         setPwdNow(passToLogin);
@@ -382,8 +380,8 @@ export default function LoginServer() {
           autoLoginAttempted.current = true;
           return;
         }
-        const docKey = `login_${jadhumanUsername.replace(/[^a-zA-Z0-9_]/g, '_')}`;
-        const docSnap = await getDoc(doc(db, 'settings', docKey));
+        if (!currentUser) return;
+        const docSnap = await getDoc(doc(db, 'jadhuman_server_logins', currentUser.id));
         if (!docSnap.exists()) { setIsAutoLoginRunning(false); return; }
         const storedRaw: any = docSnap.data();
         let stored: Record<string, any> = storedRaw;

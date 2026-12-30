@@ -40,7 +40,8 @@ export const sendRequest = async (
     else options.signal.addEventListener('abort', onAbort, { once: true });
   }
   
-  let response;
+  let response: Response;
+  let responseText: string;
   try {
     response = await fetch(url, {
       method: "POST",
@@ -50,6 +51,7 @@ export const sendRequest = async (
       body: JSON.stringify({ endpoint, payload }),
       signal: controller.signal,
     });
+    responseText = await response.text();
   } catch (fetchErr: any) {
     const isAbort = fetchErr?.name === 'AbortError';
     const isTimeout = isAbort && !options.signal?.aborted;
@@ -68,8 +70,6 @@ export const sendRequest = async (
     clearTimeout(timer);
     if (options.signal) options.signal.removeEventListener('abort', onAbort);
   }
-
-  const responseText = await response.text();
 
   if (!response.ok) {
     // Attempt to parse JSON error message from the response text

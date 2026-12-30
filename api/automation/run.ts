@@ -16,7 +16,12 @@ export default async function handler(req: any, res: any) {
   const headerSecret = String(req.headers?.['x-automation-secret'] || '');
   const querySecret = String(req.query?.secret || '');
 
-  if (secret) {
+  // Fail closed: a missing secret must never expose a privileged automation runner.
+  if (!secret) {
+    res.status(503).json({ ok: false, error: 'Automation runner belum dikonfigurasi secara aman.' });
+    return;
+  }
+  {
     const ok = auth === `Bearer ${secret}` || headerSecret === secret || querySecret === secret;
     if (!ok) {
       res.status(401).json({ ok: false, error: 'Unauthorized' });

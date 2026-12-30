@@ -28,13 +28,19 @@ export default function Select({ value, onChange, options, placeholder = 'Pilih.
     const btn = btnRef.current;
     if (!btn) return;
     const r = btn.getBoundingClientRect();
-    const menuH = 280;
-    const spaceBelow = window.innerHeight - r.bottom - 8;
-    const spaceAbove = r.top - 8;
-    const openUp = spaceBelow < 200 && spaceAbove > spaceBelow;
+    const margin = 8;
+    const gap = 0;
+    // Measure the rendered menu when available so its edge always sits exactly
+    // against the trigger, even when the number of options changes.
+    const menuH = menuRef.current?.getBoundingClientRect().height || 280;
+    const maxH = Math.max(120, window.innerHeight - margin * 2);
+    const spaceBelow = window.innerHeight - r.bottom - margin;
+    const spaceAbove = r.top - margin;
+    const openUp = spaceBelow < menuH && spaceAbove > spaceBelow;
+    const height = Math.min(menuH, maxH);
     setPos({
-      top: openUp ? Math.max(8, r.top - Math.min(menuH, spaceAbove) - 4) : r.bottom + 4,
-      left: Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - r.width - 8)),
+      top: openUp ? Math.max(margin, r.top - gap - height) : Math.min(r.bottom + gap, window.innerHeight - margin - height),
+      left: Math.min(Math.max(margin, r.left), Math.max(margin, window.innerWidth - r.width - margin)),
       width: r.width,
       openUp,
     });
@@ -43,9 +49,11 @@ export default function Select({ value, onChange, options, placeholder = 'Pilih.
   useLayoutEffect(() => {
     if (!open) return;
     updatePos();
+    const measure = requestAnimationFrame(updatePos);
     window.addEventListener('resize', updatePos);
     window.addEventListener('scroll', updatePos, true);
     return () => {
+      cancelAnimationFrame(measure);
       window.removeEventListener('resize', updatePos);
       window.removeEventListener('scroll', updatePos, true);
     };
@@ -87,7 +95,7 @@ export default function Select({ value, onChange, options, placeholder = 'Pilih.
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: pos.openUp ? 4 : -4, scale: 0.98 }}
               transition={{ duration: 0.15 }}
-              style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, zIndex: 1200 }}
+              style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, maxHeight: 'calc(100vh - 16px)', zIndex: 1200 }}
               className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl overflow-hidden"
             >
               {searchable && (

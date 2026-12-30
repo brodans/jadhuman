@@ -56,10 +56,11 @@ export default function Database() {
     return () => { cancelled = true; };
   }, [loadAttempt]);
 
-  // Preload biodata agar modal terbuka cepat
+  // Preload biodata (besar) setelah daftar pegawai siap, agar tidak berebut koneksi.
   useEffect(() => {
+    if (pegawaiDatabase.length === 0) return;
     import('../data/database').then(m => m.loadBiodata()).catch(() => {});
-  }, []);
+  }, [pegawaiDatabase.length]);
 
   const simplifiedPegawai = useMemo(() => pegawaiDatabase.map((item: any) => {
     const instansi = item?.instansi || '';

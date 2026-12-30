@@ -1,3 +1,4 @@
+import { createStaticData } from '../lib/staticData';
 interface PasanganRecord {
   nama: string;
   status?: string;
@@ -58,8 +59,6 @@ export interface BiodataRecord {
   riwayat_skp?: Record<string, string>[];
 }
 
-let biodataCache: Record<string, BiodataRecord> | null = null;
-let biodataPromise: Promise<Record<string, BiodataRecord>> | null = null;
 
 function resolveRefs(v: any, table: string[]): any {
   if (v == null) return v;
@@ -102,25 +101,13 @@ function decodeBiodata(data: any): Record<string, BiodataRecord> {
   return {};
 }
 
-export async function loadBiodata(): Promise<Record<string, BiodataRecord>> {
-  if (biodataCache) return biodataCache;
-  if (!biodataPromise) {
-    biodataPromise = fetch('/data/biodata.json')
-      .then(r => {
-        if (!r.ok) throw new Error('Gagal memuat biodata: ' + r.status);
-        return r.json();
-      })
-      .then((data: any) => {
-        biodataCache = decodeBiodata(data);
-        return biodataCache;
-      })
-      .catch(err => {
-        biodataPromise = null;
-        throw err;
-      });
-  }
-  return biodataPromise;
-}
+const biodataData = createStaticData('/data/biodata.json', raw => {
+  const data = decodeBiodata(raw);
+  if (Object.keys(data).length === 0) throw new Error('Biodata kosong atau tidak valid.');
+  return data;
+});
+
+export const loadBiodata = biodataData.load;
 
 export async function getBiodataByNip(nip: string): Promise<BiodataRecord | null> {
   const data = await loadBiodata();

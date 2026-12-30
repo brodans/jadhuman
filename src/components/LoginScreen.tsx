@@ -4,13 +4,10 @@ import {
   Eye, EyeOff, Clock, CheckCircle2,
   Sun, Moon, User, ShieldAlert,
 } from 'lucide-react';
-import { verifyPinLayered, decryptAppCredential } from '../lib/encryption';
-import { db } from '../lib/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { verifyUserPassword, sanitizeString, DEFAULT_ADMIN_PERMISSIONS } from '../lib/userManager';
-import type { UserAccountSafe, TabPermissions } from '../lib/userManager';
+import { LoginBlockedError, signInWithUsername } from '../lib/auth';
+import { sanitizeString } from '../lib/userManager';
 import { useAppContext } from '../context/AppContext';
-import { createAdminUserAccount, clearSessionByRole } from '../lib/sessionManager';
+import { clearSessionByRole } from '../lib/sessionManager';
 import AppLogo from './ui/AppLogo';
 import PullToRefresh from './PullToRefresh';
 
@@ -20,7 +17,7 @@ interface LoginScreenProps {
   toggleDarkMode: () => void;
 }
 
-// ─── Rate limiting (persisted multi-layer: localStorage + cookie + Firestore) ───
+// ─── Rate limiting di perangkat (localStorage + cookie). Batas utamanya ada di Firebase Auth. ───
 const MAX_ATTEMPTS      = 5;
 const BASE_COOLDOWN_MS  = 5 * 60 * 1000;
 const MAX_COOLDOWN_MS   = 60 * 60 * 1000;
@@ -33,34 +30,6 @@ const LS_LOCK_LEVEL     = 'jadhuman_lock_level';
 const CK_GUARD          = 'jdh_gd';
 
 type GuardState = { attempts: number; cooldownUntil: number; lockLevel: number };
-
-function fnv1a(input: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
-}
-
-function getDeviceGuardId(): string {
-  try {
-    const nav = window.navigator as any;
-    const parts = [
-      nav.userAgent || '',
-      nav.language || '',
-      String(nav.hardwareConcurrency || ''),
-      String(nav.platform || ''),
-      String(screen?.width || ''),
-      String(screen?.height || ''),
-      String(screen?.colorDepth || ''),
-      String(new Date().getTimezoneOffset()),
-    ].join('|');
-    return `g_${fnv1a(parts)}${fnv1a(parts.split('').reverse().join(''))}`;
-  } catch {
-    return 'g_fallback';
-  }
-}
 
 function readCookie(name: string): string | null {
   try {
@@ -119,6 +88,12 @@ function pickStricterGuard(...items: Array<GuardState | null | undefined>): Guar
   return best;
 }
 
+/** Hitungan gagal hanya direset setelah masa kunci lewat, bukan setiap halaman dimuat ulang. */
+function remainingAttempts(guard: GuardState): number {
+  if (guard.cooldownUntil > Date.now()) return Math.max(guard.attempts, MAX_ATTEMPTS);
+  return guard.cooldownUntil > 0 ? 0 : guard.attempts;
+}
+
 function persistGuardLocal(guard: GuardState) {
   try {
     localStorage.setItem(LS_ATTEMPTS, String(guard.attempts));
@@ -137,37 +112,6 @@ function clearGuardLocal() {
     localStorage.removeItem(LS_LOCK_LEVEL);
   } catch { /* ignore */ }
   clearCookie(CK_GUARD);
-}
-
-async function readGuardRemote(deviceId: string): Promise<GuardState | null> {
-  try {
-    const snap = await getDoc(doc(db, 'settings', `login_guard_${deviceId}`));
-    if (!snap.exists()) return null;
-    return parseGuard(JSON.stringify(snap.data()));
-  } catch { return null; }
-}
-
-async function persistGuardRemote(deviceId: string, guard: GuardState): Promise<void> {
-  try {
-    await setDoc(doc(db, 'settings', `login_guard_${deviceId}`), {
-      attempts: guard.attempts,
-      cooldownUntil: guard.cooldownUntil,
-      lockLevel: guard.lockLevel,
-      updatedAt: Date.now(),
-      ua: String(navigator?.userAgent || '').slice(0, 160),
-    }, { merge: true });
-  } catch { /* ignore */ }
-}
-
-async function clearGuardRemote(deviceId: string): Promise<void> {
-  try {
-    await setDoc(doc(db, 'settings', `login_guard_${deviceId}`), {
-      attempts: 0,
-      cooldownUntil: 0,
-      lockLevel: 0,
-      updatedAt: Date.now(),
-    }, { merge: true });
-  } catch { /* ignore */ }
 }
 
 function nextCooldownMs(lockLevel: number): number {
@@ -261,7 +205,7 @@ const cleanInputClass =
 
 // ─── Main Component ──────────────────────────────────────────────
 export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: LoginScreenProps) {
-  const { setCurrentUser, setTabPermissions } = useAppContext();
+  const { setCurrentUser } = useAppContext();
 
   const [state, dispatch] = useReducer(authReducer, {
     status: 'IDLE', username: '', pin: '',
@@ -271,18 +215,14 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const [showPin, setShowPin] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const authInFlight = useRef(false);
-  const guardIdRef = useRef<string>(getDeviceGuardId());
-  const guardReadyRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    const guardId = guardIdRef.current;
-
-    // 1) Synchronous local guard (localStorage + cookie) so refresh/clear-cache-resistance is immediate.
+    // Synchronous local guard (localStorage + cookie) so refresh/clear-cache-resistance is immediate.
     const localGuard = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
     if (localGuard.cooldownUntil > Date.now() || localGuard.attempts > 0 || localGuard.lockLevel > 0) {
       // Normalize expired cooldown but keep lockLevel for escalation.
       const normalized: GuardState = {
-        attempts: localGuard.cooldownUntil > Date.now() ? Math.max(localGuard.attempts, MAX_ATTEMPTS) : 0,
+        attempts: remainingAttempts(localGuard),
         cooldownUntil: localGuard.cooldownUntil > Date.now() ? localGuard.cooldownUntil : 0,
         lockLevel: localGuard.lockLevel,
       };
@@ -299,44 +239,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     } else {
       clearGuardLocal();
     }
-
-    // 2) Remote guard (Firestore) - survives full browser data clear.
-    let cancelled = false;
-    guardReadyRef.current = (async () => {
-      const remote = await readGuardRemote(guardId);
-      if (cancelled) return;
-      if (!remote) {
-        // No remote record yet: if local says locked, push it to remote.
-        const localNow = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
-        if (localNow.cooldownUntil > Date.now() || localNow.lockLevel > 0) {
-          void persistGuardRemote(guardId, localNow);
-        }
-        return;
-      }
-      const localNow = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
-      const merged = pickStricterGuard(localNow, remote);
-      const normalized: GuardState = {
-        attempts: merged.cooldownUntil > Date.now() ? Math.max(merged.attempts, MAX_ATTEMPTS) : 0,
-        cooldownUntil: merged.cooldownUntil > Date.now() ? merged.cooldownUntil : 0,
-        lockLevel: merged.lockLevel,
-      };
-      persistGuardLocal(normalized);
-      // Sync back if remote was weaker (keeps server authoritative/strict)
-      if ((remote.cooldownUntil || 0) < normalized.cooldownUntil || (remote.lockLevel || 0) < normalized.lockLevel || (remote.attempts || 0) < normalized.attempts) {
-        void persistGuardRemote(guardId, normalized);
-      }
-      dispatch({
-        type: 'APPLY_GUARD',
-        payload: {
-          attempts: normalized.attempts,
-          cooldownUntil: normalized.cooldownUntil > Date.now() ? normalized.cooldownUntil : null,
-          lockLevel: normalized.lockLevel,
-          errorMsg: normalized.cooldownUntil > Date.now() ? 'Sistem terkunci sementara. Tunggu hitung mundur selesai.' : null,
-        },
-      });
-    })();
-
-    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -349,7 +251,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
           // Cooldown finished: clear attempts/cooldown but KEEP lockLevel for escalation.
           const next: GuardState = { attempts: 0, cooldownUntil: 0, lockLevel: state.lockLevel || 0 };
           persistGuardLocal(next);
-          void persistGuardRemote(guardIdRef.current, next);
           dispatch({ type: 'UPDATE_COOLDOWN', payload: { cooldownUntil: null, attempts: 0, lockLevel: next.lockLevel } });
         } else {
           setTimeLeft(rem);
@@ -371,10 +272,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     if (authInFlight.current) return;
 
     // Always re-check persisted guard (prevents bypass by clearing localStorage while page is open).
-    // Wait briefly for remote guard hydration so cleared-cache bypass can't slip in before Firestore responds.
-    try {
-      await Promise.race([guardReadyRef.current, new Promise((r) => setTimeout(r, 2500))]);
-    } catch { /* ignore */ }
     const localNow = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
     const activeLockUntil = Math.max(
       localNow.cooldownUntil || 0,
@@ -399,82 +296,35 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     const t0 = Date.now();
 
     try {
-      let authenticated = false;
-      let loginAsUser: UserAccountSafe | null = null;
-      let loginPermissions: TabPermissions = DEFAULT_ADMIN_PERMISSIONS;
-
-      const authRef = doc(db, 'settings', 'auth');
-      const authSnap = await getDoc(authRef);
-
-      if (authSnap.exists()) {
-        const data = authSnap.data();
-
-        const storedAdminUser = typeof data.adminUsername === 'string'
-          ? data.adminUsername.toLowerCase().trim()
-          : '';
-
-        const usernameOk = storedAdminUser
-          ? uname === storedAdminUser
-          : !uname;
-
-        if (usernameOk) {
-          if (data.pinEncrypted) {
-            try {
-              const dec = decryptAppCredential(data.pinEncrypted);
-              if (dec && dec === pass) authenticated = true;
-            } catch { /* ignore */ }
-          }
-          if (!authenticated && data.pinHash) {
-            if (verifyPinLayered(pass, data.pinHash)) authenticated = true;
-          }
-        }
-
-        if (authenticated) {
-          loginAsUser = null;
-          loginPermissions = DEFAULT_ADMIN_PERMISSIONS;
-        }
-      }
-
-      if (!authenticated && uname) {
-        const userSafe = await verifyUserPassword(uname, pass);
-        if (userSafe) {
-          authenticated = true;
-          loginAsUser = userSafe;
-          loginPermissions = userSafe.permissions;
-        }
-      }
+      const account = await signInWithUsername(uname, pass);
 
       const elapsed = Date.now() - t0;
       if (elapsed < MIN_AUTH_DELAY_MS) {
         await new Promise(r => setTimeout(r, MIN_AUTH_DELAY_MS - elapsed));
       }
 
-      if (authenticated) {
-        clearGuardLocal();
-        void clearGuardRemote(guardIdRef.current);
-
-        if (!loginAsUser) {
-          loginAsUser = createAdminUserAccount(uname || 'admin');
-        }
-
-        const oppositeRole = loginAsUser.role === 'admin' ? 'user' : 'admin';
-        clearSessionByRole(oppositeRole);
-
-        setCurrentUser(loginAsUser);
-        setTabPermissions(loginPermissions);
-        dispatch({ type: 'AUTH_SUCCESS' });
-        setTimeout(() => onLogin(), 900);
-      } else {
-        throw new Error('invalid_credentials');
-      }
-    } catch {
+      clearGuardLocal();
+      clearSessionByRole(account.role === 'admin' ? 'user' : 'admin');
+      setCurrentUser(account);
+      dispatch({ type: 'AUTH_SUCCESS' });
+      setTimeout(() => onLogin(), 900);
+    } catch (err: any) {
       const elapsed = Date.now() - t0;
       if (elapsed < MIN_AUTH_DELAY_MS) {
         await new Promise(r => setTimeout(r, MIN_AUTH_DELAY_MS - elapsed));
+      }
+
+      // Gangguan jaringan/Firestore bukan kredensial salah: jangan kurangi jatah percobaan.
+      if (err?.message !== 'invalid_credentials') {
+        console.error('Login gagal karena gangguan koneksi:', err);
+        dispatch({
+          type: 'AUTH_FAILED',
+          payload: { attempts: state.attempts, lockLevel: state.lockLevel, cooldownUntil: null, errorMsg: err instanceof LoginBlockedError ? err.message : 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.' },
+        });
+        return;
       }
 
       // Merge with persisted guard (in case local storage was cleared mid-session)
-      const guardId = guardIdRef.current;
       const persisted = pickStricterGuard(readLocalGuard(), parseGuard(readCookie(CK_GUARD)));
       const baseAttempts = Math.max(state.attempts, persisted.attempts || 0);
       const baseLockLevel = Math.max(state.lockLevel, persisted.lockLevel || 0);
@@ -484,7 +334,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
         const lockUntil = Date.now() + nextCooldownMs(baseLockLevel);
         const nextGuard: GuardState = { attempts: nextAttempts, cooldownUntil: lockUntil, lockLevel: baseLockLevel + 1 };
         persistGuardLocal(nextGuard);
-        void persistGuardRemote(guardId, nextGuard);
         dispatch({
           type: 'AUTH_FAILED',
           payload: {
@@ -497,7 +346,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
       } else {
         const nextGuard: GuardState = { attempts: nextAttempts, cooldownUntil: 0, lockLevel: baseLockLevel };
         persistGuardLocal(nextGuard);
-        void persistGuardRemote(guardId, nextGuard);
         dispatch({
           type: 'AUTH_FAILED',
           payload: {

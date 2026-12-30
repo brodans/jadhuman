@@ -9,6 +9,8 @@ import ImageLightbox from '../components/ui/ImageLightbox';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import ServerDataNotice from '../components/ServerDataNotice';
 import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
+import { unorData as unorSource } from '../data/data_unor';
+import { getTodayWIB } from '../lib/dateFormatter';
 
 // Helper function to find the immediate supervisor (atasan langsung / Kabid / Kasubag / Kepala Dinas)
 function findAtasanLangsung(currentUser: any, list: any[]) {
@@ -358,38 +360,14 @@ export default function ReviewProduktivitas() {
 
   const loadUnorNomorMap = async () => {
     if (Object.keys(unorNomorMapRef.current).length > 0) return unorNomorMapRef.current;
-    try {
-      const res = await fetch('/data/unor.json');
-      const raw = await res.json();
-      const keys: string[] = raw.k || [];
-      const table: any[] = raw.s || [];
-      const rows: any[] = raw.d || [];
-      const resolve = (v: any): any => {
-        if (v === null || v === undefined) return v;
-        if (Array.isArray(v)) return v.map(resolve);
-        if (typeof v === 'object') {
-          if ('$' in v && typeof v.$ === 'number') return table[v.$] ?? v;
-          const o: any = {};
-          for (const [kk, vv] of Object.entries(v)) o[kk] = resolve(vv);
-          return o;
-        }
-        return v;
-      };
-      const map: Record<string, string> = {};
-      for (const row of rows) {
-        const obj: any = {};
-        for (let i = 0; i < keys.length; i++) {
-          if (i < row.length && row[i] !== null && row[i] !== undefined) obj[keys[i]] = resolve(row[i]);
-        }
-        const kode = String(obj.kode || '').trim();
-        const nomor = obj.nomor !== undefined && obj.nomor !== null ? String(obj.nomor).trim() : '';
-        if (kode && nomor) map[kode] = nomor;
-      }
-      unorNomorMapRef.current = map;
-      return map;
-    } catch {
-      return unorNomorMapRef.current;
+    const map: Record<string, string> = {};
+    for (const item of await unorSource.load()) {
+      const kode = String(item.kode || '').trim();
+      const nomor = String(item.nomor ?? '').trim();
+      if (kode && nomor) map[kode] = nomor;
     }
+    unorNomorMapRef.current = map;
+    return map;
   };
 
   const resolveNomorFromUnor = async (person: any) => {
@@ -519,8 +497,8 @@ export default function ReviewProduktivitas() {
         }
       }
 
-      if (!unorRes && !dashboardRes && !activitiesRes) {
-        setError('Gagal memuat seluruh data review produktivitas.');
+      if (activitiesRes?.error) {
+        setError(`Gagal memuat daftar aktivitas: ${activitiesRes.error}`);
       }
     } catch (err: any) {
       setError(`Gagal memuat review produktivitas: ${err.message}`);
@@ -542,7 +520,7 @@ export default function ReviewProduktivitas() {
     }
 
     // Extract YYYY-MM-DD date from tgl_mulai or default to today's date
-    let dateStr = new Date().toISOString().split('T')[0];
+    let dateStr = getTodayWIB();
     if (activity.tgl_mulai) {
       const match = activity.tgl_mulai.match(/^\d{4}-\d{2}-\d{2}/);
       if (match) {

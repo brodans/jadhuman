@@ -6,9 +6,9 @@ import DatePicker from '../components/ui/DatePicker';
 import ImageLightbox from '../components/ui/ImageLightbox';
 import { formatCompactDateTime } from '../lib/dateFormatter';
 import LazyImage from '../components/ui/LazyImage';
+import { useOpdList } from '../hooks/useStaticData';
 import { useBackButton } from '../hooks/useBackButton';
 import ServerDataNotice from '../components/ServerDataNotice';
-import { loadOpdList, type OPD } from '../data/opd';
 import { resolveOpdGroupFromCodeName } from '../lib/pegawaiData';
 
 export default function LogPresensiInstansi() {
@@ -48,9 +48,8 @@ export default function LogPresensiInstansi() {
   // Custom Page Size Dropdown
   const [showPageSizeDropdown, setShowPageSizeDropdown] = useState(false);
   const pageSizeDropdownRef = useRef<HTMLDivElement>(null);
-  const [opdList, setOpdList] = useState<OPD[]>([]);
+  const opdList = useOpdList();
 
-  useEffect(() => { loadOpdList().then(setOpdList).catch(() => {}); }, []);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -190,7 +189,7 @@ export default function LogPresensiInstansi() {
     const ts = new Date().toISOString();
     const endpoint = `[PROXY] GET /api/absensi-log-proxy`;
     try {
-      const res = await fetch(`/api/absensi-log-proxy?${queryParams.toString()}`);
+      const res = await fetch(`/api/absensi-log-proxy?${queryParams.toString()}`, { signal: AbortSignal.timeout(60000) });
       if (!res.ok) {
         let errorMsg = `HTTP ${res.status}`;
         let errorData = null;
@@ -216,7 +215,7 @@ export default function LogPresensiInstansi() {
       }));
     } catch (err: any) {
       console.error("Failed to fetch logs:", err);
-      const msg = err.message || 'Terjadi kesalahan saat memuat data presensi instansi.';
+      const msg = (err?.name === 'TimeoutError' ? 'Server terlalu lama merespons. Coba lagi.' : err.message) || 'Terjadi kesalahan saat memuat data presensi instansi.';
       if (String(msg).startsWith('Koneksi gagal') || err?.name === 'TypeError') {
         publishApiTraffic({ endpoint, payload: reqPayload, error: msg, duration: Math.round(performance.now() - startedAt), timestamp: ts });
       }

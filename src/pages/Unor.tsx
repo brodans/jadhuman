@@ -9,9 +9,10 @@ import type { DataUnor } from '../data/data_unor';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useAppContext } from '../context/AppContext';
-import { loadDataInstansi } from '../data/data_instansi';
-import { loadDataUnor } from '../data/data_unor';
-import { loadDataLokasi } from '../data/data_lokasi';
+import { instansiData } from '../data/data_instansi';
+import { unorData } from '../data/data_unor';
+import { lokasiData } from '../data/data_lokasi';
+import { useStaticData } from '../hooks/useStaticData';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -302,45 +303,14 @@ function buildTree(searchTerm: string, tipeFilter: string, dataInstansi: DataIns
 }
 
 // ─── Tipe SKPD unik ──────────────────────────────────────────────────────────
-function useStructureData(enabled: boolean) {
-  const [data, setData] = useState<{ instansi: DataInstansi[]; unor: DataUnor[] }>({ instansi: [], unor: [] });
-  const [loading, setLoading] = useState(enabled);
+const NO_ROWS: any[] = [];
 
-  useEffect(() => {
-    if (!enabled) {
-      setLoading(false);
-      return;
-    }
-    if (data.instansi.length > 0) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    let active = true;
-    Promise.all([loadDataInstansi(), loadDataUnor()]).then(([instansi, unor]) => {
-      if (active) setData({ instansi, unor });
-    }).catch(error => console.error('Gagal memuat struktur organisasi:', error))
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [enabled, data.instansi.length]);
-
-  return { ...data, loading };
-}
-
-function useLocationData(enabled: boolean) {
-  const [locations, setLocations] = useState<any[]>([]);
-
-  useEffect(() => {
-    if (!enabled || locations.length > 0) return;
-    let active = true;
-    loadDataLokasi().then((dataLokasi) => {
-      if (active) setLocations(dataLokasi);
-    }).catch(error => console.error('Gagal memuat data lokasi:', error));
-    return () => { active = false; };
-  }, [enabled, locations.length]);
-
-  return locations;
+function useStructureData(enabled: boolean): { instansi: DataInstansi[]; unor: DataUnor[]; loading: boolean } {
+  const instansi = useStaticData(instansiData, enabled);
+  const unor = useStaticData(unorData, enabled);
+  // Tampilkan hanya bila keduanya siap agar pohon tidak setengah jadi.
+  if (!instansi || !unor) return { instansi: NO_ROWS, unor: NO_ROWS, loading: enabled };
+  return { instansi, unor, loading: false };
 }
 
 // ─── Badge tipe SKPD ─────────────────────────────────────────────────────────
@@ -418,7 +388,7 @@ function MapView({ latitude, longitude, radius, nama, alamat }: {
 function LokasiPanel() {
   const { userRole, tabPermissions } = useAppContext();
   const canSearchUnor = userRole === 'admin' || tabPermissions.allowSearchUnor;
-  const dataLokasi = useLocationData(true);
+  const dataLokasi = useStaticData(lokasiData) ?? NO_ROWS;
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(50);

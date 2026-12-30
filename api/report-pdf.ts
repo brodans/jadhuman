@@ -66,8 +66,18 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { reportType, idp, idu, t1, t2, status, format } = req.query;
+    const { reportType, format } = req.query;
     const fileExt = format === 'xls' ? 'xls' : 'pdf';
+    // Nilai ini masuk ke URL server pusat dan nama file: validasi tanggal, encode sisanya.
+    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+    const t1 = String(req.query.t1 || '');
+    const t2 = String(req.query.t2 || '');
+    if (!DATE_RE.test(t1) || !DATE_RE.test(t2)) {
+      return res.status(400).json({ error: 'Format tanggal laporan tidak valid (YYYY-MM-DD).' });
+    }
+    const idp = encodeURIComponent(String(req.query.idp || ''));
+    const idu = encodeURIComponent(String(req.query.idu || ''));
+    const status = encodeURIComponent(String(req.query.status || ''));
     
     let targetUrl = '';
     if (reportType === 'per-pegawai') {

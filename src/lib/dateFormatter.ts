@@ -42,21 +42,6 @@ export function formatBeautifulDateTime(val: string | null | undefined): string 
     return `${matchTime[1]}:${matchTime[2]} WIB`;
   }
 
-  // 3. Matches simple date, e.g., "2026-06-29"
-  const dateRegex = /^(\d{4})-(\d{2})-(\d{2})$/;
-  const matchDate = cleanVal.match(dateRegex);
-  if (matchDate) {
-    const year = matchDate[1];
-    const monthIndex = parseInt(matchDate[2], 10) - 1;
-    const day = parseInt(matchDate[3], 10);
-    const MONTHS_ID = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-    ];
-    const monthName = MONTHS_ID[monthIndex] || matchDate[2];
-    return `${day} ${monthName} ${year}`;
-  }
-  
   return val;
 }
 
@@ -87,8 +72,7 @@ export function getTodayWIB(d: Date = new Date()): string {
     }).format(d);
   } catch (_e) {
     // Fallback jika timezone Asia/Jakarta tidak disupport
-    const offset = 7 * 60; // WIB is UTC+7
-    const wibTime = new Date(d.getTime() + (offset + d.getTimezoneOffset()) * 60000);
+    const wibTime = new Date(d.getTime() + 7 * 60 * 60000); // WIB is UTC+7
     return wibTime.toISOString().split('T')[0];
   }
 }
@@ -97,20 +81,8 @@ export function getTodayWIB(d: Date = new Date()): string {
  * Mendapatkan tanggal WIB (YYYY-MM-DD) dengan offset bulan tertentu (misal -1 untuk sebulan yang lalu).
  */
 export function getTodayWIBWithOffset(monthsOffset: number): string {
-  try {
-    const todayStr = getTodayWIB(); // "YYYY-MM-DD"
-    const [year, month, day] = todayStr.split('-').map(Number);
-    const targetDate = new Date(year, month - 1 + monthsOffset, day);
-    const y = targetDate.getFullYear();
-    const m = String(targetDate.getMonth() + 1).padStart(2, '0');
-    const d = String(targetDate.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  } catch (_e) {
-    const d = new Date();
-    const offset = 7 * 60; // WIB is UTC+7
-    const wibTime = new Date(d.getTime() + (offset + d.getTimezoneOffset()) * 60000);
-    wibTime.setMonth(wibTime.getMonth() + monthsOffset);
-    return wibTime.toISOString().split('T')[0];
-  }
+  const [year, month, day] = getTodayWIB().split('-').map(Number);
+  // Batasi ke hari terakhir bulan tujuan: 31 Maret - 1 bulan = 28/29 Februari, bukan 3 Maret.
+  const lastDay = new Date(Date.UTC(year, month + monthsOffset, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + monthsOffset, Math.min(day, lastDay))).toISOString().split('T')[0];
 }
-

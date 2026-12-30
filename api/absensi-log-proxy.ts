@@ -1,6 +1,8 @@
 import https from 'https';
 import { URL } from 'url';
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function httpsGet(urlStr: string, customHeaders: Record<string, string>): Promise<{ status: number; headers: any; body: string }> {
   return new Promise((resolve, reject) => {
     try {
@@ -69,12 +71,16 @@ export default async function handler(req: any, res: any) {
   try {
     const { unor, dateStart, dateEnd, page, size, nama, nip } = req.query;
     
-    const start = dateStart || new Date().toISOString().split('T')[0];
-    const end = dateEnd || new Date().toISOString().split('T')[0];
+    const todayWIB = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const start = String(dateStart || todayWIB).trim();
+    const end = String(dateEnd || todayWIB).trim();
+    if (!DATE_RE.test(start) || !DATE_RE.test(end)) {
+      return res.status(400).json({ error: 'Format tanggal tidak valid (YYYY-MM-DD).' });
+    }
     const p = Number(page) || 1;
     const s = Number(size) || 10;
     
-    const unorVal = (unor && String(unor).trim() !== "") ? String(unor).trim() : "null";
+    const unorVal = (unor && String(unor).trim() !== "") ? encodeURIComponent(String(unor).trim()) : "null";
     const namaVal = nama ? encodeURIComponent(String(nama).trim()) : "null";
     const nipVal = nip ? encodeURIComponent(String(nip).trim()) : "null";
     

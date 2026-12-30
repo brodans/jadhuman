@@ -111,6 +111,17 @@ export function updateServerLoginCacheFoto(
   }
 }
 
+/** Hapus cache login server semua akun di tab ini (berisi password, wajib bersih saat logout). */
+export function clearAllServerLoginCaches(): void {
+  try {
+    Object.keys(sessionStorage)
+      .filter(key => key.startsWith(CACHE_KEY_PREFIX))
+      .forEach(key => sessionStorage.removeItem(key));
+  } catch (err) {
+    console.warn('[cacheManager] Gagal menghapus cache server login:', err);
+  }
+}
+
 /** Hapus cache login server untuk akun Jadhuman tertentu. */
 export function clearServerLoginCache(jadhumanUsername: string): void {
   try {

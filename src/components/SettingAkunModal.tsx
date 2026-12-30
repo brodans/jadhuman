@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Lock, Save, AlertCircle, Eye, EyeOff, ChevronDown, ChevronUp, Settings, AtSign, Loader2, CheckCircle2, Calendar, KeyRound } from 'lucide-react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { hashPinLayered, verifyPinLayered, encryptAppCredential, decryptAppCredential } from '../lib/encryption';
+import { doc, getDoc } from 'firebase/firestore';
+import { changeAdminUsername, changeOwnPassword } from '../lib/auth';
 import { db } from '../lib/firebase';
 import { useAppContext } from '../context/AppContext';
 import { useBackButton } from '../hooks/useBackButton';
-import { updateUserAccount, validatePassword, verifyUserPassword } from '../lib/userManager';
+import { validatePassword } from '../lib/userManager';
 
 interface Props { onClose: () => void; initialSection?: 'none' | 'username' | 'password'; }
 type CredSection = 'none' | 'username' | 'password';
@@ -23,18 +23,8 @@ function validateAdminUsername(u: string): string {
   if (!ADMIN_USERNAME_REGEX.test(trimmed)) throw new Error('Username hanya boleh huruf, angka, _ . -');
   return trimmed.toLowerCase();
 }
-async function verifyAdminPassword(password: string): Promise<boolean> {
-  const authRef = doc(db, 'settings', 'auth');
-  const authSnap = await getDoc(authRef);
-  if (!authSnap.exists()) return false;
-  const data = authSnap.data();
-  if (data.pinEncrypted) { try { const dec = decryptAppCredential(data.pinEncrypted); if (dec && dec === password) return true; } catch {} }
-  if (data.pinHash && verifyPinLayered(password, data.pinHash)) return true;
-  return false;
-}
-
 export default function SettingAkunModal({ onClose, initialSection = 'none' }: Props) {
-  const { datePickerStyle, setDatePickerStyle, userRole, currentUser } = useAppContext();
+  const { datePickerStyle, setDatePickerStyle, userRole } = useAppContext();
   const [openSection, setOpenSection] = useState<CredSection>(initialSection);
 
   useBackButton(() => { if (openSection !== 'none') { setOpenSection('none'); return true; } return false; }, openSection !== 'none');
@@ -74,9 +64,8 @@ export default function SettingAkunModal({ onClose, initialSection = 'none' }: P
     if (!verifyPassForUsername) { setUsernameError('Konfirmasi password diperlukan.'); return; }
     setSavingUsername(true);
     try {
-      const passOk = await verifyAdminPassword(verifyPassForUsername.substring(0, 128));
+      const passOk = await changeAdminUsername(validated, verifyPassForUsername.substring(0, 128));
       if (!passOk) { setUsernameError('Password salah. Username tidak diubah.'); return; }
-      await setDoc(doc(db, 'settings', 'auth'), { adminUsername: validated, updatedAt: Date.now() }, { merge: true });
       setCurrentAdminUsername(validated); setUsernameSuccess(`Username berhasil diubah menjadi "${validated}".`); setNewUsername(''); setVerifyPassForUsername('');
     } catch (err) { setUsernameError(getErrorMessage(err, 'Gagal menyimpan username.')); }
     finally { setSavingUsername(false); }
@@ -90,17 +79,8 @@ export default function SettingAkunModal({ onClose, initialSection = 'none' }: P
     try { validatePassword(newTrimmed, 'Password baru'); } catch (err) { setPassError(getErrorMessage(err, 'Password tidak valid.')); return; }
     setSavingPass(true);
     try {
-      if (userRole === 'admin') {
-        const passOk = await verifyAdminPassword(oldTrimmed);
-        if (!passOk) { setPassError('Password lama tidak valid.'); return; }
-        await setDoc(doc(db, 'settings', 'auth'), { pinHash: hashPinLayered(newTrimmed), pinEncrypted: encryptAppCredential(newTrimmed), updatedAt: Date.now() }, { merge: true });
-        setPassSuccess('Password berhasil diperbarui!'); setTimeout(() => onClose(), 1500);
-      } else if (currentUser) {
-        const valid = await verifyUserPassword(currentUser.username, oldTrimmed);
-        if (!valid) { setPassError('Password lama tidak valid.'); return; }
-        await updateUserAccount(currentUser.id, { password: newTrimmed });
-        setPassSuccess('Password berhasil diperbarui!'); setTimeout(() => onClose(), 1500);
-      }
+      if (!await changeOwnPassword(oldTrimmed, newTrimmed)) { setPassError('Password lama tidak valid.'); return; }
+      setPassSuccess('Password berhasil diperbarui!'); setTimeout(() => onClose(), 1500);
     } catch (err) { setPassError(getErrorMessage(err, 'Terjadi kesalahan sistem.')); }
     finally { setSavingPass(false); }
   };

@@ -2,11 +2,11 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, Check, CheckCircle2, Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { useOpdList } from '../hooks/useStaticData';
 import { useBackButton } from '../hooks/useBackButton';
 import ServerDataNotice from '../components/ServerDataNotice';
 import WebNewAdminLoginCard from '../components/WebNewAdminLoginCard';
 import { loadWebNewSession, saveWebNewSession, webnewApi, type WebNewSession } from '../lib/webnewApi';
-import { loadOpdList, type OPD } from '../data/opd';
 
 type Row = { key: string; idPegawai?: string; nip: string; nama: string; scores: Record<string, number | null>; rawByYear: Record<string, any> };
 
@@ -87,7 +87,7 @@ export default function SkorSkp() {
   const [loadingLogin, setLoadingLogin] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  const [opdList, setOpdList] = useState<OPD[]>([]);
+  const opdList = useOpdList();
   const [selectedInstansi, setSelectedInstansi] = useState('');
   const [searchOpd, setSearchOpd] = useState('');
   const [showOpdDropdown, setShowOpdDropdown] = useState(false);
@@ -111,14 +111,13 @@ export default function SkorSkp() {
 
   useBackButton(() => { setEditing(null); return true; }, !!editing);
 
-  useEffect(() => { loadOpdList().then(setOpdList).catch(() => {}); }, []);
   useEffect(() => { const own = String(pegawai?.kode_instansi || session?.kodeInstansi || '').trim(); if (own) setSelectedInstansi(prev => prev || own); }, [pegawai?.kode_instansi, session?.kodeInstansi]);
   useEffect(() => { const close = (e: MouseEvent) => { if (opdRef.current && !opdRef.current.contains(e.target as Node)) setShowOpdDropdown(false); }; document.addEventListener('mousedown', close); return () => document.removeEventListener('mousedown', close); }, []);
 
   const fetchCaptcha = async () => { setLoadingCaptcha(true); setLoginError(''); setCaptchaAnswer(''); try { const cap = await webnewApi({ path: '/user/captcha', method: 'GET' }); const data = cap?.data || cap; const id = data?.captchaId || data?.id; if (!id) throw new Error('Captcha ID tidak ditemukan.'); const img = await webnewApi({ path: `/user/captcha/image/${id}`, method: 'GET' }); if (!img?.base64) throw new Error('Gambar captcha gagal dimuat.'); setCaptchaId(id); setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`); } catch (e: any) { if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setLoginError(e?.message || 'Gagal memuat captcha. Periksa koneksi internet/sinyal.'); setCaptchaId(''); setCaptchaImg(''); } finally { setLoadingCaptcha(false); } };
-  useEffect(() => { if (!session) fetchCaptcha(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { if (!session) fetchCaptcha(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session]);
   const doLogin = async () => { if (!username.trim() || !password) { setLoginError('Username dan password wajib diisi.'); return; } if (!captchaId || !captchaAnswer.trim()) { setLoginError('Captcha wajib diisi.'); return; } setLoadingLogin(true); setLoginError(''); try { const body = await webnewApi({ path: '/user/login', method: 'POST', payload: { username: username.trim(), password, captchaId, captchaAnswer: captchaAnswer.trim() } }); const token = body?.token?.accessToken || body?.token?.token || body?.token || body?.accessToken || body?.data?.token?.accessToken || body?.data?.token; const user = body?.user || body?.data?.user || {}; const finalToken = typeof token === 'string' ? token : (token?.accessToken || token?.token); if (!finalToken) throw new Error(body?.message || 'Login gagal: token tidak ditemukan.'); const s: any = { token: finalToken, username: user?.username || username.trim(), fullname: user?.fullname || user?.nama || username.trim(), roleName: user?.role?.name || 'Admin', kodeInstansi: user?.kodeInstansi || null }; setSession(s); saveWebNewSession(s); setCaptchaAnswer(''); setLoginError(''); } catch (e: any) { const isNetwork = e?.code === 'WEBNEW_NETWORK' || e?.code === 'WEBNEW_TIMEOUT'; setLoginError(e?.message || (isNetwork ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.' : 'Username, password, atau captcha salah.')); if (!isNetwork) fetchCaptcha(); } finally { setLoadingLogin(false); } };
-  const doLogout = () => { setSession(null); saveWebNewSession(null); setUsername(''); setPassword(''); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); fetchCaptcha(); };
+  const doLogout = () => { setSession(null); saveWebNewSession(null); setUsername(''); setPassword(''); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); };
 
   const fetchRows = async (targetPage = page) => {
     if (!session?.token) { setError('Login web admin dulu untuk melihat data.'); return; }

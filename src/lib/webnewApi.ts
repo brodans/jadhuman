@@ -89,8 +89,7 @@ function isWebNewAuthError(err: any): boolean {
     msg.includes('token expired') ||
     msg.includes('jwt') ||
     msg.includes('sesi') && msg.includes('habis') ||
-    msg.includes('401') ||
-    msg.includes('403')
+    /\b(401|403)\b/.test(msg)
   );
 }
 
@@ -146,7 +145,9 @@ export async function webnewApi(body: any) {
     const lower = message.toLowerCase();
     const looksLikeNetwork = res.status >= 500 && /fetch failed|network|timed out|timeout|econn|enotfound|socket|upstream/i.test(lower);
     const isLoginRequest = String(body?.path || '').includes('/user/login');
-    if ((res.status === 401 || res.status === 403 || isWebNewAuthError(message)) && !isLoginRequest && body?.token) {
+    // API lama (base 'old') memakai sesi terpisah; penolakannya tidak berarti token web-new habis.
+    const isOldApi = body?.base === 'old';
+    if (!isOldApi && (res.status === 401 || res.status === 403 || isWebNewAuthError(message)) && !isLoginRequest && body?.token) {
       saveWebNewSession(null);
       const err: any = new Error('Sesi web admin habis atau tidak valid. Silakan login ulang.');
       err.code = 'WEBNEW_AUTH';

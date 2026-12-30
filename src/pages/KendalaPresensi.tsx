@@ -8,11 +8,10 @@ import DatePicker from '../components/ui/DatePicker';
 import Select from '../components/ui/Select';
 import TimePicker from '../components/ui/TimePicker';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
-import { loadPegawaiSearchList } from '../lib/pegawaiData';
 import { getTodayWIB } from '../lib/dateFormatter';
+import { useOpdList, usePegawaiList } from '../hooks/useStaticData';
 import { useBackButton } from '../hooks/useBackButton';
 import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran, buildWebnewFileProxyUrl } from '../lib/webnewApi';
-import { loadOpdList, type OPD } from '../data/opd';
 import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
 import WebNewPagination from '../components/WebNewPagination';
 import WebNewLampiranPreview from '../components/WebNewLampiranPreview';
@@ -112,7 +111,7 @@ export default function KendalaPresensi() {
   const { pegawai, userRole, tabPermissions } = useAppContext();
   const canSearchPegawai = userRole === 'admin' || tabPermissions.allowSearchKendalaPresensi || tabPermissions.allowSearchPegawai;
 
-  const [pegawaiList, setPegawaiList] = useState<any[]>([]);
+  const { pegawaiList, loadingPegawai } = usePegawaiList();
 
   // webnew auth
   const [session, setSession] = useState<WebNewSession | null>(() => loadWebNewSession());
@@ -143,20 +142,6 @@ export default function KendalaPresensi() {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   useBackButton(() => { setIsConfirmOpen(false); return true; }, isConfirmOpen);
-
-  useEffect(() => {
-    let mounted = true;
-    const init = async () => {
-      try {
-        const data = await loadPegawaiSearchList();
-        if (mounted) setPegawaiList(Array.isArray(data) ? data : []);
-      } catch {
-        // ignore
-      }
-    };
-    init();
-    return () => { mounted = false; };
-  }, []);
 
   const {
     selectedPegawai,
@@ -209,9 +194,8 @@ export default function KendalaPresensi() {
   useEffect(() => {
     if (!session) fetchCaptcha();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [session]);
 
-  useEffect(() => { loadOpdList().then(setOpdList).catch(() => {}); }, []);
   useEffect(() => {
     const ownKode = String(selectedPegawai?.kode_instansi || pegawai?.kode_instansi || session?.kodeInstansi || '').trim();
     if (ownKode) setRiwayatKodeInstansi(prev => prev || ownKode);
@@ -265,7 +249,6 @@ export default function KendalaPresensi() {
     setCaptchaId('');
     setCaptchaImg('');
     setCaptchaAnswer('');
-    fetchCaptcha();
   };
 
   const processFile = async (file: File) => {
@@ -373,7 +356,7 @@ export default function KendalaPresensi() {
   const [riwayatPage, setRiwayatPage] = useState(1);
   const [riwayatPageSize] = useState(20);
   const [riwayatTotal, setRiwayatTotal] = useState<number | null>(null);
-  const [opdList, setOpdList] = useState<OPD[]>([]);
+  const opdList = useOpdList();
   const [riwayatKodeInstansi, setRiwayatKodeInstansi] = useState('');
   const [searchOpdRiwayat, setSearchOpdRiwayat] = useState('');
   const [showOpdRiwayatDropdown, setShowOpdRiwayatDropdown] = useState(false);
@@ -562,7 +545,7 @@ export default function KendalaPresensi() {
                 {showPegawaiDropdown && searchPegawai.trim() && (
                   <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">
                     {filteredPegawai.length === 0 ? (
-                      <div className="p-3 text-center text-slate-400 text-xs">Pegawai tidak ditemukan.</div>
+                      <div className="p-3 text-center text-slate-400 text-xs">{loadingPegawai ? 'Memuat data pegawai...' : 'Pegawai tidak ditemukan.'}</div>
                     ) : filteredPegawai.slice(0, 10).map((item: any) => (
                       <button key={item.id} type="button" onClick={() => { setSelectedPegawai(item); setSearchPegawai(''); setShowPegawaiDropdown(false); setResult(null); }} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                         <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{item.nama}</span>

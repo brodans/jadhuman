@@ -16,7 +16,7 @@ export function useDarkMode() {
     // Nonaktifkan transisi sementara agar pergantian tema instan & tidak glitch di mobile.
     root.classList.add('disable-transitions');
 
-    const bg = isDarkMode ? '#0B1120' : '#f8fafc';
+    const bg = isDarkMode ? '#111d2f' : '#f6f8fb';
 
     if (isDarkMode) {
       root.classList.add('dark');

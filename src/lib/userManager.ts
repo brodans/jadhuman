@@ -1,10 +1,6 @@
 import { db } from './firebase';
-import {
-  collection, doc, getDoc, getDocs,
-  setDoc, deleteDoc, query, where, deleteField
-} from 'firebase/firestore';
-import bcrypt from 'bcryptjs';
-import { decryptAppCredential } from './encryption';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { callAuthApi } from './authApi';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -72,26 +68,21 @@ export interface TabPermissions {
   allowEditLoginCredentials: boolean;
 }
 
-interface UserAccount {
-  id: string;
+/** Profil akun. Password hanya ada di Firebase Auth. */
+export interface UserAccountSafe {
+  id: string;                 // sama dengan uid Firebase Auth
   username: string;           // lowercase, sanitized
-  passwordHash: string;       // bcrypt hash — NEVER stored as plaintext
   role: UserRole;
   displayName: string;
   permissions: TabPermissions;
   createdAt: number;
   updatedAt: number;
-  // Migration compat: tolerated but ignored on verify
-  passwordEncrypted?: string;
 }
-
-export type UserAccountSafe = Omit<UserAccount, 'passwordHash' | 'passwordEncrypted'>;
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const BCRYPT_ROUNDS = 10;
 const USERS_COLLECTION = 'jadhuman_users';
 
 // ---------------------------------------------------------------------------
@@ -253,18 +244,6 @@ export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] 
 // Input validation helpers
 // ---------------------------------------------------------------------------
 
-/** Karakter yang diizinkan untuk username */
-const USERNAME_REGEX = /^[a-z0-9_.-]{2,32}$/;
-
-function validateUsername(username: string): string {
-  const u = username.toLowerCase().trim();
-  if (!u) throw new Error('Username tidak boleh kosong.');
-  if (u.length < 2 || u.length > 32) throw new Error('Username harus 2–32 karakter.');
-  if (!USERNAME_REGEX.test(u)) throw new Error('Username hanya boleh huruf kecil, angka, _ . -');
-  if (u === 'admin') throw new Error('Username "admin" direservasi untuk administrator.');
-  return u;
-}
-
 export function validatePassword(password: string, label = 'Password'): void {
   if (!password || password.length < 4) throw new Error(`${label} minimal 4 karakter.`);
   if (password.length > 128) throw new Error(`${label} terlalu panjang (maks 128 karakter).`);
@@ -280,181 +259,36 @@ export function sanitizeString(val: string, maxLen = 256): string {
 }
 
 // ---------------------------------------------------------------------------
-// Bcrypt helpers
-// ---------------------------------------------------------------------------
-
-async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, BCRYPT_ROUNDS);
-}
-
-// ---------------------------------------------------------------------------
-// Firebase CRUD
+// CRUD akun (khusus admin). Perubahan lewat /api/auth karena butuh Firebase Admin.
 // ---------------------------------------------------------------------------
 
 export async function fetchAllUsers(): Promise<UserAccountSafe[]> {
-  const q = query(collection(db, USERS_COLLECTION), where('role', '==', 'user'));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => {
-    const { passwordHash: _ph, passwordEncrypted: _pe, ...safe } = d.data() as UserAccount;
+  const snap = await getDocs(query(collection(db, USERS_COLLECTION), where('role', '==', 'user')));
+  return snap.docs.map(item => {
+    const data = item.data();
     return {
-      ...safe,
-      permissions: normalizeUserPermissions((safe as UserAccount).permissions as unknown as Record<string, unknown>),
-    } as UserAccountSafe;
+      id: item.id,
+      username: data.username,
+      displayName: data.displayName || data.username,
+      role: 'user',
+      permissions: normalizeUserPermissions(data.permissions),
+      createdAt: data.createdAt || 0,
+      updatedAt: data.updatedAt || 0,
+    };
   });
 }
 
-async function findUserByUsername(username: string): Promise<UserAccount | null> {
-  const normalized = username.toLowerCase().trim();
-  const q = query(collection(db, USERS_COLLECTION), where('username', '==', normalized));
-  const snap = await getDocs(q);
-  if (snap.empty) return null;
-  return snap.docs[0].data() as UserAccount;
-}
-
-/**
- * Verifikasi username+password untuk login.
- * Menggunakan bcrypt.compare yang bersifat timing-safe.
- * Jika user tidak ditemukan, tetap jalankan bcrypt compare dummy
- * agar response time tidak berbeda (prevent user enumeration).
- */
-const DUMMY_HASH = '$2b$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012345';
-
-export async function verifyUserPassword(
-  username: string,
-  password: string
-): Promise<UserAccountSafe | null> {
-  // Sanitize dulu
-  const sanitizedUser = username.toLowerCase().trim().substring(0, 32);
-  const sanitizedPass = password.substring(0, 128);
-
-  const user = await findUserByUsername(sanitizedUser);
-
-  if (!user) {
-    // Dummy compare untuk prevent timing attack / user enumeration
-    await bcrypt.compare(sanitizedPass, DUMMY_HASH);
-    return null;
-  }
-
-  let valid = false;
-
-  // Path 1: bcrypt hash (sistem baru)
-  if (user.passwordHash) {
-    valid = await bcrypt.compare(sanitizedPass, user.passwordHash);
-  }
-
-  // Path 2: legacy AES encrypted (migrasi — sekali berhasil, upgrade ke bcrypt)
-  if (!valid && user.passwordEncrypted) {
-    try {
-      const decrypted = decryptAppCredential(user.passwordEncrypted);
-      if (decrypted && decrypted === sanitizedPass) {
-        valid = true;
-        // Otomatis migrate ke bcrypt setelah berhasil login
-        const newHash = await hashPassword(sanitizedPass);
-        const ref = doc(db, USERS_COLLECTION, user.id);
-        await setDoc(ref, {
-          passwordHash: newHash,
-          passwordEncrypted: null,  // hapus legacy
-          updatedAt: Date.now(),
-        }, { merge: true });
-      }
-    } catch { /* ignore */ }
-  }
-
-  if (!valid) return null;
-
-  const { passwordHash: _ph, passwordEncrypted: _pe, ...safe } = user;
-  return {
-    ...safe,
-    // Tambahkan permission baru untuk akun lama tanpa mengubah pilihan admin.
-    permissions: normalizeUserPermissions(user.permissions as unknown as Record<string, unknown>),
-  } as UserAccountSafe;
-}
-
-export async function createUserAccount(
-  username: string,
-  password: string,
-  _displayName: string,
-  permissions: TabPermissions
-): Promise<UserAccountSafe> {
-  const normalizedUsername = validateUsername(username);
-  validatePassword(password);
-
-  const existing = await findUserByUsername(normalizedUsername);
-  if (existing) throw new Error(`Username "${normalizedUsername}" sudah dipakai.`);
-
-  const id = `user_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-  const now = Date.now();
-  const passwordHash = await hashPassword(password);
-
-  const account: UserAccount = {
-    id,
-    username: normalizedUsername,
-    passwordHash,
-    role: 'user',
-    displayName: normalizedUsername,
-    permissions,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  await setDoc(doc(db, USERS_COLLECTION, id), account);
-  const { passwordHash: _ph, ...safe } = account;
-  return safe as UserAccountSafe;
+export async function createUserAccount(username: string, password: string, permissions: TabPermissions): Promise<void> {
+  await callAuthApi('createUser', { username, password, permissions });
 }
 
 export async function updateUserAccount(
   id: string,
-  updates: {
-    displayName?: string;
-    password?: string;
-    permissions?: TabPermissions;
-    username?: string;
-  }
+  updates: { username?: string; password?: string; permissions?: TabPermissions }
 ): Promise<void> {
-  const ref = doc(db, USERS_COLLECTION, id);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Akun tidak ditemukan.');
-
-  const current = snap.data() as UserAccount;
-
-  if (updates.username) {
-    const normalized = validateUsername(updates.username);
-    if (normalized !== current.username) {
-      const existing = await findUserByUsername(normalized);
-      if (existing) throw new Error(`Username "${normalized}" sudah dipakai.`);
-    }
-  }
-
-  if (updates.password) {
-    validatePassword(updates.password, 'Password baru');
-  }
-
-  // Gunakan Firestore deleteField untuk menghapus field legacy secara eksplisit
-
-  const patch: Record<string, unknown> = { updatedAt: Date.now() };
-
-  if (updates.username !== undefined) {
-    // Gunakan hasil validateUsername yang sudah dinormalisasi di atas
-    const normalizedUsername = validateUsername(updates.username);
-    patch.username = normalizedUsername;
-    patch.displayName = normalizedUsername;
-  }
-  if (updates.displayName !== undefined) patch.displayName = sanitizeString(updates.displayName, 64);
-  if (updates.permissions !== undefined) patch.permissions = updates.permissions;
-  if (updates.password && updates.password.length > 0) {
-    patch.passwordHash = await hashPassword(updates.password);
-    patch.passwordEncrypted = deleteField(); // hapus field legacy dari Firestore
-  }
-
-  await setDoc(ref, patch, { merge: true });
+  await callAuthApi('updateUser', { id, ...updates });
 }
 
 export async function deleteUserAccount(id: string): Promise<void> {
-  if (!id || typeof id !== 'string') throw new Error('ID tidak valid.');
-  // Validasi: pastikan doc ini memang role=user sebelum hapus
-  const snap = await getDoc(doc(db, USERS_COLLECTION, id));
-  if (!snap.exists()) throw new Error('Akun tidak ditemukan.');
-  const data = snap.data() as UserAccount;
-  if (data.role !== 'user') throw new Error('Tidak dapat menghapus akun administrator.');
-  await deleteDoc(doc(db, USERS_COLLECTION, id));
+  await callAuthApi('deleteUser', { id });
 }

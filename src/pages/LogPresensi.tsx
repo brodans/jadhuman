@@ -9,7 +9,7 @@ import ServerDataNotice from '../components/ServerDataNotice';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import LazyImage from '../components/ui/LazyImage';
-import { loadPegawaiSearchList } from '../lib/pegawaiData';
+import { usePegawaiList } from '../hooks/useStaticData';
 
 export default function LogPresensi() {
   const { pegawai, config, tabPermissions, userRole } = useAppContext();
@@ -18,7 +18,7 @@ export default function LogPresensi() {
   const canLengkap  = userRole === 'admin' || tabPermissions.tabLogLengkap;
   // Boleh cari pegawai lain jika admin atau permission allowSearchPresensi aktif
   const canSearchPresensi = userRole === 'admin' || tabPermissions.allowSearchPresensi;
-  const [pegawaiList, setPegawaiList] = useState<any[]>([]);
+  const { pegawaiList, loadingPegawai } = usePegawaiList(canSearchPresensi);
 
   // Default ke tab yang boleh diakses
   const [activeSubTab, setActiveSubTab] = useState<'hari_ini' | 'lengkap'>(() =>
@@ -36,12 +36,6 @@ export default function LogPresensi() {
     filteredPegawai,
   } = usePegawaiSearch(pegawaiList, { showAllWhenEmpty: false, maxResults: 50 });
 
-  useEffect(() => {
-    if (!canSearchPresensi || pegawaiList.length > 0) return;
-    let cancelled = false;
-    loadPegawaiSearchList().then(list => { if (!cancelled) setPegawaiList(list); }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [canSearchPresensi, pegawaiList.length]);
 
   // --- Presensi Terkini ---
   const [hariIniDate, setHariIniDate] = useState(() => getTodayWIB());
@@ -215,7 +209,12 @@ export default function LogPresensi() {
     }
   };
 
+  // Respons lama diabaikan bila tanggal/pegawai sudah diganti.
+  const hariIniRequestId = React.useRef(0);
+  const lengkapRequestId = React.useRef(0);
+
   const fetchHariIni = async (targetDate: string = hariIniDate) => {
+    const requestId = ++hariIniRequestId.current;
     setLoadingHariIni(true);
     setErrorHariIni('');
     setDataHariIni(null);
@@ -232,6 +231,7 @@ export default function LogPresensi() {
         sendRequest("/logActivity/log_detail", payload),
         sendRequest("/logActivity/log", { ...payload, tgl_awal: targetDate, tgl_akhir: targetDate })
       ]);
+      if (requestId !== hariIniRequestId.current) return;
       const detailData = detailRes?.data;
       const lengkapData = lengkapRes?.data;
       if (detailRes && detailRes.message !== "Data kosong" && Array.isArray(detailData) && detailData.length > 0) {
@@ -248,13 +248,14 @@ export default function LogPresensi() {
         setErrorHariIni(`Belum ada presensi tanggal ${formatBeautifulDateTime(targetDate)}.`);
       }
     } catch (err: any) {
-      setErrorHariIni(`Network Error: ${err.message}`);
+      if (requestId === hariIniRequestId.current) setErrorHariIni(err.message);
     } finally {
-      setLoadingHariIni(false);
+      if (requestId === hariIniRequestId.current) setLoadingHariIni(false);
     }
   };
 
   const fetchLengkap = async () => {
+    const requestId = ++lengkapRequestId.current;
     setLoadingLengkap(true);
     setErrorLengkap('');
     setDataLengkap(null);
@@ -268,17 +269,26 @@ export default function LogPresensi() {
     };
     try {
       const res = await sendRequest("/logActivity/log", payload);
+      if (requestId !== lengkapRequestId.current) return;
       if (res && res.success && res.data && res.data.length > 0) {
         setDataLengkap(res.data);
       } else {
         setErrorLengkap('Data kosong pada rentang tanggal tersebut.');
       }
     } catch (err: any) {
-      setErrorLengkap(`Network Error: ${err.message}`);
+      if (requestId === lengkapRequestId.current) setErrorLengkap(err.message);
     } finally {
-      setLoadingLengkap(false);
+      if (requestId === lengkapRequestId.current) setLoadingLengkap(false);
     }
   };
+
+  // Ganti pegawai: kosongkan log lengkap agar data pegawai lama tidak tampil di bawah nama baru.
+  useEffect(() => {
+    lengkapRequestId.current += 1;
+    setDataLengkap(null);
+    setErrorLengkap('');
+    setLoadingLengkap(false);
+  }, [selectedPegawai]);
 
   // Auto fetch Presensi Terkini on mount or when date or selected employee changes
   useEffect(() => {
@@ -393,7 +403,7 @@ export default function LogPresensi() {
                 <div className="absolute right-0 left-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-[70] divide-y divide-slate-100 dark:divide-slate-700/50 custom-scrollbar">
                   {filteredPegawai.length === 0 ? (
                     <div className="p-3 text-center text-slate-400 text-xs">
-                      Pegawai tidak ditemukan.
+                      {loadingPegawai ? 'Memuat data pegawai...' : 'Pegawai tidak ditemukan.'}
                     </div>
                   ) : (
                     filteredPegawai.slice(0, 10).map((p: any) => (

@@ -32,6 +32,15 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// Setelah rilis baru, file halaman versi lama sudah tidak ada: muat ulang sekali agar memakai versi baru.
+window.addEventListener('vite:preloadError', () => {
+  const key = 'jadhuman_reload_at';
+  if (navigator.onLine && Date.now() - Number(sessionStorage.getItem(key) || 0) > 60000) {
+    sessionStorage.setItem(key, String(Date.now()));
+    window.location.reload();
+  }
+});
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

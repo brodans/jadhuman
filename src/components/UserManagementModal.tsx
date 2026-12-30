@@ -99,7 +99,6 @@ function UserManagement() {
         await createUserAccount(
           form.username.trim().toLowerCase(),
           form.password,
-          '',
           form.permissions
         );
         setMessage('Pengguna baru berhasil dibuat.');

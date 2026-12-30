@@ -26,7 +26,7 @@ const MARGIN = 12;
 export default function AkunDropdown({ displayName, subtitle, roleLabel, photoUrl, items }: AkunDropdownProps) {
   const [open, setOpen] = useState(false);
   const [lebar, setLebar] = useState(LEBAR_MENU);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const [pos, setPos] = useState({ top: 0, left: 0, openUp: false });
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -37,8 +37,16 @@ export default function AkunDropdown({ displayName, subtitle, roleLabel, photoUr
     const ruang = window.innerWidth - MARGIN * 2;
     const w = Math.max(220, Math.min(LEBAR_MENU, ruang));
     setLebar(w);
+    const gap = 8;
+    const menuHeight = menuRef.current?.getBoundingClientRect().height || 260;
+    const spaceBelow = window.innerHeight - r.bottom - MARGIN;
+    const spaceAbove = r.top - MARGIN;
+    const openUp = spaceBelow < menuHeight && spaceAbove > spaceBelow;
+    const top = openUp
+      ? Math.max(MARGIN, r.top - gap - Math.min(menuHeight, spaceAbove))
+      : Math.min(r.bottom + gap, window.innerHeight - MARGIN - Math.min(menuHeight, window.innerHeight - MARGIN * 2));
     const left = Math.min(Math.max(MARGIN, r.right - w), window.innerWidth - w - MARGIN);
-    setPos({ top: r.bottom + 8, left });
+    setPos({ top, left, openUp });
   };
 
   useLayoutEffect(() => {
@@ -77,12 +85,12 @@ export default function AkunDropdown({ displayName, subtitle, roleLabel, photoUr
     return <div className={`${cls} rounded-full flex items-center justify-center shrink-0 border bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 font-bold`}>{initials || <UserCircle className="w-4 h-4" />}</div>;
   };
 
-  const menu = open ? createPortal(
+  const menu = createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div ref={menuRef} initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.14, ease: 'easeOut' }} role="menu"
+        <motion.div ref={menuRef} initial={{ opacity: 0, y: pos.openUp ? 6 : -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: pos.openUp ? 4 : -4, scale: 0.98 }} transition={{ duration: 0.14, ease: 'easeOut' }} role="menu"
           style={{ width: lebar, position: 'fixed', top: pos.top, left: pos.left }}
-          className="z-[1000] rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-12px_rgba(16,22,35,0.28)] overflow-hidden">
+          className="z-[1000] max-h-[calc(100dvh-24px)] rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-12px_rgba(16,22,35,0.28)] overflow-x-hidden overflow-y-auto">
           <div className="flex items-center gap-3 px-4 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-b border-[var(--app-border)]">
             {avatar('md')}
             <div className="min-w-0 flex-1">
@@ -110,7 +118,7 @@ export default function AkunDropdown({ displayName, subtitle, roleLabel, photoUr
         </motion.div>
       )}
     </AnimatePresence>, document.body
-  ) : null;
+  );
 
   return (
     <div ref={rootRef} className="relative shrink-0">

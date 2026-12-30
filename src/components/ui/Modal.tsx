@@ -34,6 +34,9 @@ export default function Modal({ open, onClose, title, subtitle, children, maxWid
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             className={`relative w-full ${maxWidth} max-h-[88dvh] overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-14px_rgba(3,55,102,0.35)] flex flex-col`}
           >
             {(title || subtitle) && (

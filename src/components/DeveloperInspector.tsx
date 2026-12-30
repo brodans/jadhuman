@@ -2,10 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Clipboard, Code2, Download, Eraser, X, Zap } from 'lucide-react';
 import { ApiTrafficEntry, subscribeToApiTraffic } from '../api';
 
+const SECRET_KEYS = /^(password.*|pin|token|accessToken|refreshToken|authorization)$/i;
+
+const redact = (key: string, value: unknown) => {
+  if (typeof value !== 'string') return value;
+  if (value && SECRET_KEYS.test(key)) return '***';
+  return value.length > 5000 ? `${value.slice(0, 200)}... [${value.length} karakter]` : value;
+};
+
 const formatPayload = (value: unknown) => {
   if (value === undefined || value === null) return 'null';
   try {
-    return JSON.stringify(value, null, 2);
+    return JSON.stringify(value, redact, 2);
   } catch {
     return String(value);
   }

@@ -11,7 +11,8 @@ import ServerDataNotice from '../components/ServerDataNotice';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import { getTodayWIB } from '../lib/dateFormatter';
-import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
+import { loadPegawaiDatabase } from '../lib/pegawaiData';
+import { usePegawaiList } from '../hooks/useStaticData';
 // Foto diproses sederhana (tanpa EXIF) agar kompatibel dan stabil.
 
 // ─────────────────────────────────────────────
@@ -556,9 +557,8 @@ export default function Produktivitas() {
   const [searchTupoksi, setSearchTupoksi]         = useState('');
 
   // ── Pegawai search ──
-  const [pegawaiList, setPegawaiList]                   = useState<any[]>([]);
   const canSearchPegawai = userRole === 'admin' || (tabPermissions.allowSearchPegawai ?? false);
-  const [loadingPegawai, setLoadingPegawai]             = useState(false);
+  const { pegawaiList, loadingPegawai } = usePegawaiList(canSearchPegawai);
   const {
     searchPegawai,
     setSearchPegawai,
@@ -640,18 +640,6 @@ export default function Produktivitas() {
     if (showTupoksiModal) { setShowTupoksiModal(false); return true; }
     return false;
   }, showTupoksiModal);
-
-  // Load the large employee database only when this user can search it.
-  useEffect(() => {
-    if (!canSearchPegawai || pegawaiList.length > 0) return;
-    let cancelled = false;
-    setLoadingPegawai(true);
-    loadPegawaiDatabase()
-      .then(records => { if (!cancelled) setPegawaiList(toPegawaiSearchList(records)); })
-      .catch(error => { if (!cancelled) console.error('Error loading employee search list:', error); })
-      .finally(() => { if (!cancelled) setLoadingPegawai(false); });
-    return () => { cancelled = true; };
-  }, [canSearchPegawai, pegawaiList.length]);
 
   // ── Fetch on pegawai change ──
   useEffect(() => {

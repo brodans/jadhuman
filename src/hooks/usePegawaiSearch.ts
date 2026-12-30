@@ -47,7 +47,8 @@ export function usePegawaiSearch<T extends PegawaiSearchItem>(
         nama.includes(query) ||
         nip.includes(query) ||
         jabatan.includes(query) ||
-        opd.includes(query)
+        opd.includes(query) ||
+        `${nama} (${nip})`.includes(query)
       ) {
         matches.push(pegawai);
         if (typeof maxResults === 'number' && matches.length >= maxResults) break;

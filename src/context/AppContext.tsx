@@ -238,6 +238,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return 'tabLogin';
   });
 
+  const activePageRef = React.useRef(activePage);
+  activePageRef.current = activePage;
+
   const setActivePage = (pageId: string) => {
     setActivePageState(pageId);
     if (typeof window !== 'undefined') {
@@ -251,6 +254,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleLocationChange = () => {
+      // Ada overlay terbuka: Back hanya menutup overlay teratas, halaman tidak berpindah.
+      const backHandlers: Array<() => boolean> = (window as any).customBackHandlers || [];
+      if (backHandlers.length > 0) {
+        window.history.pushState(null, '', PATH_MAP[activePageRef.current] || '/beranda');
+        backHandlers[backHandlers.length - 1]();
+        return;
+      }
       const pageId = getPageFromPath(window.location.pathname);
       setActivePageState(pageId);
     };

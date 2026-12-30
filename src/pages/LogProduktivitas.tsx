@@ -8,7 +8,7 @@ import ImageLightbox from '../components/ui/ImageLightbox';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import LazyImage from '../components/ui/LazyImage';
-import { loadPegawaiSearchList } from '../lib/pegawaiData';
+import { usePegawaiList } from '../hooks/useStaticData';
 import ServerDataNotice from '../components/ServerDataNotice';
 
 export default function LogProduktivitas() {
@@ -16,7 +16,7 @@ export default function LogProduktivitas() {
 
   // Boleh cari pegawai lain jika admin atau permission allowSearchProduktivitas aktif
   const canSearchProduktivitas = userRole === 'admin' || tabPermissions.allowSearchProduktivitas;
-  const [pegawaiList, setPegawaiList] = useState<any[]>([]);
+  const { pegawaiList, loadingPegawai } = usePegawaiList(canSearchProduktivitas);
 
   const {
     selectedPegawai,
@@ -29,12 +29,6 @@ export default function LogProduktivitas() {
     filteredPegawai,
   } = usePegawaiSearch(pegawaiList, { showAllWhenEmpty: false, maxResults: 50 });
 
-  useEffect(() => {
-    if (!canSearchProduktivitas || pegawaiList.length > 0) return;
-    let cancelled = false;
-    loadPegawaiSearchList().then(list => { if (!cancelled) setPegawaiList(list); }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [canSearchProduktivitas, pegawaiList.length]);
   
   const [tglAwal, setTglAwal] = useState(() => getTodayWIB());
   const [tglAkhir, setTglAkhir] = useState(getTodayWIB());
@@ -208,7 +202,7 @@ export default function LogProduktivitas() {
               <div className="absolute right-0 left-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-[70] divide-y divide-slate-100 dark:divide-slate-700/50 custom-scrollbar">
                 {filteredPegawai.length === 0 ? (
                   <div className="p-3 text-center text-slate-400 text-xs">
-                    Pegawai tidak ditemukan.
+                    {loadingPegawai ? 'Memuat data pegawai...' : 'Pegawai tidak ditemukan.'}
                   </div>
                 ) : (
                   filteredPegawai.slice(0, 10).map((p: any) => (

@@ -1,77 +1,10 @@
+import { createStaticData, decodeRows, type StaticData } from './staticData';
+
 type PegawaiRecord = Record<string, any>;
 
-let databasePromise: Promise<PegawaiRecord[]> | null = null;
-let searchListPromise: Promise<ReturnType<typeof toPegawaiSearchList>> | null = null;
+const pegawaiDatabase = createStaticData<PegawaiRecord[]>('/data/pegawai.json', raw => decodeRows(raw));
 
-const RETRY_DELAYS_MS = [500, 1500, 4000, 10000, 30000];
-
-function resolveRefs(v: any, table: string[]): any {
-  if (v == null) return v;
-  if (Array.isArray(v)) return v.map(x => resolveRefs(x, table));
-  if (typeof v === 'object') {
-    if (typeof (v as any).$ === 'number') {
-      const s = table[(v as any).$];
-      return s !== undefined ? s : v;
-    }
-    const o: any = {};
-    for (const k in v) o[k] = resolveRefs(v[k], table);
-    return o;
-  }
-  return v;
-}
-
-function decodeColumnar(data: any): PegawaiRecord[] {
-  if (Array.isArray(data)) return data;
-  if (data && Array.isArray(data.k) && Array.isArray(data.d)) {
-    const keys: string[] = data.k;
-    const table: string[] = Array.isArray(data.s) ? data.s : [];
-    return data.d.map((row: any[]) => {
-      const obj: any = {};
-      for (let i = 0; i < keys.length; i++) {
-        let v = row[i];
-        if (v == null) continue;
-        if (table.length) v = resolveRefs(v, table);
-        obj[keys[i]] = v;
-      }
-      return obj;
-    });
-  }
-  return [];
-}
-
-export function loadPegawaiDatabase(): Promise<PegawaiRecord[]> {
-  if (!databasePromise) {
-    databasePromise = (async () => {
-      let attempt = 0;
-      while (true) {
-        let dataPegawai: PegawaiRecord[] | null = null;
-        try {
-          const res = await fetch('/data/pegawai.json');
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const raw = await res.json();
-          dataPegawai = decodeColumnar(raw);
-        } catch (error) {
-          attempt++;
-          if (attempt % RETRY_DELAYS_MS.length === 0) {
-            console.warn('[pegawaiData] Data pegawai belum dapat dimuat; mencoba lagi.', error);
-          }
-          const delay = RETRY_DELAYS_MS[Math.min(attempt - 1, RETRY_DELAYS_MS.length - 1)];
-          await new Promise(resolve => setTimeout(resolve, delay));
-          continue;
-        }
-
-        if (!Array.isArray(dataPegawai) || dataPegawai.length === 0) {
-          throw new Error('Database pegawai kosong atau tidak valid.');
-        }
-        return dataPegawai;
-      }
-    })().catch(error => {
-      databasePromise = null;
-      throw error;
-    });
-  }
-  return databasePromise;
-}
+export const loadPegawaiDatabase = pegawaiDatabase.load;
 
 export function toPegawaiSearchList(records: PegawaiRecord[]) {
   return records
@@ -180,20 +113,19 @@ export function resolveOpdName(item: PegawaiRecord | null | undefined): string {
 export function resolveOpdGroupFromCodeName(kode: string | null | undefined, nama: string | null | undefined): string {
   return resolveOpdName({ kode_instansi: kode || '', kode_unor: kode || '', instansi: nama || '', nama_instansi: nama || '' });
 }
-export async function loadPegawaiSearchList() {
-  if (!searchListPromise) {
-    searchListPromise = loadPegawaiDatabase()
-      .then(records => {
-        const list = toPegawaiSearchList(records);
-        if (list.length === 0) {
-          throw new Error('Daftar pencarian pegawai kosong atau tidak valid.');
-        }
-        return list;
-      })
-      .catch(error => {
-        searchListPromise = null;
-        throw error;
-      });
-  }
-  return searchListPromise;
-}
+
+type PegawaiSearchRecord = ReturnType<typeof toPegawaiSearchList>[number];
+
+let searchList: PegawaiSearchRecord[] | null = null;
+
+/** Daftar ringkas untuk pencarian; dihitung sekali lalu dipakai bersama semua menu. */
+export const pegawaiSearchData: StaticData<PegawaiSearchRecord[]> = {
+  peek: () => {
+    const records = pegawaiDatabase.peek();
+    return searchList ??= records && toPegawaiSearchList(records);
+  },
+  load: async () => {
+    const records = await pegawaiDatabase.load();
+    return searchList ??= toPegawaiSearchList(records);
+  },
+};

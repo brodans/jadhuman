@@ -6,13 +6,12 @@ import ServerDataNotice from '../components/ServerDataNotice';
 import DatePicker from '../components/ui/DatePicker';
 import Select from '../components/ui/Select';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
-import { loadPegawaiSearchList } from '../lib/pegawaiData';
 import { getTodayWIB } from '../lib/dateFormatter';
+import { useOpdList, usePegawaiList } from '../hooks/useStaticData';
 import { useBackButton } from '../hooks/useBackButton';
 import { webnewApi, loadWebNewSession, saveWebNewSession, resolveWebnewLampiranUrl, isImageLampiran, buildWebnewFileProxyUrl } from '../lib/webnewApi';
 import WebNewAdminLoginCard from '../components/WebNewAdminLoginCard';
 import { normalizeWebNewList, buildWebNewListParams } from '../lib/webnewList';
-import { loadOpdList, type OPD } from '../data/opd';
 import WebNewPagination from '../components/WebNewPagination';
 import WebNewLampiranPreview from '../components/WebNewLampiranPreview';
 
@@ -47,7 +46,7 @@ const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'pdf'];
 export default function IzinPenugasanAdmin() {
   const { pegawai, userRole, tabPermissions } = useAppContext();
   const canSearchPegawai = userRole === 'admin' || tabPermissions.allowSearchIzinPenugasanAdmin || tabPermissions.allowSearchPegawai;
-  const [pegawaiList, setPegawaiList] = useState<any[]>([]);
+  const { pegawaiList, loadingPegawai } = usePegawaiList();
   const [session, setSession] = useState(() => loadWebNewSession());
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -82,7 +81,7 @@ export default function IzinPenugasanAdmin() {
   const [riwayatPage, setRiwayatPage] = useState(1);
   const [riwayatPageSize] = useState(20);
   const [riwayatTotal, setRiwayatTotal] = useState<number | null>(null);
-  const [opdList, setOpdList] = useState<OPD[]>([]);
+  const opdList = useOpdList();
   const [riwayatKodeInstansi, setRiwayatKodeInstansi] = useState('');
   const [searchOpdRiwayat, setSearchOpdRiwayat] = useState('');
   const [showOpdRiwayatDropdown, setShowOpdRiwayatDropdown] = useState(false);
@@ -98,20 +97,18 @@ export default function IzinPenugasanAdmin() {
   const [editingPegawaiLabel, setEditingPegawaiLabel] = useState('');
   useBackButton(() => { setIsConfirmOpen(false); return true; }, isConfirmOpen);
 
-  useEffect(() => { let mounted = true; (async () => { try { const data = await loadPegawaiSearchList(); if (mounted) setPegawaiList(Array.isArray(data) ? data : []); } catch {} })(); return () => { mounted = false; }; }, []);
   const { selectedPegawai, setSelectedPegawai, searchPegawai, setSearchPegawai, showPegawaiDropdown, setShowPegawaiDropdown, pegawaiDropdownRef, filteredPegawai } = usePegawaiSearch(pegawaiList, { maxResults: 50 });
   useEffect(() => { if (!selectedPegawai && pegawai?.id) { setSelectedPegawai({ id: pegawai.id, nip: pegawai.nip, nama: pegawai.nama, kode_instansi: pegawai.kode_instansi, instansi: pegawai.instansi || pegawai.nama_instansi, unor: pegawai.unor, nama_instansi: pegawai.nama_instansi }); } }, [pegawai, selectedPegawai, setSelectedPegawai]);
 
-  useEffect(() => { loadOpdList().then(setOpdList).catch(() => {}); }, []);
   useEffect(() => { const ownKode = String(selectedPegawai?.kode_instansi || pegawai?.kode_instansi || session?.kodeInstansi || '').trim(); if (ownKode) setRiwayatKodeInstansi(prev => prev || ownKode); }, [selectedPegawai?.kode_instansi, pegawai?.kode_instansi, session?.kodeInstansi]);
   useEffect(() => { const close = (e: MouseEvent) => { if (opdRiwayatRef.current && !opdRiwayatRef.current.contains(e.target as Node)) setShowOpdRiwayatDropdown(false); }; document.addEventListener('mousedown', close); return () => document.removeEventListener('mousedown', close); }, []);
 
   const fetchCaptcha = async () => { setLoadingCaptcha(true); setLoginError(''); setCaptchaAnswer(''); try { const cap = await webnewApi({ path: '/user/captcha', method: 'GET' }); const data = cap?.data || cap; const id = data?.captchaId || data?.id; if (!id) throw new Error('Captcha ID tidak ditemukan.'); const img = await webnewApi({ path: `/user/captcha/image/${id}`, method: 'GET' }); if (!img?.base64) throw new Error('Gambar captcha gagal dimuat.'); setCaptchaId(id); setCaptchaImg(`data:${img.contentType || 'image/png'};base64,${img.base64}`); } catch (e: any) {
       if (e?.code === 'WEBNEW_AUTH') { setSession(null); saveWebNewSession(null); } setLoginError(e?.message || 'Gagal memuat captcha. Periksa koneksi internet/sinyal.'); setCaptchaId(''); setCaptchaImg(''); } finally { setLoadingCaptcha(false); } };
-  useEffect(() => { if (!session) fetchCaptcha(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { if (!session) fetchCaptcha(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session]);
   const doLogin = async () => { if (!username.trim() || !password) { setLoginError('Username dan password wajib diisi.'); return; } if (!captchaId || !captchaAnswer.trim()) { setLoginError('Captcha wajib diisi.'); return; } setLoadingLogin(true); setLoginError(''); try { const body = await webnewApi({ path: '/user/login', method: 'POST', payload: { username: username.trim(), password, captchaId, captchaAnswer: captchaAnswer.trim() } }); const token = body?.token?.accessToken || body?.token?.token || body?.token || body?.accessToken || body?.data?.token?.accessToken || body?.data?.token; const user = body?.user || body?.data?.user || {}; const finalToken = typeof token === 'string' ? token : (token?.accessToken || token?.token); if (!finalToken) throw new Error(body?.message || 'Login gagal: token tidak ditemukan.'); const s: any = { token: finalToken, username: user?.username || username.trim(), fullname: user?.fullname || user?.nama || username.trim(), roleName: user?.role?.name || 'Admin', kodeInstansi: user?.kodeInstansi || null }; setSession(s); saveWebNewSession(s); setCaptchaAnswer(''); setLoginError(''); } catch (e: any) {
       const isNetwork = e?.code === 'WEBNEW_NETWORK' || e?.code === 'WEBNEW_TIMEOUT'; setLoginError(e?.message || (isNetwork ? 'Tidak ada koneksi internet/sinyal. Periksa jaringan lalu coba lagi.' : 'Username, password, atau captcha salah.')); if (!isNetwork) fetchCaptcha(); } finally { setLoadingLogin(false); } };
-  const doLogout = () => { setSession(null); saveWebNewSession(null); setUsername(''); setPassword(''); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); fetchCaptcha(); };
+  const doLogout = () => { setSession(null); saveWebNewSession(null); setUsername(''); setPassword(''); setCaptchaId(''); setCaptchaImg(''); setCaptchaAnswer(''); };
 
   const fetchJenis = async () => {
     if (!session?.token) return;
@@ -396,7 +393,7 @@ export default function IzinPenugasanAdmin() {
                 {selectedPegawai && <button type="button" onClick={() => { setSelectedPegawai(null); setSearchPegawai(''); }} className="absolute right-3 top-2 text-[10px] font-bold text-rose-500">Reset</button>}
                 {showPegawaiDropdown && searchPegawai.trim() && (
                   <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50">
-                    {filteredPegawai.length === 0 ? <div className="p-3 text-center text-slate-400 text-xs">Pegawai tidak ditemukan.</div> : filteredPegawai.slice(0, 10).map((item: any) => (
+                    {filteredPegawai.length === 0 ? <div className="p-3 text-center text-slate-400 text-xs">{loadingPegawai ? 'Memuat data pegawai...' : 'Pegawai tidak ditemukan.'}</div> : filteredPegawai.slice(0, 10).map((item: any) => (
                       <button key={item.id} type="button" onClick={() => { setSelectedPegawai(item); setSearchPegawai(''); setShowPegawaiDropdown(false); setResult(null); }} className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                         <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{item.nama}</span>
                         <span className="block text-[10px] text-slate-400 mt-0.5">NIP: {item.nip || '-'}{(item.jabatan || item.nama_jabatan) ? ` • ${item.jabatan || item.nama_jabatan}` : ''}</span>

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import AdminPeacockIcon from './components/icons/AdminPeacockIcon';
 import { useDarkMode } from './hooks/useDarkMode';
+import { useBackButton } from './hooks/useBackButton';
 import { AppProvider, useAppContext } from './context/AppContext';
 import LoginServer from './pages/LoginServer';
 
@@ -39,7 +40,10 @@ const loadPageModule = (pageId: string): Promise<PageModule> => {
   if (!importer) return Promise.reject(new Error(`Halaman ${pageId} tidak tersedia.`));
   const cached = pageModuleCache.get(pageId);
   if (cached) return cached;
-  const promise = importer().catch(error => {
+  const timeout = new Promise<never>((_, reject) => {
+    window.setTimeout(() => reject(new Error('Koneksi lambat, halaman belum termuat. Coba lagi.')), 30000);
+  });
+  const promise = Promise.race([importer(), timeout]).catch(error => {
     pageModuleCache.delete(pageId);
     throw error;
   });
@@ -83,7 +87,14 @@ import { db } from './lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { sendRequest } from './api';
 import { decryptPayload } from './lib/encryption';
-import { getServerLoginCache, clearServerLoginCache } from './lib/cacheManager';
+import { getServerLoginCache, clearServerLoginCache, clearAllServerLoginCaches } from './lib/cacheManager';
+import { saveWebNewSession } from './lib/webnewApi';
+import { signOutUser, watchProfile } from './lib/auth';
+import { pegawaiSearchData } from './lib/pegawaiData';
+import { opdData } from './data/opd';
+import { lokasiData } from './data/data_lokasi';
+import { unorData } from './data/data_unor';
+import { instansiData } from './data/data_instansi';
 import { loadSession, touchSession, clearAllSessions } from './lib/sessionManager';
 
 const PAGES = [
@@ -916,7 +927,7 @@ class PageErrorBoundary extends React.Component<React.PropsWithChildren<{ pageId
 }
 
 function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => void, isDarkMode: boolean, toggleDarkMode: () => void }) {
-  const { pegawai, setPegawai, setConfig, setLoginForm, activePage, setActivePage, tabPermissions, currentUser, userRole, setCurrentUser, autoLoginTrigger, developerMode, setDeveloperMode } = useAppContext();
+  const { pegawai, setPegawai, setConfig, setLoginForm, activePage, setActivePage, tabPermissions, setTabPermissions, currentUser, userRole, setCurrentUser, autoLoginTrigger, developerMode, setDeveloperMode } = useAppContext();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Aktifkan pull-to-refresh native browser di mobile saat sudah login.
@@ -1082,8 +1093,7 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
           return;
         }
 
-        const docKey = `login_${jadhumanUsername.replace(/[^a-zA-Z0-9_]/g, '_')}`;
-        const docSnap = await getDoc(doc(db, 'settings', docKey));
+        const docSnap = await getDoc(doc(db, 'jadhuman_server_logins', currentUser.id));
         if (!docSnap.exists()) return;
 
         const storedRaw = docSnap.data();
@@ -1152,52 +1162,42 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     }
   }, [currentUser]);
 
+  // Siapkan data pencarian dan kode semua menu di latar belakang, satu per satu, agar siap saat dibuka.
   React.useEffect(() => {
-    const handlePopState = (_e: PopStateEvent) => {
-      const handlers = (window as any).customBackHandlers || [];
-      if (handlers.length > 0) {
-        const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
-        const path = currentPage.path || '/beranda';
-        window.history.pushState(null, '', path);
-        const lastHandler = handlers[handlers.length - 1];
-        lastHandler();
-        return;
-      }
-
-      if (isLogoutConfirmOpen) {
-        setIsLogoutConfirmOpen(false);
-        const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
-        window.history.pushState(null, '', currentPage.path || '/beranda');
-        return;
-      }
-
-      if (isUserMgmtOpen) {
-        setIsUserMgmtOpen(false);
-        const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
-        window.history.pushState(null, '', currentPage.path || '/beranda');
-        return;
-      }
-
-      if (isSettingsOpen) {
-        setIsSettingsOpen(false);
-        const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
-        window.history.pushState(null, '', currentPage.path || '/beranda');
-        return;
-      }
-
-      if (isMobileMenuOpen) {
-        setIsMobileMenuOpen(false);
-        const currentPage = PAGES.find(page => page.id === activePage) || PAGES[0];
-        window.history.pushState(null, '', currentPage.path || '/beranda');
-        return;
+    let active = true;
+    const prepare = async () => {
+      const canSearch = userRole === 'admin' || Object.entries(tabPermissions).some(([key, allowed]) => allowed && key.startsWith('allowSearch'));
+      const tasks: Array<() => Promise<unknown>> = [
+        opdData.load,
+        ...(canSearch ? [pegawaiSearchData.load] : []),
+        ...visiblePages.filter(page => page.id in pageImporters).map(page => () => loadPageModule(page.id)),
+        lokasiData.load,
+        ...(visiblePages.some(page => page.id === 'tabUnor') ? [unorData.load, instansiData.load] : []),
+      ];
+      for (const task of tasks) {
+        if (!active) return;
+        await task().catch(() => undefined);
       }
     };
+    const timer = window.setTimeout(() => void prepare(), 1500);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [userRole, tabPermissions, visiblePages]);
 
-    window.addEventListener('popstate', handlePopState);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, [isLogoutConfirmOpen, isSettingsOpen, isUserMgmtOpen, isMobileMenuOpen, activePage]);
+  // Sesi lokal harus cocok dengan Firebase Auth; hak akses mengikuti data terbaru dari server.
+  React.useEffect(() => watchProfile(profile => {
+    if (!profile || profile.id !== currentUser?.id || profile.role !== currentUser.role) {
+      onLogout();
+      return;
+    }
+    setTabPermissions(profile.permissions);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [currentUser?.id, currentUser?.role, onLogout]);
+
+  // Tombol Back perangkat menutup overlay lebih dulu (ditangani listener popstate di AppContext).
+  useBackButton(() => { setIsMobileMenuOpen(false); return true; }, isMobileMenuOpen);
+  useBackButton(() => { setIsSettingsOpen(false); return true; }, isSettingsOpen);
+  useBackButton(() => { setIsUserMgmtOpen(false); return true; }, isUserMgmtOpen);
+  useBackButton(() => { setIsLogoutConfirmOpen(false); return true; }, isLogoutConfirmOpen);
 
   React.useEffect(() => {
     const closeInspector = () => setDeveloperMode(false);
@@ -1639,8 +1639,16 @@ export default function App() {
     setIsAuthenticated(true);
   };
 
+  // Sesi aplikasi sudah kedaluwarsa saat dibuka: jangan tinggalkan sesi Firebase yang masih aktif.
+  React.useEffect(() => {
+    if (!loadSession()) void signOutUser();
+  }, []);
+
   const handleLogout = React.useCallback(() => {
     clearAllSessions();
+    clearAllServerLoginCaches();
+    saveWebNewSession(null);
+    void signOutUser();
     setIsAuthenticated(false);
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', '/login');
@@ -1672,13 +1680,19 @@ export default function App() {
       }
     };
 
+    // Dibatasi agar scroll tidak menulis sessionStorage di setiap frame.
+    let lastTouch = 0;
     const resetSessionTimer = () => {
+      const now = Date.now();
+      if (now - lastTouch < 5000) return;
+      lastTouch = now;
       touchSession();
     };
 
-    const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
+    // 'wheel' perlu karena scroll di dalam panel tidak sampai ke window.
+    const activityEvents = ['mousedown', 'keydown', 'scroll', 'wheel', 'touchstart', 'click'];
     activityEvents.forEach(event => {
-      window.addEventListener(event, resetSessionTimer);
+      window.addEventListener(event, resetSessionTimer, { passive: true });
     });
 
     const interval = setInterval(checkSession, 10000);
@@ -1693,7 +1707,13 @@ export default function App() {
 
   return (
     <AppProvider>
-      <AnimatePresence mode="wait">
+      <AnimatePresence
+        mode="wait"
+        onExitComplete={() => {
+          // MainApp masih bisa mengubah URL selama animasi logout; pastikan berakhir di /login.
+          if (!isAuthenticated) window.history.replaceState(null, '', '/login');
+        }}
+      >
         {!isAuthenticated ? (
           <motion.div
             key="login"

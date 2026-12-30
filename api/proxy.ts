@@ -18,8 +18,11 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { endpoint, payload } = req.body;
-    const url = `http://103.109.206.102:8089/Ponorogo-absensApi/index.php${endpoint || ""}`;
+    const { endpoint, payload } = req.body || {};
+    if (typeof endpoint !== 'string' || !endpoint.startsWith('/')) {
+      return res.status(400).json({ error: 'endpoint tidak valid' });
+    }
+    const url = `http://103.109.206.102:8089/Ponorogo-absensApi/index.php${endpoint}`;
     
     const params = new URLSearchParams();
     if (payload) {

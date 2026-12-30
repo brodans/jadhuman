@@ -8,8 +8,9 @@ import ServerDataNotice from '../components/ServerDataNotice';
 import { useBackButton } from '../hooks/useBackButton';
 import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import { getTodayWIB } from '../lib/dateFormatter';
-import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
-import { loadDataLokasi } from '../data/data_lokasi';
+import { loadPegawaiDatabase } from '../lib/pegawaiData';
+import { usePegawaiList, useStaticData } from '../hooks/useStaticData';
+import { lokasiData } from '../data/data_lokasi';
 // Foto diproses sederhana (tanpa EXIF) agar kompatibel dan stabil.
 
 // Helper function to find matching location in dataLokasi
@@ -71,6 +72,8 @@ function findMatchingLocation(pegawai: any, locations: any[]) {
   return locations.find(l => l.latitude && l.longitude) || null;
 }
 
+const NO_LOKASI: Record<string, any>[] = [];
+
 export default function Presensi() {
   const { pegawai, config, userRole, tabPermissions } = useAppContext();
   const [tanggal, _setTanggal] = useState(() => getTodayWIB());
@@ -92,8 +95,8 @@ export default function Presensi() {
   const [cekAbsen, setCekAbsen] = useState<any>(null);
   const [loadingCekAbsen, setLoadingCekAbsen] = useState(false);
 
-  const [pegawaiList, setPegawaiList] = useState<any[]>([]);
-  const [loadingPegawai, setLoadingPegawai] = useState(false);
+  const canSearchPegawai = userRole === 'admin' || (tabPermissions.allowSearchPegawai ?? false);
+  const { pegawaiList, loadingPegawai } = usePegawaiList(canSearchPegawai);
   const {
     searchPegawai,
     setSearchPegawai,
@@ -105,8 +108,7 @@ export default function Presensi() {
     filteredPegawai,
   } = usePegawaiSearch(pegawaiList, { maxResults: 50, showAllWhenEmpty: false });
   const [selectedTargetLocation, setSelectedTargetLocation] = useState<any>(null);
-  const [lokasiList, setLokasiList] = useState<any[]>([]);
-  const canSearchPegawai = userRole === 'admin' || (tabPermissions.allowSearchPegawai ?? false);
+  const lokasiList = useStaticData(lokasiData) ?? NO_LOKASI;
 
   // Camera state
   const [isCameraActive, setIsCameraActive] = useState(false);
@@ -258,30 +260,12 @@ export default function Presensi() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.idPegawai, selectedTargetPegawai]);
 
-  useEffect(() => {
-    let cancelled = false;
-    loadDataLokasi().then(d => { if (!cancelled) setLokasiList(d); }).catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
-
-  // Load the large employee database only when this user can search it.
-  useEffect(() => {
-    if (!canSearchPegawai || pegawaiList.length > 0) return;
-    let cancelled = false;
-    setLoadingPegawai(true);
-    loadPegawaiDatabase()
-      .then(records => { if (!cancelled) setPegawaiList(toPegawaiSearchList(records)); })
-      .catch(error => { if (!cancelled) console.error('Error loading employee search list:', error); })
-      .finally(() => { if (!cancelled) setLoadingPegawai(false); });
-    return () => { cancelled = true; };
-  }, [canSearchPegawai, pegawaiList.length]);
-
   const handleSelectPegawai = (p: any) => {
     setSearchPegawai(`${p.nama} (${p.nip})`);
     setShowPegawaiDropdown(false);
     
     // Find full profile from database
-    Promise.all([loadPegawaiDatabase(), loadDataLokasi()]).then(([fullDb, lokasi]) => {
+    Promise.all([loadPegawaiDatabase(), lokasiData.load()]).then(([fullDb, lokasi]) => {
       const fullUser = fullDb.find((item: any) => item.id === p.id || item.nip === p.nip);
       if (!fullUser) return;
       setSelectedTargetPegawai(fullUser);
