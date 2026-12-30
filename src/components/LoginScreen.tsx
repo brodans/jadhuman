@@ -5,6 +5,8 @@ import { sanitizeString } from '../lib/userManager';
 import { useAppContext } from '../context/AppContext';
 import { clearSessionByRole } from '../lib/sessionManager';
 import PullToRefresh from './PullToRefresh';
+import SkyScene from './SkyScene';
+import LoginEmblem from './ui/LoginEmblem';
 
 interface LoginScreenProps {
   onLogin: () => void;
@@ -193,6 +195,14 @@ function sanitizePassword(val: string): string {
   return val.replace(/[\x00-\x1F\x7F]/g, '').substring(0, MAX_PASSWORD_LEN);
 }
 
+function getGreetingWIB(): string {
+  const hour = (new Date().getUTCHours() + 7) % 24;
+  if (hour >= 4 && hour < 11) return 'Selamat pagi';
+  if (hour >= 11 && hour < 15) return 'Selamat siang';
+  if (hour >= 15 && hour < 19) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
 // ─── Main Component ──────────────────────────────────────────────
 export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: LoginScreenProps) {
   const { setCurrentUser } = useAppContext();
@@ -358,9 +368,11 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
 
   return (
     <div className="login-shell font-sans antialiased">
+      <SkyScene isDark={isDarkMode} />
+
       <PullToRefresh className="login-brand" scrollSelector="[data-ptr-scroll]">
-        <div className="login-brand-clip" aria-hidden="true"><div className="login-brand-mark" /></div>
-        <div className="login-brand-text">
+        <div className="login-brand-inner">
+          <LoginEmblem busy={isAuthing} />
           <p className="login-brand-name">JADHUMAN</p>
           <p className="login-brand-desc">Jaringan Administrasi dan Manajemen Absensi</p>
         </div>
@@ -377,9 +389,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
         </button>
 
         <section className="login-panel" aria-labelledby="login-heading">
-          <img src="/assets/jdm-animated.svg" alt="" className="login-logo" draggable={false} decoding="async" />
-          <h1 id="login-heading" className="login-title">Masuk</h1>
-          <p className="login-subtitle">Gunakan akun JADHUMAN Anda.</p>
+          <h1 id="login-heading" className="login-title">{getGreetingWIB()}</h1>
+          <p className="login-subtitle">Masuk dengan akun JADHUMAN Anda.</p>
 
           <form onSubmit={handleAuthentication} noValidate>
             {state.errorMessage && (
@@ -442,8 +453,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
               ) : 'Masuk'}
             </button>
           </form>
-
-          <p className="login-help">Lupa kata sandi? Hubungi administrator untuk mengatur ulang.</p>
         </section>
       </main>
     </div>
