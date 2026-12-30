@@ -4,31 +4,37 @@ import { Loader2 } from 'lucide-react';
 type Props = {
   children: React.ReactNode;
   className?: string;
-  style?: React.CSSProperties;
   disabled?: boolean;
+  /** Selector for the scroll container to check scrollTop. Falls back to window. */
+  scrollSelector?: string;
 };
 
-export default function PullToRefresh({ children, className = '', style, disabled = false }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
+/**
+ * Pull-to-refresh yang HANYA terpicu bila gesture dimulai dari area ini (topbar).
+ * Pasang sebagai wrapper pada header/topbar, bukan pada konten scroll.
+ */
+export default function PullToRefresh({ children, className = '', disabled = false, scrollSelector = '[data-ptr-scroll]' }: Props) {
   const startY = useRef(0);
   const startX = useRef(0);
   const pulling = useRef(false);
   const armed = useRef(false);
   const [distance, setDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  const threshold = 72;
-  const maxPull = 120;
+  const threshold = 64;
+  const maxPull = 88;
 
-  const canStart = () => {
-    if (disabled || refreshing) return false;
-    const el = ref.current;
-    if (!el) return true;
-    // allow when container itself is at top; if container is not scrollable this is fine too
-    return el.scrollTop <= 0;
+  const isMobile = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches;
+
+  const getScrollTop = () => {
+    if (typeof document === 'undefined') return 0;
+    const el = scrollSelector ? document.querySelector<HTMLElement>(scrollSelector) : null;
+    if (el) return el.scrollTop;
+    return window.scrollY || document.documentElement.scrollTop || 0;
   };
 
   const onTouchStart = (e: React.TouchEvent) => {
-    if (!canStart()) return;
+    if (disabled || refreshing || !isMobile()) return;
+    if (getScrollTop() > 2) return;
     const t = e.touches[0];
     startY.current = t.clientY;
     startX.current = t.clientX;
@@ -41,17 +47,21 @@ export default function PullToRefresh({ children, className = '', style, disable
     const t = e.touches[0];
     const dy = t.clientY - startY.current;
     const dx = t.clientX - startX.current;
+
     if (!armed.current) {
+      // Jangan ambil alih gesture horizontal / swipe
       if (Math.abs(dx) > Math.abs(dy) || dy <= 6) {
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) pulling.current = false;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) pulling.current = false;
         return;
       }
-      if (!canStart()) { pulling.current = false; return; }
+      // Hanya saat konten benar-benar di atas
+      if (getScrollTop() > 2) { pulling.current = false; return; }
       armed.current = true;
     }
+
     if (dy <= 0) { setDistance(0); return; }
-    // dampen pull
-    const d = Math.min(maxPull, dy * 0.45);
+    // resistensi agar terasa ringan & tidak "narik" layar
+    const d = Math.min(maxPull, dy * 0.38);
     setDistance(d);
   };
 
@@ -60,45 +70,38 @@ export default function PullToRefresh({ children, className = '', style, disable
     pulling.current = false;
     if (armed.current && distance >= threshold && !refreshing) {
       setRefreshing(true);
-      setDistance(56);
-      // reload page (hard refresh of app state/data)
-      window.setTimeout(() => {
-        window.location.reload();
-      }, 250);
+      setDistance(44);
+      window.setTimeout(() => { window.location.reload(); }, 180);
       return;
     }
     setDistance(0);
     armed.current = false;
   };
 
-  const onTouchEnd = () => finish();
-  const onTouchCancel = () => { pulling.current = false; armed.current = false; setDistance(0); };
-
   const show = distance > 0 || refreshing;
   const progress = Math.min(1, distance / threshold);
 
   return (
     <div
-      ref={ref}
-      className={className}
-      style={style}
+      className={`relative ${className}`}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      onTouchCancel={onTouchCancel}
+      onTouchEnd={finish}
+      onTouchCancel={() => { pulling.current = false; armed.current = false; setDistance(0); }}
     >
       {show && (
-        <div
-          className="pointer-events-none sticky top-0 z-[60] flex justify-center"
-          style={{ height: 0, overflow: 'visible' }}
-          aria-hidden="true"
-        >
+        <div className="pointer-events-none absolute left-0 right-0 top-full z-[80] flex justify-center sm:hidden" aria-hidden="true">
           <div
-            className="mt-2 flex items-center gap-2 rounded-full border border-slate-200/80 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-200 shadow-sm"
-            style={{ transform: `translateY(${Math.max(0, distance - 40)}px)`, opacity: refreshing ? 1 : Math.max(0.35, progress) }}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 px-2.5 py-1 shadow-sm backdrop-blur-sm"
+            style={{ transform: `translateY(${Math.max(0, distance - 32)}px)`, opacity: refreshing ? 1 : Math.max(0.45, progress) }}
           >
-            <Loader2 className={`w-3.5 h-3.5 ${refreshing || progress >= 1 ? 'animate-spin' : ''}`} style={!refreshing && progress < 1 ? { transform: `rotate(${progress * 180}deg)` } : undefined} />
-            <span>{refreshing ? 'Merefresh...' : progress >= 1 ? 'Lepas untuk refresh' : 'Tarik untuk refresh'}</span>
+            <Loader2
+              className={`w-3 h-3 text-slate-500 dark:text-slate-300 ${refreshing || progress >= 1 ? 'animate-spin' : ''}`}
+              style={!refreshing && progress < 1 ? { transform: `rotate(${progress * 220}deg)` } : undefined}
+            />
+            <span className="text-[10px] font-semibold tracking-wide text-slate-600 dark:text-slate-200">
+              {refreshing ? 'Memuat ulang...' : progress >= 1 ? 'Lepas untuk refresh' : 'Tarik untuk refresh'}
+            </span>
           </div>
         </div>
       )}

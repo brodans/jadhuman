@@ -522,7 +522,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
     sanitizePassword(state.pin).length > 0;
 
   return (
-    <PullToRefresh className="login-sky relative h-[100dvh] overflow-hidden flex flex-col font-sans antialiased">
+    <div className="login-sky relative h-[100dvh] overflow-hidden flex flex-col font-sans antialiased">
       <div className="login-blue-glow" aria-hidden="true" />
       <div className="login-orbitals" aria-hidden="true">
         <div className="login-orbital-ring login-orbital-ring-1" />
@@ -551,7 +551,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
         </div>
       </div>
 
-      <header className="relative z-20 w-full px-5 pt-4 sm:px-10 sm:pt-8 flex items-center justify-between">
+      <PullToRefresh className="relative z-20" scrollSelector="[data-ptr-scroll]">
+      <header className="w-full px-5 pt-4 sm:px-10 sm:pt-8 flex items-center justify-between">
         <div className="inline-flex items-center gap-2.5">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[12px] bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shadow-md shadow-slate-900/10 dark:shadow-black/25">
             <AppLogo className="w-6 h-6 sm:w-7 sm:h-7" />
@@ -567,8 +568,9 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
           {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </button>
       </header>
+      </PullToRefresh>
 
-      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-4 py-2 sm:py-4 sm:px-6 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <main data-ptr-scroll="1" className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-4 py-2 sm:py-4 sm:px-6 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <section className="login-card relative w-full max-w-[420px] px-5 py-5 sm:px-8 sm:py-7" aria-labelledby="login-heading">
           <div className="flex justify-center mb-1.5 sm:mb-2">
             <img
@@ -699,6 +701,6 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
           </form>
         </section>
       </main>
-    </PullToRefresh>
+    </div>
   );
 }
