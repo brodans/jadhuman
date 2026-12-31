@@ -183,9 +183,9 @@ export default function WebNewAdminLoginCard({
             <label htmlFor={`${id}-captcha`} className="mb-1.5 block text-[13px] font-semibold text-[var(--app-fg)]">Kode captcha</label>
             <div className="grid grid-cols-1 gap-2.5 @md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] @md:items-center">
               <div className="flex min-w-0 items-stretch overflow-hidden rounded-xl border border-[var(--app-border)] bg-white">
-                <div className="flex min-h-[56px] min-w-0 flex-1 items-center justify-center bg-white px-3 py-2">
+                <div className="flex h-20 min-w-0 flex-1 items-center justify-center bg-white px-3 py-2 sm:h-24">
                   {loadingCaptcha ? <Loader2 className="size-5 animate-spin text-slate-400" aria-label="Memuat captcha" />
-                    : captchaImg ? <img src={captchaImg} alt="Gambar kode captcha" className="block h-auto max-h-20 w-auto max-w-full object-contain sm:max-h-24" />
+                    : captchaImg ? <img src={captchaImg} alt="Gambar kode captcha" className="block h-full w-auto max-w-full object-contain" />
                     : <span className="text-center text-xs leading-tight text-slate-500">Captcha belum dimuat</span>}
                 </div>
                 <button type="button" onClick={onRefreshCaptcha} disabled={loadingCaptcha} aria-label="Ganti gambar captcha" title="Ganti gambar captcha" className="grid w-12 shrink-0 place-items-center self-stretch border-l border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0567c4] disabled:opacity-60"><RefreshCw className="size-5" aria-hidden="true" /></button>
