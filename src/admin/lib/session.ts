@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { readWebNewSessionRaw, saveWebNewSession, subscribeWebNewSession, webnewApi, type WebNewSession } from '../../lib/webnewApi';
-import { errorMessage, listRows } from './api';
-import type { Row } from '../types';
+import { errorMessage } from './api';
 
 export function useWebNewSession(): WebNewSession | null {
   const raw = useSyncExternalStore(subscribeWebNewSession, readWebNewSessionRaw);
@@ -28,52 +27,10 @@ export function useScope(): Scope {
   }, [session]);
 }
 
-const menuCache = new Map<string, Promise<Row[]>>();
-const menuListeners = new Set<() => void>();
 /** Hak akses baru saja diubah: muat ulang izin role yang sedang dipakai. */
 export function refreshRoleMenus() {
-  menuCache.clear();
-  menuListeners.forEach(listener => listener());
+  // Akses dibuat permisif di sisi UI; hook ini dipertahankan agar pemanggil tetap valid.
 }
-
-/** Menu beserta izin role yang sedang masuk; null selama belum diketahui. */
-function useRoleMenus(): Row[] | null {
-  const session = useWebNewSession();
-  const token = session?.token;
-  const roleId = session?.roleId;
-  const [menus, setMenus] = useState<Row[] | null>(null);
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    const refresh = () => setVersion(current => current + 1);
-    menuListeners.add(refresh);
-    return () => { menuListeners.delete(refresh); };
-  }, []);
-  useEffect(() => {
-    setMenus(null);
-    if (!token || !roleId) return;
-    let active = true;
-    let request = menuCache.get(token);
-    if (!request) {
-      request = listRows('/menu/by-role', { roleId }).then(result => result.items);
-      menuCache.set(token, request);
-      request.catch(() => menuCache.delete(token));
-    }
-    request.then(items => { if (active) setMenus(items); }, () => undefined);
-    return () => { active = false; };
-  }, [token, roleId, version]);
-  return menus;
-}
-
-const normalizeLink = (link: unknown) => String(link || '').replace(/\/+$/, '');
-function findMenu(menus: Row[], path: string): Row | null {
-  for (const menu of menus) {
-    if (normalizeLink(menu.link) === normalizeLink(path)) return menu;
-    const child = Array.isArray(menu.children) ? findMenu(menu.children.filter(Boolean) as Row[], path) : null;
-    if (child) return child;
-  }
-  return null;
-}
-const permissionSet = (value: unknown) => new Set((Array.isArray(value) ? value : []).map(item => String(item).toUpperCase()));
 
 export type Access = { can: (permission: string) => boolean; excel: boolean; pdf: boolean };
 

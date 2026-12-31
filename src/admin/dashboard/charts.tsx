@@ -166,7 +166,7 @@ export function ArrivalChart({ items, loading, subtitle, onSelect }: { items: Bu
               value=""
               options={[
                 { value: '', label: 'Pilih rentang waktu' },
-                ...items.flatMap((item, index) => totals[index] > 0 ? [{ value: String(index), label: `${rangeOf(index)} · ${num(totals[index])} pegawai` }] : []),
+                ...items.flatMap((_item, index) => totals[index] > 0 ? [{ value: String(index), label: `${rangeOf(index)} · ${num(totals[index])} pegawai` }] : []),
               ]}
               onChange={value => { if (value !== '') open(Number(value)); }}
             />
