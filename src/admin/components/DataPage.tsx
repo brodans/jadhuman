@@ -14,7 +14,7 @@ import DetailModal from './DetailModal';
 import FieldInput from './FieldInput';
 import Icon from './Icon';
 import { ServerImportModal, SheetImportModal } from './ImportModals';
-import { Autocomplete, DateInput, Select, TextInput } from './inputs';
+import { Autocomplete, DateInput, Select, SimpleSelect, TextInput } from './inputs';
 import MapModal from './MapModal';
 import RecordModal from './RecordModal';
 import TabbedForm from './TabbedForm';
@@ -278,10 +278,17 @@ function DataView({ def }: { def: PageDef }) {
         )}
         {data.items.length > 1 && sortColumns.length > 0 && (
           <div className="mb-3 flex gap-2 sm:hidden">
-            <select aria-label="Urutkan menurut" value={sort.by} onChange={event => reset(() => setSort({ by: event.target.value, type: sort.type }))} className="input-base min-h-11 min-w-0 flex-1 !py-2">
-              {!sortColumns.some(column => column.key === sort.by) && <option value={sort.by}>Urutan bawaan</option>}
-              {sortColumns.map(column => <option key={column.key} value={column.key}>Urutkan: {column.title}</option>)}
-            </select>
+            <div className="min-w-0 flex-1">
+              <SimpleSelect
+                ariaLabel="Urutkan menurut"
+                value={sort.by}
+                options={[
+                  ...(!sortColumns.some(column => column.key === sort.by) ? [{ value: sort.by, label: 'Urutan bawaan' }] : []),
+                  ...sortColumns.map(column => ({ value: column.key, label: `Urutkan: ${column.title}` })),
+                ]}
+                onChange={value => reset(() => setSort({ by: value, type: sort.type }))}
+              />
+            </div>
             <button type="button" onClick={() => reset(() => setSort({ by: sort.by, type: sort.type === 'asc' ? 'desc' : 'asc' }))} className="flex min-h-11 items-center gap-1 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 dark:border-slate-600 dark:text-slate-200"><Icon name={sort.type === 'asc' ? 'chevron-up' : 'chevron-down'} />{sort.type === 'asc' ? 'Naik' : 'Turun'}</button>
           </div>
         )}

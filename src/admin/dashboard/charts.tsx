@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon';
+import { SimpleSelect } from '../components/inputs';
 import { STATUS, num, percent, type Bucket, type Slice, type StatusKey } from './model';
 import { COUNT, Card, Go, HINT, PULSE, TITLE } from './parts';
 
@@ -158,13 +159,18 @@ export function ArrivalChart({ items, loading, subtitle, onSelect }: { items: Bu
           </div>
         </div>
         {onSelect && highest > 0 && (
-          <label className="mt-4 grid w-full gap-1 text-sm font-medium text-slate-700 sm:max-w-xs dark:text-slate-200">
-            Pilih jam untuk melihat pegawai
-            <select aria-haspopup="dialog" value="" onChange={event => open(Number(event.target.value))} className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-primary-500 sm:text-sm dark:border-slate-600 dark:bg-slate-800">
-              <option value="" disabled>Pilih rentang waktu</option>
-              {items.map((item, index) => totals[index] > 0 && <option key={item.jam} value={index}>{rangeOf(index)} · {num(totals[index])} pegawai</option>)}
-            </select>
-          </label>
+          <div className="mt-4 grid w-full gap-1 text-sm font-medium text-slate-700 sm:max-w-xs dark:text-slate-200">
+            <span>Pilih jam untuk melihat pegawai</span>
+            <SimpleSelect
+              ariaLabel="Pilih jam untuk melihat pegawai"
+              value=""
+              options={[
+                { value: '', label: 'Pilih rentang waktu' },
+                ...items.flatMap((item, index) => totals[index] > 0 ? [{ value: String(index), label: `${rangeOf(index)} · ${num(totals[index])} pegawai` }] : []),
+              ]}
+              onChange={value => { if (value !== '') open(Number(value)); }}
+            />
+          </div>
         )}
       </>}
     </Card>

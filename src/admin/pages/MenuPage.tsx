@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminApi, listRows, readRow } from '../lib/api';
 import AdminPage from '../components/AdminPage';
 import Icon from '../components/Icon';
-import { Autocomplete, Select, TextInput, type Choice } from '../components/inputs';
+import { Autocomplete, Select, SimpleSelect, TextInput, type Choice } from '../components/inputs';
 import MultiSelect from '../components/MultiSelect';
 import Tabs from '../components/Tabs';
 import { ActionButton, Button, EmptyRow, Modal, PageButtons, SkeletonRows, useSlow } from '../components/ui';
@@ -108,7 +108,11 @@ function MenuList() {
         </table>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200"><span>Tampilkan</span><select aria-label="Jumlah baris" value={query.pageSize} onChange={event => setQuery({ ...query, page: 1, pageSize: Number(event.target.value) })} className="rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-600 dark:bg-slate-800">{[10, 20, 40, 50, 100].map(size => <option key={size}>{size}</option>)}</select><span>Dari {data.total} data</span></div>
+        <div className="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
+          <span>Tampilkan</span>
+          <div className="w-[84px]"><SimpleSelect ariaLabel="Jumlah baris" value={query.pageSize} options={[10, 20, 40, 50, 100].map(size => ({ value: size, label: String(size) }))} onChange={value => setQuery({ ...query, page: 1, pageSize: Number(value) })} /></div>
+          <span>Dari {data.total} data</span>
+        </div>
         <PageButtons page={query.page} last={Math.max(1, Math.ceil(data.total / query.pageSize))} onChange={page => setQuery({ ...query, page })} />
       </div>
       {form && (

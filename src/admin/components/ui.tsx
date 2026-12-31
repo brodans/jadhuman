@@ -6,6 +6,7 @@ import { useAdminLink } from '../lib/links';
 import type { IconName } from '../data/icons';
 import type { ActionColor } from '../types';
 import Icon from './Icon';
+import { SimpleSelect } from './inputs';
 
 /* ── Tombol ─────────────────────────────────────────────────────────── */
 
@@ -226,9 +227,9 @@ export function TableFooter({ page, pageSize, total, sizes = [10, 20, 40, 50, 10
     <div className="mt-4 flex flex-wrap items-center justify-center gap-4 sm:justify-between">
       <div className="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
         <span>Tampilkan</span>
-        <select aria-label="Jumlah baris per halaman" value={pageSize} onChange={event => onPageSize(Number(event.target.value))} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          {sizes.map(size => <option key={size}>{size}</option>)}
-        </select>
+        <div className="w-[84px]">
+          <SimpleSelect ariaLabel="Jumlah baris per halaman" value={pageSize} options={sizes.map(size => ({ value: size, label: String(size) }))} onChange={value => onPageSize(Number(value))} />
+        </div>
         <span className="text-slate-500 dark:text-slate-400">dari {total.toLocaleString('id-ID')} data</span>
       </div>
       <PageButtons page={page} last={Math.max(1, Math.ceil(total / pageSize))} onChange={onPage} />

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminApi, listRows, unwrap } from '../lib/api';
 import { useInstansi } from '../components/Board';
 import Icon from '../components/Icon';
-import { Autocomplete } from '../components/inputs';
+import { Autocomplete, SimpleSelect } from '../components/inputs';
 import { Button, HeaderButton, Modal, PageButtons, Panel } from '../components/ui';
 import { confirmAction, toast, toastError } from '../lib/feedback';
 import { formatDate } from '../lib/format';
@@ -116,7 +116,7 @@ export default function ApproveFoto({ onBack }: { onBack: () => void }) {
         <div className="grid gap-3 md:grid-cols-12">
           <div className="md:col-span-5"><Autocomplete variant="outline" value={kodeInstansi} options={instansi.choices} disabled={instansi.locked} clearable={!instansi.locked} placeholder="Semua instansi" onChange={value => { instansi.setValue(value); setQuery({ ...query, page: 1 }); }} /></div>
           <label className="relative md:col-span-5"><span className="sr-only">Cari nama atau NIP</span><Icon name="magnify" size="lg" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input type="search" value={text} placeholder="Cari nama atau NIP" onChange={event => setText(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') setQuery({ ...query, q: text.trim(), page: 1 }); }} className={`${input} pl-10 pr-3`} /></label>
-          <label className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 md:col-span-2"><span className="whitespace-nowrap">Tampilkan</span><select value={query.pageSize} onChange={event => setQuery({ ...query, page: 1, pageSize: Number(event.target.value) })} className={`${input} px-2 dark:bg-slate-800`}>{SIZES.map(size => <option key={size}>{size}</option>)}</select></label>
+          <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 md:col-span-2"><span className="whitespace-nowrap">Tampilkan</span><div className="min-w-[84px] flex-1"><SimpleSelect ariaLabel="Tampilkan" value={query.pageSize} options={SIZES.map(size => ({ value: size, label: String(size) }))} onChange={value => setQuery({ ...query, page: 1, pageSize: Number(value) })} /></div></div>
         </div>
         {waiting && items.length > 0 && (
           <div className="sticky top-20 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-800/95">

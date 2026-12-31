@@ -4,7 +4,7 @@ import { toastError } from '../lib/feedback';
 import { useScope } from '../lib/session';
 import type { Row } from '../types';
 import Icon from './Icon';
-import { TextInput } from './inputs';
+import { SimpleSelect, TextInput } from './inputs';
 import { Button, Modal, PageButtons } from './ui';
 
 export const nipOf = (row: Row) => { const nip = String(row.nip || '').trim(); return nip || '-'; };
@@ -100,7 +100,11 @@ function PegawaiTable({ multiple, selectedIds = [], onSelect, onClose }: Props) 
           ))}
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><span>Tampilkan</span><select aria-label="Jumlah baris" value={query.pageSize} onChange={event => setQuery({ ...query, page: 1, pageSize: Number(event.target.value) })} className="rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-600 dark:bg-slate-800">{[10, 25, 50].map(size => <option key={size}>{size}</option>)}</select><span>Dari {total} data</span></div>
+          <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+            <span>Tampilkan</span>
+            <div className="w-[84px]"><SimpleSelect ariaLabel="Jumlah baris" value={query.pageSize} options={[10, 25, 50].map(size => ({ value: size, label: String(size) }))} onChange={value => setQuery({ ...query, page: 1, pageSize: Number(value) })} /></div>
+            <span>Dari {total} data</span>
+          </div>
           <PageButtons page={query.page} last={Math.max(1, Math.ceil(total / query.pageSize))} onChange={page => setQuery({ ...query, page })} />
         </div>
       </div>

@@ -3,7 +3,7 @@ import { listRows, pagingParams } from '../lib/api';
 import { toastError } from '../lib/feedback';
 import type { Row } from '../types';
 import Icon from './Icon';
-import { TextInput } from './inputs';
+import { SimpleSelect, TextInput } from './inputs';
 import { Modal, PageButtons } from './ui';
 
 type Props = {
@@ -95,7 +95,7 @@ function LookupTable({ title, endpoint, columns, params, searchPlaceholder, sele
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/70 px-4 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-900/30">
           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
             <span>Tampilkan</span>
-            <select aria-label="Jumlah baris per halaman" value={query.pageSize} onChange={event => setQuery({ ...query, page: 1, pageSize: Number(event.target.value) })} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">{[10, 25, 50, 100].map(size => <option key={size}>{size}</option>)}</select>
+            <div className="w-[84px]"><SimpleSelect ariaLabel="Jumlah baris per halaman" value={query.pageSize} options={[10, 25, 50, 100].map(size => ({ value: size, label: String(size) }))} onChange={value => setQuery({ ...query, page: 1, pageSize: Number(value) })} /></div>
             <span>dari {total.toLocaleString('id-ID')} data</span>
           </div>
           <PageButtons page={query.page} last={Math.max(1, Math.ceil(total / query.pageSize))} onChange={page => setQuery({ ...query, page })} />

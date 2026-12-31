@@ -7,7 +7,7 @@ import type { IconName } from '../data/icons';
 import { useScope } from '../lib/session';
 import type { Row } from '../types';
 import Icon from './Icon';
-import { Autocomplete, TextInput, type Choice } from './inputs';
+import { Autocomplete, SimpleSelect, TextInput, type Choice } from './inputs';
 import { PageButtons, useSlow } from './ui';
 
 export const thisYear = Number(today().slice(0, 4));
@@ -126,7 +126,11 @@ export default function Board({ icon, title, description, tools, period, instans
           </table>
         </div>
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200"><span>Tampilkan</span><select aria-label="Jumlah baris per halaman" value={rows.pageSize} onChange={event => rows.setPageSize(Number(event.target.value))} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">{[10, 25, 50, 100].map(size => <option key={size}>{size}</option>)}</select><span>Dari {rows.total} data</span></div>
+          <div className="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
+            <span>Tampilkan</span>
+            <div className="w-[84px]"><SimpleSelect ariaLabel="Jumlah baris per halaman" value={rows.pageSize} options={[10, 25, 50, 100].map(size => ({ value: size, label: String(size) }))} onChange={value => rows.setPageSize(Number(value))} /></div>
+            <span>Dari {rows.total} data</span>
+          </div>
           <PageButtons page={rows.page} last={Math.max(1, Math.ceil(rows.total / rows.pageSize))} onChange={rows.setPage} />
         </div>
       </div>
