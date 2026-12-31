@@ -55,7 +55,7 @@ const EARLIER: readonly AdminTab[] = ['tabIzinPenugasanAdmin', 'tabKehadiranKegi
 export const NEW_ADMIN_TABS = ADMIN_TABS.filter((tab): tab is NewAdminTab => !EARLIER.includes(tab));
 export const newAdminPermissions = (allowed: boolean) => Object.fromEntries(NEW_ADMIN_TABS.map(tab => [tab, allowed])) as Record<NewAdminTab, boolean>;
 
-/** Susunan menu Fitur Admin, mengikuti web admin Jathilan. */
+/** Susunan menu Fitur Admin, mengikuti web admin Webadmin. */
 export const ADMIN_MENU: (AdminTab | { key: string; label: string; icon: LucideIcon; children: AdminTab[] })[] = [
   'tabDashboardAdmin',
   'tabMasterPegawai',

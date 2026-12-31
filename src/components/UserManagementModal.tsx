@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Edit3, Eye, EyeOff, Loader2, Save, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, Edit3, Eye, EyeOff, Loader2, Lock, Save, Search, Trash2, User, UserPlus, Users, X } from 'lucide-react';
 import Alert from './ui/Alert';
 import PermissionEditor from './PermissionEditor';
 import { useAppContext } from '../context/AppContext';
@@ -167,8 +167,9 @@ function UserManagement({ onClose }: Props) {
     <div>
       <label htmlFor={`akun-${key}`} className={labelClass}>{label}</label>
       <div className="relative">
+        <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input id={`akun-${key}`} type={visible ? 'text' : 'password'} autoComplete="new-password" value={form[key]} placeholder={placeholder}
-          onChange={event => setForm(prev => ({ ...prev, [key]: event.target.value }))} className={`${userInputClass} pr-12`} />
+          onChange={event => setForm(prev => ({ ...prev, [key]: event.target.value }))} className={`${userInputClass} pl-10 pr-12`} />
         <button type="button" aria-label={visible ? 'Sembunyikan password' : 'Tampilkan password'} onClick={() => setVisible(!visible)} className="absolute inset-y-0 right-0.5 grid w-11 place-items-center text-slate-500 hover:text-[var(--app-primary)] dark:text-slate-400">
           {visible ? <EyeOff className="size-4.5" aria-hidden="true" /> : <Eye className="size-4.5" aria-hidden="true" />}
         </button>
@@ -188,11 +189,14 @@ function UserManagement({ onClose }: Props) {
         </header>
         {alerts}
         <div className="custom-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+          <div className="grid gap-4">
+            <div>
               <label htmlFor="akun-username" className={labelClass}>Username</label>
-              <input id="akun-username" value={form.username} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Huruf kecil, angka, _ . -"
-                onChange={event => setForm(prev => ({ ...prev, username: event.target.value.toLowerCase().replace(/\s/g, '') }))} className={userInputClass} />
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <input id="akun-username" value={form.username} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Huruf kecil, angka, _ . -"
+                  onChange={event => setForm(prev => ({ ...prev, username: event.target.value.toLowerCase().replace(/\s/g, '') }))} className={`${userInputClass} pl-10`} />
+              </div>
             </div>
             {passwordField('password', mode === 'edit' ? 'Password baru (opsional)' : 'Password', mode === 'edit' ? 'Kosongkan bila tidak diubah' : 'Minimal 4 karakter', showPassword, setShowPassword)}
             {(mode === 'create' || form.password) && passwordField('confirmPassword', 'Ulangi password', 'Ketik password yang sama', showConfirmPassword, setShowConfirmPassword)}

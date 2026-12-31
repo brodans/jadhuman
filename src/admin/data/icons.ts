@@ -219,7 +219,7 @@ import {
   mdiYoutube,
 } from '@mdi/js';
 
-/** Ikon Material Design yang dipakai Fitur Admin, dengan nama seperti di web admin Jathilan. */
+/** Ikon Material Design yang dipakai Fitur Admin, dengan nama seperti di web admin Webadmin. */
 export const ICONS = {
   account: mdiAccount,
   'account-alert-outline': mdiAccountAlertOutline,

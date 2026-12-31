@@ -837,7 +837,18 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
       body.style.overscrollBehaviorY = prevBody;
     };
   }, []);
-  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(() => {
+    try {
+      const saved = localStorage.getItem('jadhuman.sidebar.expanded');
+      if (saved === '0') return false;
+      if (saved === '1') return true;
+    } catch {}
+    return true;
+  });
+
+  React.useEffect(() => {
+    try { localStorage.setItem('jadhuman.sidebar.expanded', isSidebarExpanded ? '1' : '0'); } catch {}
+  }, [isSidebarExpanded]);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);

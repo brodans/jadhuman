@@ -56,7 +56,7 @@ export default async function handler(req: any, res: any) {
     const upperMethod = String(method || 'GET').toUpperCase();
     const fetchOptions: RequestInit = { method: upperMethod, headers };
 
-    // Upload mode: forward as real multipart/form-data to web-new (same as original Jathilan/web-new)
+    // Upload mode: forward as real multipart/form-data to web-new (same as original Webadmin/web-new)
     if (fileBase64 && typeof fileBase64 === 'string') {
       const raw = fileBase64.includes(',') ? fileBase64.split(',')[1] : fileBase64;
       const buf = Buffer.from(raw, 'base64');

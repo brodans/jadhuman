@@ -2,7 +2,7 @@ import { useCallback, type MouseEvent } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { ADMIN_PAGES, type AdminTab } from '../data/menu';
 
-/** Alamat halaman di web admin Jathilan dan padanannya di JADHUMAN. */
+/** Alamat halaman di web admin Webadmin dan padanannya di JADHUMAN. */
 const SOURCES: Record<string, AdminTab> = {
   '/dashboard': 'tabDashboardAdmin',
   '/master/pegawai': 'tabMasterPegawai',

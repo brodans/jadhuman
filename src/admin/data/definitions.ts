@@ -1,6 +1,6 @@
 import type { Lookup, Option, PageDef, Row } from '../types';
 
-/** Definisi halaman daftar Fitur Admin: kolom, penyaring, isian, dan tindakan mengikuti web admin Jathilan. */
+/** Definisi halaman daftar Fitur Admin: kolom, penyaring, isian, dan tindakan mengikuti web admin Webadmin. */
 
 const INSTANSI: Lookup = { endpoint: '/instansi', value: 'kode', label: 'nama' };
 const INSTANSI_AKTIF: Lookup = { endpoint: '/instansi', value: 'kode', label: 'nama', params: { aktif: true } };

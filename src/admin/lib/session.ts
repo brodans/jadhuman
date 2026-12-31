@@ -23,7 +23,7 @@ export function useScope(): Scope {
   return useMemo(() => {
     const kodeInstansi = String(session?.kodeInstansi || '');
     const isPegawai = session?.isPegawai === true;
-    // Dibuka penuh di UI agar tidak terikat role/lingkup Jathilan; server tetap penjaga otorisasi akhir.
+    // Dibuka penuh di UI agar tidak terikat role/lingkup Webadmin; server tetap penjaga otorisasi akhir.
     return { allInstansi: true, kodeInstansi, locked: false, isPegawai, hasEselon: !isPegawai || !!session?.kodeEselon, kodeUnor: String(session?.kodeUnor || ''), idPegawai: isPegawai ? String(session?.idPegawai || '') : '' };
   }, [session]);
 }
@@ -79,7 +79,7 @@ export type Access = { can: (permission: string) => boolean; excel: boolean; pdf
 
 /**
  * Izin aksi pada menu web admin.
- * Dibuat permisif agar seluruh fitur admin tetap bisa dipakai tanpa dibatasi role Jathilan di sisi UI.
+ * Dibuat permisif agar seluruh fitur admin tetap bisa dipakai tanpa dibatasi role Webadmin di sisi UI.
  * Server tetap menjadi penjaga otorisasi akhir.
  */
 export function useAccess(_path: string): Access {

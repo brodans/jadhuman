@@ -51,7 +51,7 @@ export function DashboardHead({ title, description, data, loading, filter, perso
       <div className="rounded-2xl border border-slate-200 bg-linear-to-br from-primary-50 via-white to-white p-4 shadow-sm sm:p-6 dark:border-slate-700 dark:from-primary-950/60 dark:via-slate-800 dark:to-slate-800">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-primary-600 sm:text-xs dark:text-primary-300">Jathilan · Presensi Ponorogo</p>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-primary-600 sm:text-xs dark:text-primary-300">Webadmin · Presensi Ponorogo</p>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">{title}</h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>
           </div>

@@ -50,6 +50,8 @@ type Props = {
   onExpand: () => void;
 };
 
+const SEARCH_FLYOUT = '__search__';
+
 export default function SidebarMenu({ menu, pages, tones, activePage, expanded, onOpen, onPreload, onExpand }: Props) {
   const nodes = useMemo(() => resolve(menu, pages), [menu, pages]);
   const trail = useMemo(() => trailOf(nodes, activePage) || [], [nodes, activePage]);
@@ -59,6 +61,8 @@ export default function SidebarMenu({ menu, pages, tones, activePage, expanded, 
   const [flyout, setFlyout] = useState<{ key: string; top: number; left: number } | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const flyoutRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const flyoutSearchRef = useRef<HTMLInputElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
 
   // Grup di sepanjang jalur halaman aktif terbuka sendiri; subgrup lain ditutup agar menu tetap pendek.
@@ -68,11 +72,11 @@ export default function SidebarMenu({ menu, pages, tones, activePage, expanded, 
   }, [trailKey, nodes]);
   // Menu admin panjang: pastikan halaman aktif tetap terlihat setelah grupnya terbuka.
   useEffect(() => {
+    if (query.trim()) return;
     const timer = window.setTimeout(() => sectionRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' }), 340);
     return () => window.clearTimeout(timer);
-  }, [activePage, trailKey, expanded]);
+  }, [activePage, trailKey, expanded, query]);
   useEffect(() => { if (expanded) setFlyout(null); }, [expanded]);
-  useEffect(() => { if (!flyout) setQuery(''); }, [flyout]);
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
   useEffect(() => {
     if (!flyout) return;
@@ -92,12 +96,18 @@ export default function SidebarMenu({ menu, pages, tones, activePage, expanded, 
     if (panel && flyout) panel.style.top = `${Math.max(16, Math.min(flyout.top, window.innerHeight - 16 - panel.offsetHeight))}px`;
   }, [flyout, openGroups, query]);
 
+  useEffect(() => {
+    if (flyout?.key === SEARCH_FLYOUT) window.setTimeout(() => flyoutSearchRef.current?.focus(), 40);
+  }, [flyout?.key]);
+
   const isDesktop = () => window.innerWidth >= 1024;
   const cancelClose = () => window.clearTimeout(closeTimer.current);
   const scheduleClose = () => {
     cancelClose();
-    if (flyoutRef.current?.querySelector('input:focus')) return;
-    closeTimer.current = window.setTimeout(() => setFlyout(null), 180);
+    closeTimer.current = window.setTimeout(() => {
+      if (flyoutRef.current?.querySelector('input:focus')) return;
+      setFlyout(null);
+    }, 180);
   };
   const showFlyout = (key: string, element: HTMLElement) => {
     cancelClose();
@@ -112,6 +122,9 @@ export default function SidebarMenu({ menu, pages, tones, activePage, expanded, 
   const openPage = (pageId: string) => { setQuery(''); setFlyout(null); onOpen(pageId); };
   const preload = (pageId: string) => ({ onMouseEnter: () => onPreload(pageId), onFocus: () => onPreload(pageId) });
 
+  const words = useMemo(() => query.trim().toLowerCase().split(/\s+/).filter(Boolean), [query]);
+  const globalMatches = useMemo(() => words.length ? findPages(nodes, words) : [], [nodes, words]);
+
   const renderPage = (page: SidebarPage, depth: number, caption = '') => (
     <button key={page.id} type="button" className={`sb-link ${depth ? 'sb-sublink' : ''}`} data-depth={depth} data-tone={depth ? undefined : tones[page.id] || 'file'} data-tip={!expanded && !depth ? page.label : undefined}
       aria-current={page.id === activePage ? 'page' : undefined} aria-label={expanded || depth ? undefined : page.label} onClick={() => openPage(page.id)} {...preload(page.id)}>
@@ -119,29 +132,11 @@ export default function SidebarMenu({ menu, pages, tones, activePage, expanded, 
       <span className="sb-label">{page.label}{caption && <small className="sb-caption">{caption}</small>}</span>
     </button>
   );
-  const renderChildren = (group: SidebarGroup, depth: number) => {
-    const words = group.searchable ? query.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
-    const matches = words.length ? findPages(group.children, words) : [];
-    return (
-      <>
-        {group.searchable && (
-          <div className="sb-search">
-            <Search aria-hidden="true" />
-            <input className="bg-transparent" type="text" inputMode="search" enterKeyHint="search" value={query} placeholder="Cari menu admin" aria-label={`Cari menu ${group.label}`} autoComplete="off" spellCheck={false}
-              onChange={event => setQuery(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && matches.length) openPage(matches[0].page.id);
-                if (event.key === 'Escape' && query) { event.stopPropagation(); setQuery(''); }
-              }} />
-            {query && <button type="button" className="sb-search-clear" aria-label="Hapus pencarian" onClick={() => setQuery('')}><X aria-hidden="true" /></button>}
-          </div>
-        )}
-        {!words.length ? group.children.map(child => renderNode(child, depth, group.children))
-          : matches.length ? matches.map(match => renderPage(match.page, depth, match.parent))
-          : <p className="sb-empty" role="status">Menu tidak ditemukan. Coba kata lain.</p>}
-      </>
-    );
-  };
+  const renderChildren = (group: SidebarGroup, depth: number) => (
+    <>
+      {group.children.map(child => renderNode(child, depth, group.children))}
+    </>
+  );
   const renderGroup = (group: SidebarGroup, depth: number, siblings: SidebarNode[]) => {
     const open = openGroups.includes(group.key);
     const hovering = !expanded && !depth;
@@ -172,15 +167,78 @@ export default function SidebarMenu({ menu, pages, tones, activePage, expanded, 
   };
   const renderNode = (node: SidebarNode, depth = 0, siblings: SidebarNode[] = nodes) => 'children' in node ? renderGroup(node, depth, siblings) : renderPage(node, depth);
 
-  const flyoutGroup = !expanded && flyout ? nodes.find((node): node is SidebarGroup => 'children' in node && node.key === flyout.key) : undefined;
+  const flyoutGroup = !expanded && flyout && flyout.key !== SEARCH_FLYOUT
+    ? nodes.find((node): node is SidebarGroup => 'children' in node && node.key === flyout.key)
+    : undefined;
+
+  const searchInput = (ref: typeof searchRef) => (
+    <div className={`sb-search ${expanded ? 'sb-search-global' : ''}`}>
+      <Search aria-hidden="true" />
+      <input
+        ref={ref}
+        className="bg-transparent"
+        type="text"
+        inputMode="search"
+        enterKeyHint="search"
+        value={query}
+        placeholder="Cari menu..."
+        aria-label="Cari semua menu"
+        autoComplete="off"
+        spellCheck={false}
+        onChange={event => setQuery(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && globalMatches.length) openPage(globalMatches[0].page.id);
+          if (event.key === 'Escape' && query) { event.stopPropagation(); setQuery(''); setFlyout(null); }
+        }}
+      />
+      {query && <button type="button" className="sb-search-clear" aria-label="Hapus pencarian" onClick={() => { setQuery(''); ref.current?.focus(); }}><X aria-hidden="true" /></button>}
+    </div>
+  );
+
+  const searchResults = words.length
+    ? (globalMatches.length ? globalMatches.map(match => renderPage(match.page, 0, match.parent)) : <p className="sb-empty" role="status">Menu tidak ditemukan. Coba kata lain.</p>)
+    : null;
 
   return (
     <div ref={sectionRef} className="sb-section">
-      {nodes.map(node => renderNode(node))}
+      {expanded ? (
+        searchInput(searchRef)
+      ) : (
+        <button
+          type="button"
+          className="sb-link"
+          data-tone="file"
+          data-tip="Cari menu"
+          data-flyout-key={SEARCH_FLYOUT}
+          aria-label="Cari menu"
+          aria-expanded={flyout?.key === SEARCH_FLYOUT}
+          onMouseEnter={event => { if (isDesktop()) showFlyout(SEARCH_FLYOUT, event.currentTarget); }}
+          onMouseLeave={() => { if (isDesktop()) scheduleClose(); }}
+          onClick={event => {
+            if (isDesktop()) showFlyout(SEARCH_FLYOUT, event.currentTarget);
+            else { onExpand(); window.setTimeout(() => searchRef.current?.focus(), 120); }
+          }}
+        >
+          <span className="sb-chip" aria-hidden="true"><Search /></span>
+          <span className="sb-label">Cari menu</span>
+        </button>
+      )}
+
+      {words.length && expanded ? searchResults : nodes.map(node => renderNode(node))}
+
       {flyout && flyoutGroup && createPortal(
         <div ref={flyoutRef} onMouseEnter={cancelClose} onMouseLeave={scheduleClose} className="sb-flyout" style={{ left: flyout.left }}>
           <p className="sb-flyout-title">{flyoutGroup.label}</p>
           <div className="sb-flyout-body">{renderChildren(flyoutGroup, 1)}</div>
+        </div>, document.body)}
+
+      {!expanded && flyout?.key === SEARCH_FLYOUT && createPortal(
+        <div ref={flyoutRef} onMouseEnter={cancelClose} onMouseLeave={scheduleClose} className="sb-flyout" style={{ left: flyout.left }}>
+          <p className="sb-flyout-title">Cari Menu</p>
+          <div className="sb-flyout-body">
+            {searchInput(flyoutSearchRef)}
+            {searchResults}
+          </div>
         </div>, document.body)}
     </div>
   );

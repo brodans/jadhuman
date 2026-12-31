@@ -19,7 +19,7 @@ const COMPUTE_LIMIT_MS = 6 * 60_000;
 const UPDATE_POLL_MS = 15_000;
 const MIN_REFRESH_MS = 60_000;
 
-/** Beranda Fitur Admin, mengikuti Dashboard web admin Jathilan. */
+/** Beranda Fitur Admin, mengikuti Dashboard web admin Webadmin. */
 export default function Dashboard() {
   return <AdminPage title={TITLE}><DashboardView /></AdminPage>;
 }

@@ -13,7 +13,7 @@ function Field({ id, label, icon, children }: { id: string; label: string; icon:
     <div>
       <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-[var(--app-fg)]">{label}</label>
       <div className="relative">
-        <span className="pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center text-[var(--app-muted-fg)]" aria-hidden="true">{icon}</span>
+        <span className="pointer-events-none absolute inset-y-0 left-0 z-10 grid w-11 place-items-center text-[var(--app-muted-fg)]" aria-hidden="true">{icon}</span>
         {children}
       </div>
     </div>
@@ -181,14 +181,14 @@ export default function WebNewAdminLoginCard({
 
           <div>
             <label htmlFor={`${id}-captcha`} className="mb-1.5 block text-[13px] font-semibold text-[var(--app-fg)]">Kode captcha</label>
-            <div className="grid grid-cols-1 gap-2.5 @md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-              <div className="flex h-[52px] min-w-0 overflow-hidden rounded-xl border border-[var(--app-border)] bg-white">
-                <div className="flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-white px-2 py-1.5">
+            <div className="grid grid-cols-1 gap-2.5 @md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] @md:items-center">
+              <div className="flex min-w-0 items-stretch overflow-hidden rounded-xl border border-[var(--app-border)] bg-white">
+                <div className="flex min-h-[56px] min-w-0 flex-1 items-center justify-center bg-white px-3 py-2">
                   {loadingCaptcha ? <Loader2 className="size-5 animate-spin text-slate-400" aria-label="Memuat captcha" />
-                    : captchaImg ? <img src={captchaImg} alt="Gambar kode captcha" className="block h-full w-auto max-w-full object-contain" />
+                    : captchaImg ? <img src={captchaImg} alt="Gambar kode captcha" className="block h-auto max-h-20 w-auto max-w-full object-contain sm:max-h-24" />
                     : <span className="text-center text-xs leading-tight text-slate-500">Captcha belum dimuat</span>}
                 </div>
-                <button type="button" onClick={onRefreshCaptcha} disabled={loadingCaptcha} aria-label="Ganti gambar captcha" title="Ganti gambar captcha" className="grid w-11 shrink-0 place-items-center border-l border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0567c4] disabled:opacity-60"><RefreshCw className="size-[18px]" aria-hidden="true" /></button>
+                <button type="button" onClick={onRefreshCaptcha} disabled={loadingCaptcha} aria-label="Ganti gambar captcha" title="Ganti gambar captcha" className="grid w-12 shrink-0 place-items-center self-stretch border-l border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0567c4] disabled:opacity-60"><RefreshCw className="size-5" aria-hidden="true" /></button>
               </div>
               <input ref={captchaRef} id={`${id}-captcha`} type="text" name="jadhuman_webadmin_captcha" value={captchaAnswer} onChange={event => onCaptchaAnswerChange(event.target.value)} placeholder="Ketik kode captcha" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" className={`${INPUT} px-3.5`} />
             </div>

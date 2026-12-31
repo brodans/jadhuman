@@ -1,6 +1,6 @@
 @import '@fontsource-variable/public-sans/wght.css';
 
-/* Tampilan Fitur Admin mengikuti web admin Jathilan: huruf Public Sans dan palet slate aslinya.
+/* Tampilan Fitur Admin mengikuti web admin Webadmin: huruf Public Sans dan palet slate aslinya.
    Berlaku hanya di dalam .jtl, sehingga halaman lain tetap memakai tema aplikasi. */
 .jtl {
   --font-sans: 'Public Sans Variable', system-ui, sans-serif;
