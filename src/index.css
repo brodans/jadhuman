@@ -535,6 +535,35 @@ input[type="file"].custom-file-input:hover::before {
   .login-panel { margin: auto; padding: 40px 32px; }
 }
 
+/* Keyboard layar terbuka (lihat useKeyboardLayout): lembar menempel di atas dan pas di area terlihat,
+   sehingga posisi kolom sama untuk username maupun kata sandi. */
+.login-shell[data-keyboard] { position: fixed; top: var(--vv-top, 0px); left: 0; right: 0; height: var(--vv-height, 100dvh); }
+.login-shell[data-keyboard] .login-panel { margin: 0 auto; padding-top: 20px; padding-bottom: 14px; }
+.login-shell[data-keyboard] .login-title { font-size: 1.5rem; }
+.login-shell[data-keyboard] .login-subtitle { display: none; }
+.login-shell[data-keyboard] .login-panel form { margin-top: 14px; }
+.login-shell[data-keyboard] .login-field + .login-field { margin-top: 12px; }
+.login-shell[data-keyboard] .login-field label { margin-bottom: 6px; }
+.login-shell[data-keyboard] .login-submit { margin-top: 16px; }
+.login-shell[data-keyboard] .login-alert { margin-bottom: 12px; padding: 9px 13px; }
+.login-shell[data-keyboard] .login-theme { top: 10px; }
+@media (max-width: 899px) {
+  .login-shell[data-keyboard='roomy'] .login-brand-inner { height: calc(56px + env(safe-area-inset-top)); padding-bottom: 0; }
+  .login-shell[data-keyboard='roomy'] .login-brand-name { margin-top: 0; font-size: 1.25rem; }
+  .login-shell[data-keyboard='roomy'] :is(.login-emblem, .login-brand-desc) { display: none; }
+}
+.login-shell[data-keyboard='compact'] .login-brand { display: none; }
+.login-shell[data-keyboard='compact'] .login-sheet { flex: 1; width: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); }
+/* HP miring: sisa layar sangat pendek, jadi kedua kolom berdampingan. */
+@media (min-width: 560px) {
+  .login-shell[data-keyboard='compact'] .login-panel { max-width: none; padding-top: 10px; padding-right: 64px; }
+  .login-shell[data-keyboard='compact'] .login-title { display: none; }
+  .login-shell[data-keyboard='compact'] .login-panel form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; margin-top: 0; }
+  .login-shell[data-keyboard='compact'] .login-field + .login-field { margin-top: 0; }
+  .login-shell[data-keyboard='compact'] :is(.login-alert, .login-submit) { grid-column: 1 / -1; }
+  .login-shell[data-keyboard='compact'] .login-submit { margin-top: 10px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .login-shell *, .login-shell { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }

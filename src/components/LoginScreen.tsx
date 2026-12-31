@@ -4,6 +4,7 @@ import { LoginBlockedError, signInWithUsername } from '../lib/auth';
 import { sanitizeString } from '../lib/userManager';
 import { useAppContext } from '../context/AppContext';
 import { clearSessionByRole } from '../lib/sessionManager';
+import { useKeyboardLayout } from '../hooks/useKeyboardLayout';
 import PullToRefresh from './PullToRefresh';
 import SkyScene from './SkyScene';
 import LoginEmblem from './ui/LoginEmblem';
@@ -215,6 +216,8 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const [showPin, setShowPin] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const authInFlight = useRef(false);
+  const shellRef = useRef<HTMLDivElement>(null);
+  useKeyboardLayout(shellRef);
 
   useEffect(() => {
     // Synchronous local guard (localStorage + cookie) so refresh/clear-cache-resistance is immediate.
@@ -367,7 +370,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
   const isBusy    = isAuthing || isSuccess;
 
   return (
-    <div className="login-shell font-sans antialiased">
+    <div ref={shellRef} className="login-shell font-sans antialiased">
       <SkyScene isDark={isDarkMode} />
 
       <PullToRefresh className="login-brand" scrollSelector="[data-ptr-scroll]" indicator="top">
@@ -390,7 +393,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
 
         <section className="login-panel" aria-labelledby="login-heading">
           <h1 id="login-heading" className="login-title">{getGreetingWIB()}</h1>
-          <p className="login-subtitle">Masuk dengan akun JADHUMAN Anda.</p>
+          <p className="login-subtitle">Masuk dengan akun JADHUMAN</p>
 
           <form onSubmit={handleAuthentication} noValidate>
             {state.errorMessage && (
@@ -439,6 +442,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                 />
                 <button
                   type="button"
+                  onMouseDown={e => e.preventDefault()} // fokus tetap di kolom agar keyboard tidak menutup
                   onClick={() => setShowPin(!showPin)}
                   disabled={isLocked || isBusy}
                   className="login-icon-btn login-reveal"
