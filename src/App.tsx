@@ -29,6 +29,7 @@ const pageImporters = {
   tabLokasi: () => import('./pages/Lokasi'),
   tabReport: () => import('./pages/Laporan'),
   tabAutomasi: () => import('./pages/Automasi'),
+  tabDashboardAdmin: () => import('./admin/pages/Dashboard'),
   tabMasterPegawai: dataPage('MasterPegawai'),
   tabMasterInstansi: dataPage('MasterInstansi'),
   tabLogPresensiAsn: dataPage('LogPresensiAsn'),

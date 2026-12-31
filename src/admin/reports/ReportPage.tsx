@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { adminApi, lookupRows, readRow, unwrap } from '../lib/api';
 import AdminPage from '../components/AdminPage';
 import { PreviewModal, type PreviewTarget } from '../components/Attachment';
@@ -29,10 +29,14 @@ function ReportView({ def }: { def: ReportDef }) {
   const scope = useScope();
   const access = useAccess(def.path);
   const has = (key: FilterKey) => def.filters.some(filter => filter.key === key);
+  // Filter dari alamat halaman (tautan di Dashboard); laporannya langsung ditampilkan.
+  const [presets] = useState(() => { const params = new URLSearchParams(window.location.search); return Object.fromEntries(def.filters.flatMap(({ key }) => params.get(key) ? [[key, params.get(key)]] : [])) as Partial<ReportQuery>; });
   const [query, setQuery] = useState<ReportQuery>(() => ({
     kodeInstansi: '', idPegawai: '', tanggal1: today(), tanggal2: today(), tahun: today().slice(0, 4), bulan: String(Number(today().slice(5, 7))),
     status: def.filters.find(filter => filter.key === 'status')?.options?.[0].value || '',
     jenis: def.filters.find(filter => filter.key === 'jenis')?.options?.[0].value || '',
+    ...presets,
+    ...(scope.isPegawai ? { idPegawai: scope.idPegawai } : {}),
   }));
   const [instansi, setInstansi] = useState<Choice[]>([]);
   const [person, setPerson] = useState<Row | null>(null);
@@ -76,6 +80,15 @@ function ReportView({ def }: { def: ReportDef }) {
       setBusy('');
     }
   };
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !Object.keys(presets).length) return;
+    opened.current = true;
+    if (presets.idPegawai && !scope.isPegawai) readRow(`/pegawai/${encodeURIComponent(presets.idPegawai)}`).then(setPerson, toastError);
+    if (complete && !problem) void load();
+    // Hanya sekali saat halaman dibuka.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const run = async (kind: 'print' | 'excel', action: (def: ReportDef, data: Row) => Promise<void>) => {
     if (!data) return;
     setBusy(kind);

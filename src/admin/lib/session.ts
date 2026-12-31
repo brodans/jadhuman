@@ -22,10 +22,9 @@ export function useScope(): Scope {
   const session = useWebNewSession();
   return useMemo(() => {
     const kodeInstansi = String(session?.kodeInstansi || '');
-    // Sesi lama belum menyimpan allInstansi: jangan dikunci di layar, server tetap membatasi datanya.
-    const allInstansi = session?.allInstansi !== false;
     const isPegawai = session?.isPegawai === true;
-    return { allInstansi, kodeInstansi, locked: false, isPegawai, hasEselon: !isPegawai || !!session?.kodeEselon, kodeUnor: String(session?.kodeUnor || ''), idPegawai: isPegawai ? String(session?.idPegawai || '') : '' };
+    // Dibuka penuh di UI agar tidak terikat role/lingkup Jathilan; server tetap penjaga otorisasi akhir.
+    return { allInstansi: true, kodeInstansi, locked: false, isPegawai, hasEselon: !isPegawai || !!session?.kodeEselon, kodeUnor: String(session?.kodeUnor || ''), idPegawai: isPegawai ? String(session?.idPegawai || '') : '' };
   }, [session]);
 }
 
@@ -79,21 +78,12 @@ const permissionSet = (value: unknown) => new Set((Array.isArray(value) ? value 
 export type Access = { can: (permission: string) => boolean; excel: boolean; pdf: boolean };
 
 /**
- * Izin role pada satu menu web admin. Bila menunya tidak dikenal, tombol tetap tampil:
- * server yang memutuskan dan menolak permintaan tanpa izin.
+ * Izin aksi pada menu web admin.
+ * Dibuat permisif agar seluruh fitur admin tetap bisa dipakai tanpa dibatasi role Jathilan di sisi UI.
+ * Server tetap menjadi penjaga otorisasi akhir.
  */
-export function useAccess(path: string): Access {
-  const menus = useRoleMenus();
-  return useMemo(() => {
-    const menu = menus && findMenu(menus, path);
-    const granted = permissionSet(menu?.permissionList);
-    if (!menu || !granted.size) return { can: () => true, excel: true, pdf: true };
-    const known = permissionSet(menu.actionList);
-    const reports = known.has('REPORT');
-    const split = granted.has('REPORT_EXCEL') || granted.has('REPORT_PDF');
-    const report = (kind: string) => !reports || (granted.has('REPORT') && (!split || granted.has(kind)));
-    return { can: permission => granted.has(permission), excel: report('REPORT_EXCEL'), pdf: report('REPORT_PDF') };
-  }, [menus, path]);
+export function useAccess(_path: string): Access {
+  return useMemo(() => ({ can: () => true, excel: true, pdf: true }), []);
 }
 
 export function useWebNewLogin(enabled: boolean) {

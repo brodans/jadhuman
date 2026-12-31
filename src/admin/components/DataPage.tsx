@@ -32,7 +32,23 @@ export default function DataPage({ def, embedded }: { def: PageDef; embedded?: b
 
 type View = { name: 'form'; id: string | null } | { name: 'link'; key: string } | null;
 
+/** Isian awal dari alamat halaman, misalnya saat dibuka lewat tautan di Dashboard. */
+function presetsOf(def: PageDef) {
+  const params = new URLSearchParams(window.location.search);
+  const filters: Row = {};
+  for (const { key } of def.filters || []) if (params.has(key)) filters[key] = params.get(key);
+  return {
+    filters,
+    start: params.get(def.dateFilterKeys?.start || 'startDate'),
+    end: params.get(def.dateFilterKeys?.end || 'endDate'),
+    keyword: params.get(def.searchKey || 'q') || '',
+    detail: def.rowDetail ? params.get('detail') : null,
+    form: params.has('form') && (def.FormView || def.tabs) ? { name: 'form' as const, id: params.get('id') } : null,
+  };
+}
+
 function DataView({ def }: { def: PageDef }) {
+  const [presets] = useState(() => presetsOf(def));
   const scope = useScope();
   const access = useAccess(def.path);
   const idKey = def.idKey || 'id';
@@ -51,20 +67,20 @@ function DataView({ def }: { def: PageDef }) {
   const initialFilters = useCallback((): Row => ({ ...Object.fromEntries(filters.map(filter => [filter.key, filter.default ?? (filter.key === 'tahun' ? Number(today().slice(0, 4)) : '')])), ...lockedValues }), [filters, lockedValues]);
   const initialDates = () => def.dateFilters ? { start: today(), end: today() } : { start: '', end: '' };
 
-  const [chosen, setChosen] = useState<Row>(initialFilters);
+  const [chosen, setChosen] = useState<Row>(() => ({ ...initialFilters(), ...presets.filters }));
   const values = useMemo(() => ({ ...chosen, ...lockedValues }), [chosen, lockedValues]);
-  const [dates, setDates] = useState(initialDates);
-  const [text, setText] = useState('');
-  const [keyword, setKeyword] = useState('');
+  const [dates, setDates] = useState(() => { const dates = initialDates(); return def.dateFilters ? { start: presets.start || dates.start, end: presets.end || dates.end } : dates; });
+  const [text, setText] = useState(presets.keyword);
+  const [keyword, setKeyword] = useState(presets.keyword);
   const [paging, setPaging] = useState({ page: 1, pageSize: 10 });
   const [sort, setSort] = useState({ by: def.defaultSort || 'createdAt', type: 'desc' });
   const [version, setVersion] = useState(0);
   const [data, setData] = useState<{ items: Row[]; total: number; summary: Row }>({ items: [], total: 0, summary: {} });
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState('');
-  const [view, setView] = useState<View>(null);
+  const [view, setView] = useState<View>(presets.form);
   const [record, setRecord] = useState<{ row: Row | null } | null>(null);
-  const [detail, setDetail] = useState<Row | null>(null);
+  const [detail, setDetail] = useState<Row | null>(presets.detail ? { [idKey]: presets.detail } : null);
   const [mapRow, setMapRow] = useState<Row | null>(null);
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
   const [importing, setImporting] = useState(false);

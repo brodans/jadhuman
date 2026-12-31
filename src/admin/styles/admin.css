@@ -20,6 +20,15 @@
   --color-slate-800: oklch(27.9% 0.041 260.031);
   --color-slate-900: oklch(20.8% 0.042 265.755);
   --color-slate-950: oklch(12.9% 0.042 264.695);
+  --viz-seri-1: #2a78d6;
+  --viz-seri-2: #eb6834;
+  --viz-tepat: #0ca30c;
+  --viz-terlambat: #fab219;
+  --viz-belum: #d03b3b;
+  --viz-izin: #898781;
+  --viz-menunggu: #c3c2b7;
+  --viz-kosong: #f1f5f9;
+  --viz-surface: #fff;
   font-family: var(--font-sans);
   letter-spacing: normal;
   color: var(--color-slate-900);
@@ -37,6 +46,11 @@
   --color-slate-800: #1a2a42;
   --color-slate-900: #132035;
   --color-slate-950: #0d1829;
+  --viz-seri-1: #3987e5;
+  --viz-seri-2: #d95926;
+  --viz-menunggu: #76778e;
+  --viz-kosong: #2a3d59;
+  --viz-surface: #1a2a42;
   color: var(--color-slate-100);
 }
 .jtl :is(h1, h2, h3, h4) { font-family: inherit; }
@@ -187,4 +201,22 @@
   .jtl .jtl-cards td[data-card='actions'] > div { flex-wrap: wrap; justify-content: flex-start; gap: 0.5rem; }
   .jtl .jtl-cards td[data-card='actions'] button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; flex: 1 1 auto; width: auto; height: 2.75rem; padding: 0 0.75rem; }
   .jtl .jtl-cards td[data-card='actions'] button::after { content: attr(aria-label); font-size: 0.8125rem; font-weight: 600; }
+}
+
+/* ── Dashboard ──────────────────────────────────────────────────────── */
+.jtl .viz-icon { color: var(--nada); background: color-mix(in srgb, var(--nada) 14%, var(--viz-surface)); }
+.jtl .viz-track { background: color-mix(in srgb, var(--nada, var(--viz-seri-1)) 18%, var(--viz-surface)); }
+.jtl .viz-fill { background: var(--nada, var(--viz-seri-1)); transition: width .6s cubic-bezier(.22, 1, .36, 1); }
+.jtl .viz-arc { cursor: pointer; transition: stroke-dasharray .7s cubic-bezier(.22, 1, .36, 1), stroke-width .15s ease, opacity .15s ease; }
+.jtl .viz-bar { transition: height .6s cubic-bezier(.22, 1, .36, 1), opacity .15s ease; }
+.jtl .viz-chip { background: color-mix(in srgb, var(--tone) 20%, var(--viz-surface)); }
+.jtl .viz-day { background: color-mix(in srgb, var(--tone) 18%, var(--viz-surface)); }
+.jtl a.viz-day:hover { background: color-mix(in srgb, var(--tone) 36%, var(--viz-surface)); }
+.jtl .viz-day-off { background: color-mix(in srgb, var(--tone) 60%, var(--viz-surface)); }
+.jtl .viz-dialog::backdrop { background: #0f172aa6; }
+.jtl .viz-progress { animation: viz-progress 1.2s ease-in-out infinite; }
+@keyframes viz-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) {
+  .jtl :is(.viz-fill, .viz-arc, .viz-bar) { transition: none; }
+  .jtl .viz-progress { animation: none; width: 100%; opacity: .5; }
 }

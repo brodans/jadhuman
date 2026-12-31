@@ -8,7 +8,7 @@ import Icon from './Icon';
 import { Breadcrumb } from './ui';
 
 /** Kerangka halaman Fitur Admin: tema web admin, akun yang dipakai, dan pintu login bila sesi belum ada. */
-export default function AdminPage({ section, title, children }: { section: string; title: string; children: ReactNode }) {
+export default function AdminPage({ section, title, children }: { section?: string; title: string; children: ReactNode }) {
   const session = useWebNewSession();
   const login = useWebNewLogin(!session);
   return (

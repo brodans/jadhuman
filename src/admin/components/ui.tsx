@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type Dra
 import { createPortal } from 'react-dom';
 import { useBackButton } from '../../hooks/useBackButton';
 import { toast } from '../lib/feedback';
+import { useAdminLink } from '../lib/links';
 import type { IconName } from '../data/icons';
 import type { ActionColor } from '../types';
 import Icon from './Icon';
@@ -60,13 +61,17 @@ export function HeaderButton({ icon, label, onClick, disabled, children }: { ico
 
 /* ── Kerangka halaman ───────────────────────────────────────────────── */
 
-export function Breadcrumb({ section, title }: { section: string; title: string }) {
+/** Tanpa section berarti halaman Dashboard itu sendiri. */
+export function Breadcrumb({ section, title }: { section?: string; title: string }) {
+  const home = useAdminLink()('/dashboard');
+  const muted = 'text-slate-500 dark:text-slate-400';
+  if (!section) return <nav aria-label="Lokasi halaman" className="min-w-0 text-sm"><strong className="font-medium text-slate-900 dark:text-white">{title}</strong></nav>;
   return (
     <nav aria-label="Lokasi halaman" className="flex min-w-0 items-center gap-2 text-sm">
-      <span className="text-slate-500 dark:text-slate-400 max-sm:hidden">Dashboard</span>
-      <Icon name="chevron-right" className="text-slate-400 max-sm:!hidden" />
+      {home ? <a {...home} className={`transition-colors hover:text-slate-700 dark:hover:text-slate-200 ${muted}`}>Dashboard</a> : <span className={`max-sm:hidden ${muted}`}>Dashboard</span>}
+      <Icon name="chevron-right" className={`text-slate-400 ${home ? '' : 'max-sm:!hidden'}`} />
       {/* Di ponsel judul sudah tampil di bilah atas aplikasi. */}
-      <span className="truncate text-slate-500 dark:text-slate-400 sm:shrink-0">{section}</span>
+      <span className={`truncate sm:shrink-0 ${muted}`}>{section}</span>
       <Icon name="chevron-right" className="text-slate-400 max-sm:!hidden" />
       <strong className="truncate font-medium max-sm:sr-only text-slate-900 dark:text-white">{title}</strong>
     </nav>

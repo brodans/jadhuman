@@ -1,12 +1,13 @@
 import {
   BookOpen, Briefcase, Building2, CalendarCheck, CalendarClock, CalendarCog, CalendarDays, ChartColumn, ChartNoAxesColumn, ClipboardCheck, ClipboardList, ClipboardPen, ClipboardX, Clock, ClockAlert,
-  FileChartColumn, FileCheck2, FilePenLine, FileSpreadsheet, Fingerprint, Gavel, History, ListChecks, ListTree, Percent, Receipt, Send, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal, Timer, UserCog, Users, Wallet, type LucideIcon,
+  FileChartColumn, FileCheck2, FilePenLine, FileSpreadsheet, Fingerprint, Gavel, History, LayoutDashboard, ListChecks, ListTree, Percent, Receipt, Send, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal, Timer, UserCog, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 type AdminPage = { label: string; path: string; icon: LucideIcon };
 
 /** Semua halaman Fitur Admin. Kuncinya sekaligus menjadi kunci izin menu. */
 export const ADMIN_PAGES = {
+  tabDashboardAdmin: { label: 'Dashboard', path: '/dashboard-admin', icon: LayoutDashboard },
   tabMasterPegawai: { label: 'Master Pegawai', path: '/master-pegawai', icon: Users },
   tabMasterInstansi: { label: 'Master Instansi', path: '/master-instansi', icon: Building2 },
   tabLogPresensiAsn: { label: 'Log Presensi ASN', path: '/log-presensi-asn', icon: Fingerprint },
@@ -56,6 +57,7 @@ export const newAdminPermissions = (allowed: boolean) => Object.fromEntries(NEW_
 
 /** Susunan menu Fitur Admin, mengikuti web admin Jathilan. */
 export const ADMIN_MENU: (AdminTab | { key: string; label: string; icon: LucideIcon; children: AdminTab[] })[] = [
+  'tabDashboardAdmin',
   'tabMasterPegawai',
   'tabMasterInstansi',
   'tabLogPresensiAsn',
