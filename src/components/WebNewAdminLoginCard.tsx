@@ -1,8 +1,23 @@
-import { useState } from 'react';
-import { Eye, EyeOff, Loader2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Eye, EyeOff, KeyRound, Loader2, LogIn, LogOut, RefreshCw, ShieldCheck, UserRound } from 'lucide-react';
+import AdminPeacockIcon from './icons/AdminPeacockIcon';
 import Alert from './ui/Alert';
 import type { WebNewSession } from '../lib/webnewApi';
 export type { WebNewSession };
+
+const INPUT = 'h-12 w-full min-w-0 rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] text-base font-medium text-[var(--app-fg)] outline-none transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--app-primary)] focus:ring-4 focus:ring-[var(--app-primary)]/15 sm:text-sm';
+
+function Field({ id, label, icon, children }: { id: string; label: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-[var(--app-fg)]">{label}</label>
+      <div className="relative">
+        <span className="pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center text-[var(--app-muted-fg)]" aria-hidden="true">{icon}</span>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 type Props = {
   session: WebNewSession | null;
@@ -38,6 +53,12 @@ export default function WebNewAdminLoginCard({
   onLogout,
 }: Props) {
   const [showPassword, setShowPassword] = useState(false);
+  const id = useId();
+  const captchaRef = useRef<HTMLInputElement>(null);
+  // Setelah login gagal, captcha berganti: langsung siap diketik ulang.
+  const ready = useRef(false);
+  ready.current = !!username && !!password;
+  useEffect(() => { if (captchaImg && ready.current) captchaRef.current?.focus(); }, [captchaImg]);
 
   if (session) {
     return (
@@ -61,113 +82,50 @@ export default function WebNewAdminLoginCard({
   }
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-900/40 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
-      <div className="mb-4 flex items-start gap-3">
-        <div className="shrink-0 w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center text-sky-700 dark:text-sky-300">
-          <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-        </div>
-        <div className="min-w-0">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Login Web Admin</h3>
-          <p className="text-xs text-[var(--app-muted-fg)] mt-0.5">Menu ini memakai akun admin web presensi.</p>
-        </div>
-      </div>
-
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Username</label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => onUsernameChange(e.target.value)}
-                className="w-full h-11 px-3.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white placeholder:text-slate-400"
-                placeholder="Masukkan username"
-                autoComplete="off"
-                name="jadhuman_webadmin_username"
-                spellCheck={false}
-                autoCapitalize="none"
-                autoCorrect="off"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">Password</label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => onPasswordChange(e.target.value)}
-                  className="w-full h-11 px-3.5 pr-11 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white placeholder:text-slate-400"
-                  placeholder="Masukkan password"
-                  autoComplete="new-password"
-                  name="jadhuman_webadmin_password"
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(v => !v)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-700 transition-colors"
-                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
+    <section aria-labelledby={`${id}-title`} className="@container overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-[0_18px_44px_-28px_rgba(3,55,102,0.45)]">
+      <div className="grid @3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="relative isolate flex items-center gap-3.5 overflow-hidden bg-[#033766] p-4 text-white @lg:p-6 @3xl:flex-col @3xl:items-start @3xl:justify-between @3xl:gap-10 @3xl:p-8">
+          <AdminPeacockIcon className="absolute -right-8 -top-6 -z-10 h-48 w-auto text-white/[0.06] @3xl:-bottom-14 @3xl:-right-16 @3xl:top-auto @3xl:h-96" />
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/15 bg-white/10 @3xl:size-16"><AdminPeacockIcon className="h-7 w-auto @3xl:h-10" /></span>
+          <div className="min-w-0">
+            <h2 id={`${id}-title`} className="text-lg font-bold leading-tight tracking-tight text-white @3xl:text-2xl">Masuk Web Admin</h2>
+            <p className="mt-1 text-[13px] leading-relaxed text-white/80 @3xl:mt-2.5 @3xl:text-sm">Gunakan akun admin web presensi. Satu kali masuk untuk semua fitur admin.</p>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-400">Captcha</label>
-                <button type="button" onClick={onRefreshCaptcha} className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 hover:text-sky-700 transition-colors">
-                  <RefreshCw className={`w-3 h-3 ${loadingCaptcha ? 'animate-spin' : ''}`} /> Refresh
-                </button>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)] md:grid-cols-1 xl:grid-cols-[160px_minmax(0,1fr)] gap-2.5 sm:gap-3 items-stretch">
-                <div className="h-11 rounded-xl border border-slate-200 dark:border-slate-600 bg-white overflow-hidden flex items-center justify-center px-2">
-                  {loadingCaptcha ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
-                  ) : captchaImg ? (
-                    <img src={captchaImg} alt="Captcha" className="w-full h-full object-contain" />
-                  ) : (
-                    <span className="text-[11px] text-slate-400">Captcha</span>
-                  )}
+        <form className="space-y-4 p-4 @lg:p-6 @3xl:p-8" noValidate onSubmit={event => { event.preventDefault(); if (!loadingLogin) onLogin(); }}>
+          {loginError && <Alert tone="error">{loginError}</Alert>}
+          <Field id={`${id}-user`} label="Username" icon={<UserRound className="size-4.5" />}>
+            <input id={`${id}-user`} type="text" name="jadhuman_webadmin_username" value={username} onChange={event => onUsernameChange(event.target.value)} placeholder="Username web admin" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" className={`${INPUT} pl-11 pr-3.5`} />
+          </Field>
+          <Field id={`${id}-pass`} label="Password" icon={<KeyRound className="size-4.5" />}>
+            <input id={`${id}-pass`} type={showPassword ? 'text' : 'password'} name="jadhuman_webadmin_password" value={password} onChange={event => onPasswordChange(event.target.value)} placeholder="Password web admin" autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" className={`${INPUT} pl-11 pr-12`} />
+            <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'} aria-pressed={showPassword} className="absolute inset-y-0 right-0.5 grid w-11 place-items-center rounded-xl text-[var(--app-muted-fg)] transition-colors hover:text-[var(--app-primary)]">
+              {showPassword ? <EyeOff className="size-4.5" aria-hidden="true" /> : <Eye className="size-4.5" aria-hidden="true" />}
+            </button>
+          </Field>
+
+          <div>
+            <label htmlFor={`${id}-captcha`} className="mb-1.5 block text-[13px] font-semibold text-[var(--app-fg)]">Kode captcha</label>
+            <div className="grid grid-cols-1 gap-2.5 @sm:grid-cols-2">
+              <div className="flex h-12 overflow-hidden rounded-xl border border-[var(--app-border)] bg-white">
+                <div className="grid min-w-0 flex-1 place-items-center px-2">
+                  {loadingCaptcha ? <Loader2 className="size-5 animate-spin text-slate-400" aria-label="Memuat captcha" />
+                    : captchaImg ? <img src={captchaImg} alt="Gambar kode captcha" className="h-full w-full object-contain" />
+                    : <span className="text-xs text-slate-500">Captcha belum dimuat</span>}
                 </div>
-                <input
-                  type="text"
-                  value={captchaAnswer}
-                  onChange={(e) => onCaptchaAnswerChange(e.target.value)}
-                  className="min-w-0 w-full h-11 px-3.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 text-slate-900 dark:text-white placeholder:text-slate-400"
-                  placeholder="Ketik kode captcha"
-                  autoComplete="one-time-code"
-                  name="jadhuman_webadmin_captcha"
-                  inputMode="text"
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                />
+                <button type="button" onClick={onRefreshCaptcha} disabled={loadingCaptcha} aria-label="Ganti gambar captcha" title="Ganti gambar captcha" className="grid w-12 shrink-0 place-items-center border-l border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0567c4] disabled:opacity-60"><RefreshCw className="size-4.5" aria-hidden="true" /></button>
               </div>
-            </div>
-
-            <div>
-              {loginError ? (
-                <Alert tone="error" className="mb-3">{loginError}</Alert>
-              ) : <div className="hidden md:block mb-3 h-[42px]" aria-hidden="true" />}
-              <button
-                type="button"
-                onClick={onLogin}
-                disabled={loadingLogin}
-                className="w-full h-11 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold disabled:opacity-60 transition-colors"
-              >
-                {loadingLogin ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                {loadingLogin ? 'Memproses...' : 'Login Web Admin'}
-              </button>
+              <input ref={captchaRef} id={`${id}-captcha`} type="text" name="jadhuman_webadmin_captcha" value={captchaAnswer} onChange={event => onCaptchaAnswerChange(event.target.value)} placeholder="Ketik kode di gambar" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" className={`${INPUT} px-3.5`} />
             </div>
           </div>
-        </div>
-    </div>
+
+          <button type="submit" disabled={loadingLogin} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0567c4] px-4 text-[15px] font-bold text-white shadow-[0_12px_22px_-14px_rgba(5,103,196,0.9)] transition hover:bg-[#04579f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-primary)] active:scale-[0.99] disabled:opacity-60">
+            {loadingLogin ? <Loader2 className="size-4.5 animate-spin" aria-hidden="true" /> : <LogIn className="size-4.5" aria-hidden="true" />}
+            {loadingLogin ? 'Memeriksa akun...' : 'Masuk Web Admin'}
+          </button>
+        </form>
+      </div>
+    </section>
   );
 }

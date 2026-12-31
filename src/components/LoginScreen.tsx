@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useReducer, useRef } from 'react';
-import { AlertCircle, Check, Eye, EyeOff, Loader2, Moon, ShieldAlert, Sun } from 'lucide-react';
+import { AlertCircle, Check, Eye, EyeOff, Loader2, Lock, Moon, ShieldAlert, Sun, User } from 'lucide-react';
 import { LoginBlockedError, signInWithUsername } from '../lib/auth';
 import { sanitizeString } from '../lib/userManager';
 import { useAppContext } from '../context/AppContext';
@@ -402,23 +402,28 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
 
             <div className="login-field">
               <label htmlFor="login-username">Username</label>
-              <input
-                id="login-username"
-                type="text"
-                value={state.username}
-                disabled={isLocked || isBusy}
-                onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })}
-                autoComplete="username"
-                spellCheck={false}
-                autoCorrect="off"
-                autoCapitalize="none"
-                enterKeyHint="next"
-              />
+              <div className="login-field-control has-icon">
+                <User className="login-input-icon" aria-hidden="true" />
+                <input
+                  id="login-username"
+                  type="text"
+                  value={state.username}
+                  disabled={isLocked || isBusy}
+                  onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })}
+                  autoComplete="username"
+                  spellCheck={false}
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  enterKeyHint="next"
+                  placeholder="Masukkan username"
+                />
+              </div>
             </div>
 
             <div className="login-field">
               <label htmlFor="login-password">Kata sandi</label>
-              <div className="login-field-control">
+              <div className="login-field-control has-icon">
+                <Lock className="login-input-icon" aria-hidden="true" />
                 <input
                   id="login-password"
                   type={showPin ? 'text' : 'password'}
@@ -430,6 +435,7 @@ export default function LoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Log
                   autoCorrect="off"
                   autoCapitalize="none"
                   enterKeyHint="go"
+                  placeholder="Masukkan kata sandi"
                 />
                 <button
                   type="button"

@@ -1,5 +1,6 @@
 import { db } from './firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
+import { ADMIN_MENU, ADMIN_PAGES, NEW_ADMIN_TABS, newAdminPermissions, type NewAdminTab } from '../admin/data/menu';
 import { callAuthApi } from './authApi';
 
 // ---------------------------------------------------------------------------
@@ -8,7 +9,7 @@ import { callAuthApi } from './authApi';
 
 export type UserRole = 'admin' | 'user';
 
-export interface TabPermissions {
+export interface TabPermissions extends Record<NewAdminTab, boolean> {
   tabLogin: boolean;  // Always true for all users (enforced in code)
   tabAbsen: boolean;
   tabLog: boolean;
@@ -114,6 +115,7 @@ export const DEFAULT_ADMIN_PERMISSIONS: TabPermissions = {
   allowSearchSkorSkp: true,
   allowSearchSkorHukumanDisiplin: true,
   allowEditLoginCredentials: true,
+  ...newAdminPermissions(true),
 };
 
 export const DEFAULT_USER_PERMISSIONS: TabPermissions = {
@@ -141,15 +143,16 @@ export const DEFAULT_USER_PERMISSIONS: TabPermissions = {
   allowSearchSkorSkp: false,
   allowSearchSkorHukumanDisiplin: false,
   allowEditLoginCredentials: false,  // Default: user tidak bisa edit credentials
+  ...newAdminPermissions(false),  // Menu admin baru harus diizinkan satu per satu
 };
 
 export function normalizeUserPermissions(raw?: Record<string, unknown>): TabPermissions {
-  const permissions = {
-    ...DEFAULT_USER_PERMISSIONS,
-    ...(raw || {}),
-  } as TabPermissions & { tabLokasi?: boolean };
-
-  delete permissions.tabLokasi;
+  // Hanya kunci yang dikenal dan bernilai boolean; sisanya memakai bawaan.
+  const permissions = Object.fromEntries(Object.entries(DEFAULT_USER_PERMISSIONS).map(([key, fallback]) => {
+    const value = raw?.[key];
+    return [key, typeof value === 'boolean' ? value : fallback];
+  })) as unknown as TabPermissions;
+  permissions.tabLogin = true;
   return permissions;
 }
 
@@ -167,9 +170,9 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   tabUnor: 'Struktur & Lokasi Instansi',
   tabReport: 'Laporan',
   tabAutomasi: 'Automasi Presensi & Produktivitas',
-  tabKendalaPresensi: 'Kendala Presensi (Dispensasi)',
-  tabKendalaProduktivitas: 'Kendala Produktivitas (Manual Tukin)',
-  tabIzinPenugasanAdmin: 'Izin Penugasan (Admin Web)',
+  tabKendalaPresensi: 'Kendala Teknis',
+  tabKendalaProduktivitas: 'Kendala Teknis Produktivitas',
+  tabIzinPenugasanAdmin: 'Izin / Penugasan / Cuti',
   tabKehadiranKegiatan: 'Kehadiran Kegiatan',
   tabSkorSkp: 'Skor SKP',
   tabSkorHukumanDisiplin: 'Skor Hukuman Disiplin',
@@ -196,6 +199,7 @@ export const TAB_PERMISSION_LABELS: Record<keyof TabPermissions, string> = {
   allowSearchSkorSkp: 'Cari Pegawai di Skor SKP',
   allowSearchSkorHukumanDisiplin: 'Cari Pegawai di Skor Hukuman Disiplin',
   allowEditLoginCredentials: 'Edit NIP & Password di Beranda',
+  ...Object.fromEntries(NEW_ADMIN_TABS.map(tab => [tab, ADMIN_PAGES[tab].label])) as Record<NewAdminTab, string>,
 };
 
 export const SEARCH_PERMISSION_BY_TAB: Partial<Record<keyof TabPermissions, keyof TabPermissions>> = {
@@ -217,22 +221,28 @@ export const SEARCH_PERMISSION_BY_TAB: Partial<Record<keyof TabPermissions, keyo
   tabSkorHukumanDisiplin: 'allowSearchSkorHukumanDisiplin',
 };
 
-export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[] }[] = [
+/** parent: menu yang harus aktif agar sub-fiturnya terpakai. */
+export const PERMISSION_GROUPS: { label: string; keys: (keyof TabPermissions)[]; parent?: keyof TabPermissions }[] = [
   {
     label: 'Menu Utama',
-    keys: ['tabLogin','tabAbsen','tabLog','tabInputAktivitas','tabAktivitas','tabReview','tabIzin','tabLogPresensiInstansi','tabDatabase','tabUnor','tabReport','tabAutomasi','tabKendalaPresensi','tabKendalaProduktivitas','tabIzinPenugasanAdmin','tabKehadiranKegiatan','tabSkorSkp','tabSkorHukumanDisiplin'],
+    keys: ['tabLogin','tabAbsen','tabLog','tabInputAktivitas','tabAktivitas','tabReview','tabIzin','tabLogPresensiInstansi','tabDatabase','tabUnor','tabReport','tabAutomasi'],
   },
+  { label: 'Fitur Admin', keys: ADMIN_MENU.filter(entry => typeof entry === 'string') },
+  ...ADMIN_MENU.flatMap(entry => typeof entry === 'string' ? [] : [{ label: `Fitur Admin: ${entry.label}`, keys: entry.children }]),
   {
     label: 'Sub-fitur: History Presensi',
     keys: ['tabLogPresensiTerkini', 'tabLogLengkap'],
+    parent: 'tabLog',
   },
   {
     label: 'Sub-fitur: Izin/Cuti',
     keys: ['tabPengajuanIzin'],
+    parent: 'tabIzin',
   },
   {
     label: 'Sub-fitur: Laporan',
     keys: ['reportPerPegawai','reportPerPegawaiAktivitas','reportSkorPerInstansi','reportAktivitasPerInstansi','reportRekapTppAktivitas'],
+    parent: 'tabReport',
   },
   {
     label: 'Pengaturan Beranda',

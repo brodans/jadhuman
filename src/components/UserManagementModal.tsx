@@ -1,17 +1,17 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { X, Users, AlertCircle, CheckCircle2, Loader2, Trash2, Edit3, UserPlus, Save, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Edit3, Eye, EyeOff, Loader2, Save, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
+import Alert from './ui/Alert';
+import PermissionEditor from './PermissionEditor';
 import { useAppContext } from '../context/AppContext';
 import { useBackButton } from '../hooks/useBackButton';
+import { ADMIN_TABS } from '../admin/data/menu';
 import {
   fetchAllUsers,
   createUserAccount,
   updateUserAccount,
   deleteUserAccount,
   DEFAULT_USER_PERMISSIONS,
-  PERMISSION_GROUPS,
-  TAB_PERMISSION_LABELS,
-  SEARCH_PERMISSION_BY_TAB,
   type UserAccountSafe,
   type TabPermissions,
 } from '../lib/userManager';
@@ -19,15 +19,26 @@ import {
 type UserFormMode = 'idle' | 'create' | 'edit';
 interface Props { onClose: () => void; }
 
-const userInputClass =
-  'w-full px-4 py-2.5 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none text-sm transition-all';
+const userInputClass = 'h-11 w-full min-w-0 rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] px-3.5 text-base text-[var(--app-fg)] outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 focus:border-[var(--app-primary)] focus:ring-4 focus:ring-[var(--app-primary)]/15 sm:text-sm';
 
 function getErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error) return err.message;
   return fallback;
 }
 
-function UserManagement() {
+const labelClass = 'mb-1.5 block text-[13px] font-semibold text-[var(--app-fg)]';
+const iconButton = 'grid size-11 shrink-0 place-items-center rounded-xl text-[var(--app-muted-fg)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-primary)]';
+const primaryButton = 'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0567c4] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#04579f] disabled:opacity-60';
+
+const ADMIN_KEYS = new Set<string>(ADMIN_TABS);
+function countAllowed(permissions: TabPermissions): string {
+  const active = Object.entries(permissions).filter(([key, allowed]) => allowed && key.startsWith('tab')).map(([key]) => key);
+  const admin = active.filter(key => ADMIN_KEYS.has(key)).length;
+  return `${active.length - admin} menu umum, ${admin} menu Fitur Admin`;
+}
+
+function UserManagement({ onClose }: Props) {
+  const [keyword, setKeyword] = useState('');
   const [users, setUsers] = useState<UserAccountSafe[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -148,376 +159,99 @@ function UserManagement() {
     }
   };
 
-  const setAllPermissions = (value: boolean) => {
-    setForm((prev) => {
-      const nextPermissions = {
-        ...prev.permissions,
-      } as TabPermissions;
+  const editing = mode !== 'idle';
+  // Tombol Back dari formulir kembali ke daftar, bukan menutup jendela.
+  useBackButton(() => { resetForm(); return true; }, editing);
+  const shown = users.filter(user => user.username.includes(keyword.trim().toLowerCase()));
+  const passwordField = (key: 'password' | 'confirmPassword', label: string, placeholder: string, visible: boolean, setVisible: (value: boolean) => void) => (
+    <div>
+      <label htmlFor={`akun-${key}`} className={labelClass}>{label}</label>
+      <div className="relative">
+        <input id={`akun-${key}`} type={visible ? 'text' : 'password'} autoComplete="new-password" value={form[key]} placeholder={placeholder}
+          onChange={event => setForm(prev => ({ ...prev, [key]: event.target.value }))} className={`${userInputClass} pr-12`} />
+        <button type="button" aria-label={visible ? 'Sembunyikan password' : 'Tampilkan password'} onClick={() => setVisible(!visible)} className="absolute inset-y-0 right-0.5 grid w-11 place-items-center text-slate-500 hover:text-[var(--app-primary)] dark:text-slate-400">
+          {visible ? <EyeOff className="size-4.5" aria-hidden="true" /> : <Eye className="size-4.5" aria-hidden="true" />}
+        </button>
+      </div>
+    </div>
+  );
+  const alerts = (error || message) && (
+    <div className="shrink-0 px-4 pt-4 sm:px-6">{error ? <Alert tone="error">{error}</Alert> : <Alert tone="success">{message}</Alert>}</div>
+  );
 
-      (Object.keys(nextPermissions) as Array<keyof TabPermissions>).forEach((key) => {
-        if (key !== 'tabLogin') {
-          nextPermissions[key] = value;
-        }
-      });
-
-      return {
-        ...prev,
-        permissions: nextPermissions,
-      };
-    });
-  };
-
-  const resetPermissionsToDefault = () => {
-    setForm((prev) => ({
-      ...prev,
-      permissions: { ...DEFAULT_USER_PERMISSIONS },
-    }));
-  };
+  if (editing) {
+    return (
+      <form className="flex min-h-0 flex-1 flex-col" onSubmit={event => { event.preventDefault(); if (!saving) void saveUser(); }}>
+        <header className="flex shrink-0 items-center gap-2 border-b border-[var(--app-border)] px-2.5 py-2.5 sm:px-4">
+          <button type="button" onClick={resetForm} aria-label="Kembali ke daftar pengguna" className={iconButton}><ArrowLeft className="size-5" aria-hidden="true" /></button>
+          <h2 className="min-w-0 truncate text-base font-bold text-[var(--app-fg)] sm:text-lg">{mode === 'create' ? 'Tambah Pengguna' : `Ubah @${form.username}`}</h2>
+        </header>
+        {alerts}
+        <div className="custom-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label htmlFor="akun-username" className={labelClass}>Username</label>
+              <input id="akun-username" value={form.username} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Huruf kecil, angka, _ . -"
+                onChange={event => setForm(prev => ({ ...prev, username: event.target.value.toLowerCase().replace(/\s/g, '') }))} className={userInputClass} />
+            </div>
+            {passwordField('password', mode === 'edit' ? 'Password baru (opsional)' : 'Password', mode === 'edit' ? 'Kosongkan bila tidak diubah' : 'Minimal 4 karakter', showPassword, setShowPassword)}
+            {(mode === 'create' || form.password) && passwordField('confirmPassword', 'Ulangi password', 'Ketik password yang sama', showConfirmPassword, setShowConfirmPassword)}
+          </div>
+          <PermissionEditor value={form.permissions} onChange={permissions => setForm(prev => ({ ...prev, permissions }))} />
+        </div>
+        <footer className="flex shrink-0 gap-2.5 border-t border-[var(--app-border)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:justify-end sm:px-6">
+          <button type="button" onClick={resetForm} className="h-11 rounded-xl border border-[var(--app-border)] px-5 text-sm font-semibold text-[var(--app-fg)] transition-colors hover:bg-[var(--app-accent)] max-sm:flex-1">Batal</button>
+          <button type="submit" disabled={saving} className={`${primaryButton} max-sm:flex-[2]`}>{saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}{saving ? 'Menyimpan...' : 'Simpan'}</button>
+        </footer>
+      </form>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      {/* Header Controls */}
-      <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-700">
-        <span className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-          <Users className="w-4 h-4 text-blue-500" /> Manajemen Pengguna
-        </span>
-        {mode === 'idle' && (
-          <button
-            type="button"
-            onClick={() => {
-              setMode('create');
-              setError('');
-              setMessage('');
-            }}
-            className="flex items-center gap-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-3 py-1.5 rounded-xl shadow-sm transition-all"
-          >
-            <UserPlus className="w-3.5 h-3.5" /> Tambah Akun
-          </button>
-        )}
+    <>
+      <header className="flex shrink-0 items-center gap-3 border-b border-[var(--app-border)] py-2.5 pl-4 pr-2.5 sm:pl-6 sm:pr-4">
+        <Users className="size-5 shrink-0 text-[var(--app-primary)]" aria-hidden="true" />
+        <h2 className="min-w-0 flex-1 truncate text-base font-bold text-[var(--app-fg)] sm:text-lg">Manajemen Pengguna</h2>
+        <button type="button" onClick={onClose} aria-label="Tutup" className={iconButton}><X className="size-5" aria-hidden="true" /></button>
+      </header>
+      {alerts}
+      <div className="flex shrink-0 gap-2.5 p-4 sm:px-6">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+          <input type="search" value={keyword} onChange={event => setKeyword(event.target.value)} aria-label="Cari pengguna" placeholder="Cari username" className={`${userInputClass} pl-10`} />
+        </div>
+        <button type="button" onClick={() => { setMode('create'); setError(''); setMessage(''); }} className={primaryButton}><UserPlus className="size-4" aria-hidden="true" />Tambah<span className="max-sm:hidden"> Pengguna</span></button>
       </div>
-
-      {/* Alert Banners */}
-      {error && (
-        <div className="p-3 rounded-xl text-xs font-semibold bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/40 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-      {message && (
-        <div className="p-3 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{message}</span>
-        </div>
-      )}
-
-      {/* Form Tambah/Edit Pengguna */}
-      {mode !== 'idle' && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 space-y-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-sm"
-        >
-          <div className="flex justify-between items-center">
-            <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              {mode === 'create' ? 'Tambah Pengguna Baru' : 'Edit Pengguna'}
-            </h3>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
-              Username
-            </label>
-            <input
-              value={form.username}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  username: e.target.value.toLowerCase().replace(/\s/g, ''),
-                }))
-              }
-              placeholder="username"
-              className={userInputClass}
-            />
-          </div>
-
-          {/* Password Input with Toggle */}
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
-              {mode === 'edit' ? 'Password Baru (Opsional)' : 'Password'}
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={form.password}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, password: e.target.value }))
-                }
-                placeholder={
-                  mode === 'edit'
-                    ? 'Biarkan kosong jika tak diubah'
-                    : 'Password'
-                }
-                className={userInputClass}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-              >
-                {showPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Confirm Password Input */}
-          {(mode === 'create' || form.password) && (
-            <div>
-              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
-                Konfirmasi Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  value={form.confirmPassword}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      confirmPassword: e.target.value,
-                    }))
-                  }
-                  placeholder="Ulangi password"
-                  className={userInputClass}
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setShowConfirmPassword(!showConfirmPassword)
-                  }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Permission Settings */}
-          <div className="space-y-3 pt-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                Hak Akses Menu:
-              </p>
-              <button
-                type="button"
-                onClick={resetPermissionsToDefault}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-              >
-                Default
-              </button>
-              <button
-                type="button"
-                onClick={() => setAllPermissions(true)}
-                className="px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
-              >
-                Semua ON
-              </button>
-              <button
-                type="button"
-                onClick={() => setAllPermissions(false)}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-              >
-                Semua OFF
-              </button>
-            </div>
-            {PERMISSION_GROUPS.map((group) => (
-              <div key={group.label} className="space-y-1.5">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                  {group.label}
-                </p>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {group.keys.map((key) => {
-                    const isMandatory = key === 'tabLogin';
-                    const isEnabled = form.permissions[key];
-                    const searchKey = SEARCH_PERMISSION_BY_TAB[key];
-                    const searchEnabled = searchKey ? !!form.permissions[searchKey] : false;
-
-                    return (
-                      <div
-                        key={key}
-                        className={`w-full flex justify-between items-center gap-3 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all text-left ${
-                          isMandatory
-                            ? 'bg-blue-50/70 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/60 text-blue-700 dark:text-blue-300'
-                            : isEnabled
-                            ? 'bg-emerald-50/80 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            !isMandatory &&
-                            setForm((prev) => {
-                              const nextEnabled = !prev.permissions[key];
-                              const nextPerms = { ...prev.permissions, [key]: nextEnabled };
-                              // Jika menu dimatikan, otomatis matikan izin cari terkait
-                              if (!nextEnabled && searchKey) nextPerms[searchKey] = false;
-                              // Khusus allowSearchPegawai dipakai bersama tabAbsen & tabInputAktivitas:
-                              // jangan matikan search kalau pasangan menu masih aktif
-                              if (!nextEnabled && searchKey === 'allowSearchPegawai') {
-                                const otherTab = key === 'tabAbsen' ? 'tabInputAktivitas' : key === 'tabInputAktivitas' ? 'tabAbsen' : null;
-                                if (otherTab && nextPerms[otherTab]) {
-                                  nextPerms[searchKey] = prev.permissions[searchKey];
-                                }
-                              }
-                              return { ...prev, permissions: nextPerms };
-                            })
-                          }
-                          className={`flex-1 min-w-0 text-left ${isMandatory ? 'cursor-default' : 'cursor-pointer'}`}
-                        >
-                          <span className="block min-w-0 break-words leading-snug">{TAB_PERMISSION_LABELS[key]}</span>
-                        </button>
-
-                        <div className="shrink-0 flex items-center gap-2">
-                          {searchKey && (
-                            <label className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[10px] font-bold select-none ${
-                              !isEnabled
-                                ? 'opacity-50 cursor-not-allowed border-slate-200 dark:border-slate-700 text-slate-400'
-                                : searchEnabled
-                                  ? 'bg-sky-100/80 border-sky-200 text-sky-700 dark:bg-sky-900/30 dark:border-sky-800 dark:text-sky-300 cursor-pointer'
-                                  : 'bg-white/70 border-slate-200 text-slate-500 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 cursor-pointer'
-                            }`}>
-                              <input
-                                type="checkbox"
-                                checked={searchEnabled}
-                                disabled={!isEnabled}
-                                onChange={(e) => {
-                                  const checked = e.target.checked;
-                                  setForm((prev) => ({
-                                    ...prev,
-                                    permissions: { ...prev.permissions, [searchKey]: checked },
-                                  }));
-                                }}
-                                className="w-3.5 h-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500/30"
-                              />
-                              Cari
-                            </label>
-                          )}
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${isMandatory ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' : 'bg-black/5 dark:bg-white/10'}`}>
-                            {isMandatory ? 'WAJIB' : isEnabled ? 'ON' : 'OFF'}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Form Action Buttons */}
-          <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={saveUser}
-              disabled={saving}
-              className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors flex justify-center items-center gap-1.5 shadow-sm"
-            >
-              {saving ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Save className="w-3.5 h-3.5" />)}
-              {saving ? 'Menyimpan...' : 'Simpan'}
-            </button>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="px-4 py-2.5 bg-slate-200 dark:bg-slate-700/80 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors"
-            >
-              Batal
-            </button>
-          </div>
-        </motion.div>
-      )}
-
-      {/* User List */}
-      {loading ? (
-        <div className="py-8 text-center text-xs font-semibold text-slate-400 flex justify-center items-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
-          Memuat data pengguna...
-        </div>
-      ) : users.length === 0 ? (
-        <div className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
-          Belum ada pengguna terdaftar.
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {users.map((user) => (
-            <div
-              key={user.id}
-              className="flex items-center justify-between gap-3 p-3 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-all"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                  <Users className="w-4 h-4" />
-                </div>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                  @{user.username}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => beginEdit(user)}
-                  className="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
-                  title="Edit Pengguna"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Edit</span>
-                </button>
-
-                {confirmDelete === user.id ? (
-                  <div className="flex items-center gap-1 bg-red-50 dark:bg-red-950/40 p-1 rounded-lg border border-red-200 dark:border-red-900/40">
-                    <button
-                      type="button"
-                      onClick={() => removeUser(user.id)}
-                      disabled={saving}
-                      className="px-2 py-0.5 text-[11px] font-bold bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
-                    >
-                      Hapus
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(null)}
-                      className="px-2 py-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors"
-                    >
-                      Batal
-                    </button>
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6 sm:pb-6">
+        {loading ? <p role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-[var(--app-muted-fg)]"><Loader2 className="size-4 animate-spin" aria-hidden="true" />Memuat pengguna...</p>
+          : !shown.length ? <p className="py-12 text-center text-sm text-[var(--app-muted-fg)]">{users.length ? 'Tidak ada username yang cocok.' : 'Belum ada pengguna. Tekan Tambah untuk membuat akun pertama.'}</p>
+          : (
+            <ul className="divide-y divide-[var(--app-border)] overflow-hidden rounded-xl border border-[var(--app-border)]">
+              {shown.map(user => (
+                <li key={user.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4">
+                  <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--app-accent)] text-sm font-bold uppercase text-[var(--app-primary)]">{user.username.charAt(0)}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[var(--app-fg)]">@{user.username}</p>
+                    <p className="text-xs text-[var(--app-muted-fg)]">{countAllowed(user.permissions)}</p>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(user.id)}
-                    className="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors text-xs font-bold"
-                    title="Hapus Pengguna"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+                  {confirmDelete === user.id ? (
+                    <div className="flex items-center gap-2 max-sm:w-full">
+                      <span className="flex-1 text-[13px] font-medium text-[var(--app-fg)]">Hapus akun ini?</span>
+                      <button type="button" onClick={() => setConfirmDelete(null)} className="h-10 rounded-lg px-3 text-[13px] font-semibold text-[var(--app-fg)] hover:bg-[var(--app-accent)]">Batal</button>
+                      <button type="button" disabled={saving} onClick={() => void removeUser(user.id)} className="h-10 rounded-lg bg-rose-600 px-3 text-[13px] font-semibold text-white hover:bg-rose-700 disabled:opacity-60">{saving ? 'Menghapus...' : 'Ya, hapus'}</button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      <button type="button" onClick={() => beginEdit(user)} aria-label={`Ubah ${user.username}`} title="Ubah" className={iconButton}><Edit3 className="size-4.5" aria-hidden="true" /></button>
+                      <button type="button" onClick={() => setConfirmDelete(user.id)} aria-label={`Hapus ${user.username}`} title="Hapus" className={`${iconButton} hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-500/10`}><Trash2 className="size-4.5" aria-hidden="true" /></button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+      </div>
+    </>
   );
 }
 
@@ -528,24 +262,11 @@ export default function UserManagementModal({ onClose }: Props) {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
-      className="modal-layer fixed inset-0 bg-slate-950/60 z-[200] flex items-center justify-center p-4">
+      className="modal-layer fixed inset-0 bg-slate-950/60 z-[200] flex items-end justify-center sm:items-center sm:p-4">
       <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.85, y: 30 }} transition={{ duration: 0.18, ease: 'easeOut' }}
-        style={{ width: 'min(100%, calc(100vw - var(--dev-panel-right-offset, 0px) - 2rem))', maxWidth: '32rem' }}
-        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl shadow-slate-950/20 h-auto min-h-0 sm:min-h-[min(560px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col will-change-transform">
-        <div className="flex justify-between items-center p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700/80 shrink-0 bg-white/80 dark:bg-slate-800/80 backdrop-blur">
-          <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
-            <Users className="w-5 h-5 text-blue-500" /> Manajemen Pengguna
-          </h2>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="overflow-y-auto flex-1 custom-scrollbar p-4 sm:p-5">
-          <UserManagement />
-        </div>
-        <div className="shrink-0 border-t border-slate-100 bg-white/95 p-3 dark:border-slate-700/80 dark:bg-slate-800/95 sm:p-4">
-          <button type="button" onClick={onClose} className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700">Tutup</button>
-        </div>
+        role="dialog" aria-modal="true" aria-label="Manajemen Pengguna"
+        className="flex h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[var(--app-border)] bg-[var(--app-card)] shadow-2xl shadow-slate-950/20 sm:h-[min(760px,calc(100dvh-2rem))] sm:rounded-2xl">
+        <UserManagement onClose={onClose} />
       </motion.div>
     </motion.div>
   );

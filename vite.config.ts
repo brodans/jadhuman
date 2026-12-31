@@ -39,6 +39,8 @@ export default defineConfig({
             // Penampil PDF dan Word hanya diunduh saat lampiran dibuka.
             if (id.includes('pdfjs-dist')) return 'vendor-pdf';
             if (/node_modules\/(docx-preview|jszip)\//.test(id)) return 'vendor-docx';
+            // Pembuat Excel dan QR hanya diunduh saat ekspor, impor, atau cetak.
+            if (/node_modules\/(exceljs|qrcode)\//.test(id)) return 'vendor-excel';
             return 'vendor';
           }
         }

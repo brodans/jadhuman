@@ -7,7 +7,7 @@ import {
   updatePassword,
   type User,
 } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { createAdminUserAccount } from './sessionManager';
 import { normalizeUserPermissions, type UserAccountSafe } from './userManager';
@@ -39,16 +39,9 @@ const WRONG_CREDENTIAL_CODES = new Set([
 /** Kesalahan login yang pesannya boleh langsung ditampilkan dan tidak dihitung sebagai salah password. */
 export class LoginBlockedError extends Error {}
 
-/** Profil akun menurut token Firebase + Firestore. Null = tidak terdaftar di JADHUMAN. */
-async function loadProfile(user: User): Promise<UserAccountSafe | null> {
-  const { claims } = await user.getIdTokenResult();
-  if (claims.role === 'admin') return createAdminUserAccount(emailToUsername(user.email));
-  if (claims.role !== 'user') return null;
-  const snap = await getDoc(doc(db, 'jadhuman_users', user.uid));
-  if (!snap.exists()) return null;
-  const data = snap.data();
+function toProfile(uid: string, data: DocumentData): UserAccountSafe {
   return {
-    id: user.uid,
+    id: uid,
     username: data.username,
     displayName: data.displayName || data.username,
     role: 'user',
@@ -56,6 +49,15 @@ async function loadProfile(user: User): Promise<UserAccountSafe | null> {
     createdAt: data.createdAt || 0,
     updatedAt: data.updatedAt || 0,
   };
+}
+
+/** Profil akun menurut token Firebase + Firestore. Null = tidak terdaftar di JADHUMAN. */
+async function loadProfile(user: User): Promise<UserAccountSafe | null> {
+  const { claims } = await user.getIdTokenResult();
+  if (claims.role === 'admin') return createAdminUserAccount(emailToUsername(user.email));
+  if (claims.role !== 'user') return null;
+  const snap = await getDoc(doc(db, 'jadhuman_users', user.uid));
+  return snap.exists() ? toProfile(user.uid, snap.data()) : null;
 }
 
 async function trySignIn(username: string, password: string): Promise<UserAccountSafe | null> {
@@ -97,21 +99,35 @@ export function signOutUser(): Promise<void> {
 
 /**
  * Cocokkan sesi aplikasi dengan Firebase Auth. sessionStorage bisa diubah pengguna,
- * jadi identitas, peran, dan hak akses selalu diambil ulang dari Firebase.
+ * jadi identitas, peran, dan hak akses selalu diambil ulang dari Firebase. Perubahan hak akses
+ * dan penghapusan akun oleh admin langsung berlaku tanpa memuat ulang halaman.
  */
 export function watchProfile(onProfile: (profile: UserAccountSafe | null) => void): () => void {
   let active = true;
+  let stopLive = () => {};
   const unsubscribe = onAuthStateChanged(auth, async user => {
+    stopLive();
+    stopLive = () => {};
     if (!user) { onProfile(null); return; }
     try {
       const profile = await loadProfile(user);
-      if (active && auth.currentUser?.uid === user.uid) onProfile(profile);
+      if (!active || auth.currentUser?.uid !== user.uid) return;
+      onProfile(profile);
+      if (profile?.role !== 'user') return;
+      stopLive();
+      stopLive = onSnapshot(doc(db, 'jadhuman_users', user.uid), snap => {
+        if (!active) return;
+        if (snap.exists()) onProfile(toProfile(user.uid, snap.data()));
+        else if (!snap.metadata.fromCache) onProfile(null);
+      }, error => {
+        if (active && error.code === 'permission-denied') onProfile(null);
+      });
     } catch (error: any) {
       // Gangguan jaringan tidak boleh mengeluarkan pengguna; akses data tetap dijaga rules.
       if (active && ['permission-denied', 'auth/user-token-expired', 'auth/user-disabled'].includes(error?.code)) onProfile(null);
     }
   });
-  return () => { active = false; unsubscribe(); };
+  return () => { active = false; stopLive(); unsubscribe(); };
 }
 
 // ─── Ubah kredensial sendiri ─────────────────────────────────────

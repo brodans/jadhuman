@@ -1,3 +1,4 @@
+import { ADMIN_PAGES, ADMIN_TABS } from '../admin/data/menu';
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { getTodayWIB } from '../lib/dateFormatter';
 import type { UserRole, TabPermissions, UserAccountSafe } from '../lib/userManager';
@@ -215,12 +216,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     'tabLokasi': '/lokasi-instansi',
     'tabReport': '/laporan',
     'tabAutomasi': '/automasi',
-    'tabKendalaPresensi': '/kendala-presensi',
-    'tabKendalaProduktivitas': '/kendala-produktivitas',
-    'tabIzinPenugasanAdmin': '/izin-penugasan-admin',
-    'tabKehadiranKegiatan': '/kehadiran-kegiatan',
-    'tabSkorSkp': '/skor-skp',
-    'tabSkorHukumanDisiplin': '/skor-hukuman-disiplin'
+    ...Object.fromEntries(ADMIN_TABS.map(tab => [tab, ADMIN_PAGES[tab].path])),
   };
 
   const getPageFromPath = (path: string): string => {

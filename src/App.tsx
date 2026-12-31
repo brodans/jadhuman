@@ -3,16 +3,19 @@ import { AnimatePresence, motion } from 'motion/react';
 import { 
   Home, Camera, FileText, Activity, FileCheck, Database as DatabaseIcon, 
   Menu, Moon, Sun, ChevronLeft, ChevronRight, LogOut, X,
-  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, Fingerprint, CalendarCheck,
-  ClockAlert, ClipboardX, Gavel, ChartNoAxesColumn, FilePenLine
+  Edit3, BarChart3, Building2, Network, MapPin, Bot, Settings, KeyRound, Code2, Shield, Fingerprint
 } from 'lucide-react';
 import AdminPeacockIcon from './components/icons/AdminPeacockIcon';
 import { useDarkMode } from './hooks/useDarkMode';
 import { useBackButton } from './hooks/useBackButton';
 import { AppProvider, useAppContext } from './context/AppContext';
 import LoginServer from './pages/LoginServer';
+import { ADMIN_MENU, ADMIN_PAGES, ADMIN_TABS, type AdminTab } from './admin/data/menu';
+import SidebarMenu, { type SidebarEntry } from './components/SidebarMenu';
 
 type PageModule = { default: React.ComponentType };
+const dataPage = (name: keyof typeof import('./admin/pages/DataPages')) => (): Promise<PageModule> => import('./admin/pages/DataPages').then(pages => ({ default: pages[name] }));
+const reportPage = (name: keyof typeof import('./admin/pages/ReportPages')) => (): Promise<PageModule> => import('./admin/pages/ReportPages').then(pages => ({ default: pages[name] }));
 const pageImporters = {
   tabAbsen: () => import('./pages/Presensi'),
   tabLog: () => import('./pages/LogPresensi'),
@@ -26,13 +29,42 @@ const pageImporters = {
   tabLokasi: () => import('./pages/Lokasi'),
   tabReport: () => import('./pages/Laporan'),
   tabAutomasi: () => import('./pages/Automasi'),
-  tabKendalaPresensi: () => import('./pages/KendalaPresensi'),
-  tabKendalaProduktivitas: () => import('./pages/KendalaProduktivitas'),
-  tabIzinPenugasanAdmin: () => import('./pages/IzinPenugasanAdmin'),
-  tabKehadiranKegiatan: () => import('./pages/KehadiranKegiatan'),
-  tabSkorSkp: () => import('./pages/SkorSkp'),
-  tabSkorHukumanDisiplin: () => import('./pages/SkorHukumanDisiplin'),
-} satisfies Record<string, () => Promise<PageModule>>;
+  tabMasterPegawai: dataPage('MasterPegawai'),
+  tabMasterInstansi: dataPage('MasterInstansi'),
+  tabLogPresensiAsn: dataPage('LogPresensiAsn'),
+  tabIzinPenugasanAdmin: dataPage('IzinPenugasanCuti'),
+  tabKehadiranKegiatan: dataPage('KehadiranKegiatan'),
+  tabPersetujuanKegiatan: dataPage('PersetujuanKegiatan'),
+  tabKendalaPresensi: dataPage('KendalaTeknis'),
+  tabDaftarKendala: dataPage('DaftarKendala'),
+  tabKendalaProduktivitas: dataPage('KendalaProduktivitas'),
+  tabVerifikasiKinerja: dataPage('VerifikasiKinerja'),
+  tabSettingTupoksi: dataPage('SettingTupoksi'),
+  tabSkorSkp: dataPage('SkorSkp'),
+  tabSkorHukumanDisiplin: dataPage('SkorHukuman'),
+  tabJenisShift: dataPage('JenisShift'),
+  tabRoster: () => import('./admin/pages/RosterPage'),
+  tabRoleJamKerja: dataPage('RoleJamKerja'),
+  tabUserAdmin: dataPage('UserAdmin'),
+  tabRoleAdmin: dataPage('RoleAdmin'),
+  tabMenuAdmin: () => import('./admin/pages/MenuPage'),
+  tabLogAktivitas: dataPage('LogAktivitas'),
+  tabPanduan: () => import('./admin/pages/PanduanPage'),
+  tabSettingAplikasi: dataPage('SettingAplikasi'),
+  tabSettingTpp: dataPage('SettingTpp'),
+  tabSettingPajak: dataPage('SettingPajak'),
+  tabHariLibur: dataPage('HariLibur'),
+  tabRekapKehadiranAsn: reportPage('RekapKehadiranAsn'),
+  tabRekapProduktivitasAsn: reportPage('RekapProduktivitasAsn'),
+  tabRekapKehadiranInstansi: reportPage('RekapKehadiranInstansi'),
+  tabRekapKecurangan: reportPage('RekapKecurangan'),
+  tabRekapDetailWaktu: reportPage('RekapDetailWaktu'),
+  tabProsentaseDisiplin: reportPage('ProsentaseDisiplin'),
+  tabProsentaseProduktivitas: reportPage('ProsentaseProduktivitas'),
+  tabPembayaranTpp: reportPage('PembayaranTpp'),
+  tabPembayaranSemua: reportPage('PembayaranSemua'),
+  tabPosting: () => import('./admin/pages/PostingPage'),
+} satisfies Record<AdminTab, () => Promise<PageModule>> & Record<string, () => Promise<PageModule>>;
 
 const pageModuleCache = new Map<string, Promise<PageModule>>();
 const loadPageModule = (pageId: string): Promise<PageModule> => {
@@ -70,12 +102,6 @@ const Unor = lazyPage('tabUnor');
 const Lokasi = lazyPage('tabLokasi');
 const Laporan = lazyPage('tabReport');
 const Automasi = lazyPage('tabAutomasi');
-const KendalaPresensi = lazyPage('tabKendalaPresensi');
-const KendalaProduktivitas = lazyPage('tabKendalaProduktivitas');
-const IzinPenugasanAdmin = lazyPage('tabIzinPenugasanAdmin');
-const KehadiranKegiatan = lazyPage('tabKehadiranKegiatan');
-const SkorSkp = lazyPage('tabSkorSkp');
-const SkorHukumanDisiplin = lazyPage('tabSkorHukumanDisiplin');
 
 import LoginScreen from './components/LoginScreen';
 import DeveloperInspector from './components/DeveloperInspector';
@@ -105,18 +131,13 @@ const PAGES = [
   { id: 'tabAktivitas', icon: Activity, label: 'History Produktivitas', component: LogProduktivitas, path: '/history-produktivitas' },
   { id: 'tabReview', icon: BarChart3, label: 'Review Produktivitas', component: ReviewProduktivitas, path: '/review-produktivitas' },
   { id: 'tabIzin', icon: FileCheck, label: 'Izin/Cuti', component: Izin, path: '/izin-cuti' },
-  { id: 'tabIzinPenugasanAdmin', icon: FilePenLine, label: 'Izin Penugasan', component: IzinPenugasanAdmin, path: '/izin-penugasan-admin' },
   { id: 'tabLogPresensiInstansi', icon: Building2, label: 'History Presensi Instansi', component: LogPresensiInstansi, path: '/history-presensi-instansi' },
   { id: 'tabDatabase', icon: DatabaseIcon, label: 'Database Pegawai', component: Database, path: '/database-pegawai' },
   { id: 'tabUnor', icon: Network, label: 'Struktur Instansi', component: Unor, path: '/struktur-instansi' },
   { id: 'tabLokasi', icon: MapPin, label: 'Lokasi Instansi', component: Lokasi, path: '/lokasi-instansi' },
   { id: 'tabReport', icon: FileText, label: 'Laporan', component: Laporan, path: '/laporan' },
   { id: 'tabAutomasi', icon: Bot, label: 'Automasi', component: Automasi, path: '/automasi' },
-  { id: 'tabKendalaPresensi', icon: ClockAlert, label: 'Kendala Presensi', component: KendalaPresensi, path: '/kendala-presensi' },
-  { id: 'tabKendalaProduktivitas', icon: ClipboardX, label: 'Kendala Produktivitas', component: KendalaProduktivitas, path: '/kendala-produktivitas' },
-  { id: 'tabKehadiranKegiatan', icon: CalendarCheck, label: 'Kehadiran Kegiatan', component: KehadiranKegiatan, path: '/kehadiran-kegiatan' },
-  { id: 'tabSkorSkp', icon: ChartNoAxesColumn, label: 'Skor SKP', component: SkorSkp, path: '/skor-skp' },
-  { id: 'tabSkorHukumanDisiplin', icon: Gavel, label: 'Skor Hukuman Disiplin', component: SkorHukumanDisiplin, path: '/skor-hukuman-disiplin' }
+  ...ADMIN_TABS.map(id => ({ id, ...ADMIN_PAGES[id], component: lazyPage(id) })),
 ];
 
 const PAGE_TONES: Record<string, string> = {
@@ -133,32 +154,18 @@ const PAGE_TONES: Record<string, string> = {
   tabLokasi: 'folder',
   tabReport: 'user',
   tabAutomasi: 'gear',
-  tabKendalaPresensi: 'wallet',
-  tabKendalaProduktivitas: 'wallet',
-  tabIzinPenugasanAdmin: 'wallet',
-  tabKehadiranKegiatan: 'wallet',
-  tabSkorSkp: 'chart',
-  tabSkorHukumanDisiplin: 'wallet',
 };
 
-type PageDef = typeof PAGES[number];
-type SidebarMenuItemDef =
-  | { kind: 'page'; id: string }
-  | { kind: 'group'; key: string; label: string; icon: React.ComponentType<{ className?: string; size?: number | string }>; tone: string; children: string[] };
-type ResolvedSidebarItem =
-  | { kind: 'page'; page: PageDef }
-  | { kind: 'group'; key: string; label: string; icon: React.ComponentType<{ className?: string; size?: number | string }>; tone: string; children: PageDef[] };
-
-const SIDEBAR_MENU: SidebarMenuItemDef[] = [
-  { kind: 'page', id: 'tabLogin' },
-  { kind: 'group', key: 'presensi', label: 'Presensi', icon: Camera, tone: 'cart', children: ['tabAbsen', 'tabLog'] },
-  { kind: 'group', key: 'produktivitas', label: 'Produktivitas', icon: Activity, tone: 'tag', children: ['tabInputAktivitas', 'tabAktivitas', 'tabReview'] },
-  { kind: 'group', key: 'fitur-admin', label: 'Fitur Admin', icon: AdminPeacockIcon, tone: 'wallet', children: ['tabIzinPenugasanAdmin', 'tabKehadiranKegiatan', 'tabKendalaPresensi', 'tabKendalaProduktivitas', 'tabSkorSkp', 'tabSkorHukumanDisiplin'] },
-  { kind: 'page', id: 'tabIzin' },
-  { kind: 'page', id: 'tabLogPresensiInstansi' },
-  { kind: 'page', id: 'tabDatabase' },
-  { kind: 'group', key: 'struktur-lokasi', label: 'Instansi dan Laporan', icon: Building2, tone: 'folder', children: ['tabUnor', 'tabLokasi', 'tabReport'] },
-  { kind: 'page', id: 'tabAutomasi' },
+const SIDEBAR_MENU: SidebarEntry[] = [
+  'tabLogin',
+  { key: 'presensi', label: 'Presensi', icon: Camera, tone: 'cart', children: ['tabAbsen', 'tabLog'] },
+  { key: 'produktivitas', label: 'Produktivitas', icon: Activity, tone: 'tag', children: ['tabInputAktivitas', 'tabAktivitas', 'tabReview'] },
+  { key: 'fitur-admin', label: 'Fitur Admin', icon: AdminPeacockIcon, tone: 'wallet', searchable: true, children: ADMIN_MENU },
+  'tabIzin',
+  'tabLogPresensiInstansi',
+  'tabDatabase',
+  { key: 'struktur-lokasi', label: 'Instansi dan Laporan', icon: Building2, tone: 'folder', children: ['tabUnor', 'tabLokasi', 'tabReport'] },
+  'tabAutomasi',
 ];
 
 function Clock() {
@@ -704,132 +711,6 @@ function UnorSkeleton() {
   );
 }
 
-function WebNewAdminFormSkeleton() {
-  return (
-    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
-      <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/50">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2 min-w-0">
-            <SkeletonBlock className="h-2.5 w-28 rounded-md" />
-            <SkeletonBlock className="h-4 w-44 rounded-md" />
-            <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
-          </div>
-          <SkeletonBlock className="h-10 w-full md:w-72 rounded-xl shrink-0" />
-        </div>
-      </div>
-
-      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
-        <div className="flex items-start gap-3 mb-4">
-          <SkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
-          <div className="space-y-2 min-w-0 flex-1">
-            <SkeletonBlock className="h-4 w-36 rounded-md" />
-            <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 items-end">
-          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-16 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          <SkeletonBlock className="h-11 w-full rounded-xl" />
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5"><SkeletonBlock className="h-3.5 w-28 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          <div className="space-y-1.5"><SkeletonBlock className="h-3.5 w-28 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5"><SkeletonBlock className="h-3.5 w-24 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          <div className="space-y-1.5"><SkeletonBlock className="h-3.5 w-24 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-        </div>
-        <SkeletonBlock className="h-11 w-full rounded-xl" />
-      </div>
-
-      <div className="mt-2 pt-6 border-t border-slate-100 dark:border-slate-700 space-y-4">
-        <div className="space-y-2">
-          <SkeletonBlock className="h-4 w-40 rounded-md" />
-          <SkeletonBlock className="h-3 w-64 max-w-full rounded-md" />
-        </div>
-        <div className="grid grid-cols-2 xl:grid-cols-[180px_180px_minmax(0,1fr)] gap-3 items-end">
-          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-24 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          <div className="col-span-2 xl:col-span-1 space-y-1.5">
-            <SkeletonBlock className="h-3 w-16 rounded-md" />
-            <div className="flex gap-2"><SkeletonBlock className="h-11 w-full rounded-xl" /><SkeletonBlock className="h-11 w-11 rounded-xl shrink-0" /></div>
-          </div>
-        </div>
-        <div className="space-y-2">
-          {[0,1,2].map(i => (
-            <div key={i} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div className="space-y-2 flex-1 min-w-0">
-                <SkeletonBlock className="h-4 w-52 max-w-full rounded-md" />
-                <SkeletonBlock className="h-3 w-72 max-w-full rounded-md" />
-                <SkeletonBlock className="h-3 w-40 max-w-full rounded-md" />
-              </div>
-              <div className="flex gap-2 shrink-0"><SkeletonBlock className="h-8 w-16 rounded-lg" /><SkeletonBlock className="h-8 w-16 rounded-lg" /></div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <span className="sr-only">Memuat halaman...</span>
-    </div>
-  );
-}
-
-function WebNewSkorSkeleton() {
-  return (
-    <div className="w-full mx-auto bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 animate-pulse" aria-label="Memuat halaman" role="status">
-      <div className="space-y-5">
-        <div className="bg-slate-50 dark:bg-slate-900/40 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
-          <div className="flex items-start gap-3 mb-4">
-            <SkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
-            <div className="space-y-2 min-w-0 flex-1">
-              <SkeletonBlock className="h-4 w-36 rounded-md" />
-              <SkeletonBlock className="h-3 w-56 max-w-full rounded-md" />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-            <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 items-end">
-            <div className="space-y-1.5"><SkeletonBlock className="h-3 w-16 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-            <SkeletonBlock className="h-11 w-full rounded-xl" />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_auto] gap-3 items-end">
-          <div className="col-span-2 md:col-span-2 xl:col-span-1 space-y-1.5"><SkeletonBlock className="h-3 w-16 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          <div className="space-y-1.5"><SkeletonBlock className="h-3 w-20 rounded-md" /><SkeletonBlock className="h-11 w-full rounded-xl" /></div>
-          <SkeletonBlock className="h-11 w-11 rounded-xl shrink-0" />
-        </div>
-
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
-          <div className="min-w-[980px]">
-            <div className="grid grid-cols-6 gap-3 px-4 py-3 bg-slate-100 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700">
-              {[0,1,2,3,4,5].map(i => <SkeletonBlock key={i} className="h-3.5 w-20 rounded-md" />)}
-            </div>
-            {[0,1,2,3,4].map(r => (
-              <div key={r} className="grid grid-cols-6 gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
-                {[0,1,2,3,4,5].map(c => <SkeletonBlock key={c} className="h-4 w-full rounded-md" />)}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2"><SkeletonBlock className="h-4 w-16 rounded-md" /><SkeletonBlock className="h-9 w-16 rounded-lg" /><SkeletonBlock className="h-4 w-20 rounded-md" /></div>
-          <div className="flex items-center gap-1.5"><SkeletonBlock className="h-9 w-14 rounded-lg" /><SkeletonBlock className="h-9 w-9 rounded-lg" /><SkeletonBlock className="h-9 w-9 rounded-lg" /><SkeletonBlock className="h-9 w-14 rounded-lg" /></div>
-        </div>
-      </div>
-      <span className="sr-only">Memuat halaman...</span>
-    </div>
-  );
-}
-
 function GenericSkeleton() {
   return (
     <div className="w-full space-y-5 sm:space-y-6 animate-pulse" aria-label="Memuat halaman" role="status">
@@ -864,6 +745,23 @@ function GenericSkeleton() {
   );
 }
 
+/** Fitur Admin: jalur halaman, bilah judul biru, penyaring, lalu tabel. */
+function AdminPageSkeleton() {
+  return (
+    <div className="w-full animate-pulse space-y-4" aria-label="Memuat halaman" role="status">
+      <SkeletonBlock className="h-4 w-56 rounded-md" />
+      <div className="overflow-hidden rounded-sm bg-white shadow-sm dark:bg-slate-800">
+        <div className="h-[49px] bg-primary-500/70" />
+        <div className="space-y-5 p-6">
+          <div className="grid gap-4 sm:grid-cols-3">{[0, 1, 2].map(i => <SkeletonBlock key={i} className="h-11 rounded-lg" />)}</div>
+          <div className="space-y-px border border-slate-200 dark:border-slate-700">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="px-4 py-3.5"><SkeletonBlock className="h-4 rounded-md" /></div>)}</div>
+        </div>
+      </div>
+      <span className="sr-only">Memuat halaman...</span>
+    </div>
+  );
+}
+
 function PageLoading({ pageId }: { pageId?: string }) {
   if (pageId === 'tabLogin') return <BerandaSkeleton />;
   if (pageId === 'tabAutomasi') return <AutomasiSkeleton />;
@@ -871,18 +769,13 @@ function PageLoading({ pageId }: { pageId?: string }) {
   if (pageId === 'tabInputAktivitas') return <ProduktivitasSkeleton />;
   if (pageId === 'tabDatabase') return <DatabaseSkeleton />;
   if (pageId === 'tabIzin') return <IzinSkeleton />;
-  if (pageId === 'tabIzinPenugasanAdmin') return <WebNewAdminFormSkeleton />;
-  if (pageId === 'tabKendalaPresensi') return <WebNewAdminFormSkeleton />;
-  if (pageId === 'tabKendalaProduktivitas') return <WebNewAdminFormSkeleton />;
-  if (pageId === 'tabKehadiranKegiatan') return <WebNewAdminFormSkeleton />;
-  if (pageId === 'tabSkorSkp') return <WebNewSkorSkeleton />;
-  if (pageId === 'tabSkorHukumanDisiplin') return <WebNewSkorSkeleton />;
   if (pageId === 'tabReport') return <LaporanSkeleton />;
   if (pageId === 'tabUnor') return <UnorSkeleton />;
   if (pageId === 'tabLog') return <HistoryPageSkeleton accent="blue" />;
   if (pageId === 'tabAktivitas') return <HistoryPageSkeleton accent="blue" />;
   if (pageId === 'tabLogPresensiInstansi') return <HistoryPageSkeleton accent="blue" />;
   if (pageId === 'tabReview') return <HistoryPageSkeleton accent="blue" />;
+  if (pageId && pageId in ADMIN_PAGES) return <AdminPageSkeleton />;
   return <GenericSkeleton />;
 }
 
@@ -944,22 +837,6 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     };
   }, []);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
-  const [openGroups, setOpenGroups] = useState<string[]>([]);
-  const [flyout, setFlyout] = useState<{ key: string; top: number; left: number } | null>(null);
-  const flyoutRef = React.useRef<HTMLDivElement>(null);
-  const flyoutCloseTimer = React.useRef<number | null>(null);
-  const openFlyoutFor = (key: string, el: HTMLElement) => {
-    if (flyoutCloseTimer.current) { window.clearTimeout(flyoutCloseTimer.current); flyoutCloseTimer.current = null; }
-    const r = el.getBoundingClientRect();
-    setFlyout({ key, top: r.top, left: r.right + 10 });
-  };
-  const scheduleCloseFlyout = () => {
-    if (flyoutCloseTimer.current) window.clearTimeout(flyoutCloseTimer.current);
-    flyoutCloseTimer.current = window.setTimeout(() => setFlyout(null), 140);
-  };
-  const cancelCloseFlyout = () => {
-    if (flyoutCloseTimer.current) { window.clearTimeout(flyoutCloseTimer.current); flyoutCloseTimer.current = null; }
-  };
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'none'|'username'|'password'>('none');
   const [isUserMgmtOpen, setIsUserMgmtOpen] = useState(false);
@@ -972,60 +849,6 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
     const permissionKey = page.id === 'tabLokasi' ? 'tabUnor' : page.id;
     return (tabPermissions as any)[permissionKey] === true;
   }), [userRole, tabPermissions]);
-
-  React.useEffect(() => {
-    if (!flyout) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (flyoutRef.current?.contains(t)) return;
-      const el = document.querySelector(`[data-flyout-key="${CSS.escape(flyout.key)}"]`);
-      if (el && el.contains(t)) return;
-      setFlyout(null);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFlyout(null); };
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
-  }, [flyout]);
-
-  React.useEffect(() => { if (isSidebarExpanded) setFlyout(null); }, [isSidebarExpanded]);
-
-  const sidebarItems = React.useMemo<ResolvedSidebarItem[]>(() => {
-    const resolved: ResolvedSidebarItem[] = [];
-    for (const item of SIDEBAR_MENU) {
-      if (item.kind === 'page') {
-        const page = visiblePages.find(p => p.id === item.id);
-        if (page) resolved.push({ kind: 'page', page });
-      } else {
-        const children = item.children
-          .map(id => visiblePages.find(p => p.id === id))
-          .filter((page): page is PageDef => Boolean(page));
-        if (children.length > 0) {
-          resolved.push({
-            kind: 'group',
-            key: item.key,
-            label: item.label,
-            icon: item.icon,
-            tone: item.tone,
-            children,
-          });
-        }
-      }
-    }
-    return resolved;
-  }, [visiblePages]);
-
-  const activeParentKey = React.useMemo(() => {
-    const parent = SIDEBAR_MENU.find(
-      item => item.kind === 'group' && item.children.includes(activePage)
-    );
-    return parent && parent.kind === 'group' ? parent.key : null;
-  }, [activePage]);
-
-  React.useEffect(() => {
-    if (!activeParentKey) return;
-    setOpenGroups(prev => (prev.includes(activeParentKey) ? prev : [...prev, activeParentKey]));
-  }, [activeParentKey]);
 
   React.useEffect(() => {
     if (visiblePages.length === 0) return;
@@ -1249,6 +1072,8 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
   
   const ActiveComponent = activePageData.component;
   const isExpanded = isSidebarExpanded || isMobileMenuOpen;
+  const openPage = (pageId: string) => { setActivePage(pageId); setIsMobileMenuOpen(false); };
+  const preloadPage = (pageId: string) => { if (pageId in pageImporters) void loadPageModule(pageId).catch(() => undefined); };
 
   return (
     <div className="bg-[var(--shell-frame)] text-[var(--app-fg)] font-sans h-[100dvh] w-full flex transition-colors duration-300 overflow-hidden relative lg:p-3 lg:pl-0">
@@ -1301,104 +1126,16 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
         {/* Navigation Links */}
         <nav className="sb-nav" aria-label="Menu">
           <div className="sb-scroll">
-            <div className="sb-section">
-              {sidebarItems.map((item) => {
-                if (item.kind === 'page') {
-                  const page = item.page;
-                  const Icon = page.icon;
-                  const isActive = page.id === activePage;
-                  return (
-                    <button
-                      key={page.id}
-                      type="button"
-                      className="sb-link"
-                      data-tone={PAGE_TONES[page.id] || 'file'}
-                      data-tip={!isExpanded ? page.label : undefined}
-                      aria-current={isActive ? 'page' : undefined}
-                      aria-label={!isExpanded ? page.label : undefined}
-                      onClick={() => {
-                        setActivePage(page.id);
-                        setIsMobileMenuOpen(false);
-                      }}
-                      onMouseEnter={() => { if (page.id !== 'tabLogin') void loadPageModule(page.id); }}
-                      onFocus={() => { if (page.id !== 'tabLogin') void loadPageModule(page.id); }}
-                    >
-                      <span className="sb-chip"><Icon aria-hidden="true" /></span>
-                      <span className="sb-label">{page.label}</span>
-                    </button>
-                  );
-                }
-
-                const GroupIcon = item.icon;
-                const isOpen = openGroups.includes(item.key);
-                const isActiveGroup = item.children.some(page => page.id === activePage);
-                return (
-                  <React.Fragment key={item.key}>
-                    <button
-                      type="button"
-                      className="sb-link sb-parent"
-                      data-tone={item.tone}
-                      data-active={isActiveGroup ? 'true' : undefined}
-                      data-tip={!isExpanded ? item.label : undefined}
-                      aria-expanded={isOpen}
-                      aria-label={!isExpanded ? item.label : undefined}
-                      data-flyout-key={item.key}
-                      onMouseEnter={(e) => {
-                        if (!isExpanded && window.innerWidth >= 1024) openFlyoutFor(item.key, e.currentTarget as HTMLElement);
-                      }}
-                      onMouseLeave={() => { if (!isExpanded && window.innerWidth >= 1024) scheduleCloseFlyout(); }}
-                      onClick={(e) => {
-                        if (!isExpanded) {
-                          if (window.innerWidth >= 1024) {
-                            openFlyoutFor(item.key, e.currentTarget as HTMLElement);
-                          } else {
-                            setIsSidebarExpanded(true);
-                            setOpenGroups(prev => (prev.includes(item.key) ? prev : [...prev, item.key]));
-                          }
-                        } else {
-                          setOpenGroups(prev => (
-                            prev.includes(item.key)
-                              ? prev.filter(key => key !== item.key)
-                              : [...prev, item.key]
-                          ));
-                        }
-                      }}
-                    >
-                      <span className="sb-chip"><GroupIcon aria-hidden="true" /></span>
-                      <span className="sb-label">{item.label}</span>
-                      <ChevronRight className="sb-chev" aria-hidden="true" />
-                    </button>
-                    <div className="sb-sub">
-                      <div>
-                        <div className="sb-sub-inner">
-                          {item.children.map((sub) => {
-                            const isSubActive = sub.id === activePage;
-                            return (
-                              <button
-                                key={sub.id}
-                                type="button"
-                                className="sb-link sb-sublink"
-                                aria-current={isSubActive ? 'page' : undefined}
-                                aria-label={!isExpanded ? sub.label : undefined}
-                                onClick={() => {
-                                  setActivePage(sub.id);
-                                  setIsMobileMenuOpen(false);
-                                }}
-                                onMouseEnter={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
-                                onFocus={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
-                              >
-                                <span className="sb-sub-icon" aria-hidden="true"><sub.icon /></span>
-                                <span className="sb-label">{sub.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </React.Fragment>
-                );
-              })}
-            </div>
+            <SidebarMenu
+              menu={SIDEBAR_MENU}
+              pages={visiblePages}
+              tones={PAGE_TONES}
+              activePage={activePage}
+              expanded={isExpanded}
+              onOpen={openPage}
+              onPreload={preloadPage}
+              onExpand={() => setIsSidebarExpanded(true)}
+            />
           </div>
         </nav>
 
@@ -1416,43 +1153,6 @@ function MainApp({ onLogout, isDarkMode, toggleDarkMode }: { onLogout: () => voi
           </button>
         </div>
       </aside>
-      {flyout && !isSidebarExpanded && (() => {
-        const group = sidebarItems.find((it): it is Extract<ResolvedSidebarItem, {kind:'group'}> => it.kind === 'group' && it.key === flyout.key);
-        if (!group) return null;
-        return (
-          <div
-            ref={flyoutRef}
-            onMouseEnter={cancelCloseFlyout}
-            onMouseLeave={scheduleCloseFlyout}
-            className="fixed z-[80] w-56 rounded-xl border border-white/10 shadow-2xl shadow-black/25 overflow-hidden"
-            style={{ top: Math.min(flyout.top, window.innerHeight - 16 - (group.children.length * 38 + 44)), left: flyout.left, background: 'var(--shell-frame)', color: 'var(--sb-text)' }}
-          >
-            <div className="px-3.5 py-2.5 border-b border-white/10">
-              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[color:var(--sb-group)]">{group.label}</p>
-            </div>
-            <div className="p-1.5">
-              {group.children.map((sub) => {
-                const isSubActive = sub.id === activePage;
-                const SubIcon = sub.icon;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => { setActivePage(sub.id); setIsMobileMenuOpen(false); setFlyout(null); }}
-                    onMouseEnter={() => { if (sub.id !== 'tabLogin') void loadPageModule(sub.id); }}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${isSubActive ? 'bg-[var(--sb-pill)] text-white font-semibold shadow-sm' : 'text-[color:var(--sb-text)] hover:bg-white/8 hover:text-white'}`}
-                  >
-                    <span className={`w-7 h-7 rounded-md grid place-items-center shrink-0 ${isSubActive ? 'bg-[#073b6a] text-white border border-white/15' : 'bg-white/8 text-[color:var(--sb-chip-icon)] border border-white/10'}`}>
-                      <SubIcon className="w-3.5 h-3.5" />
-                    </span>
-                    <span className="min-w-0 text-left leading-snug truncate">{sub.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })()}
 
       {/* Mobile Sidebar Overlay */}
       <AnimatePresence>

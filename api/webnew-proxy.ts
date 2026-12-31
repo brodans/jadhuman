@@ -17,8 +17,8 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { path, method, payload, token, params, fileBase64, fileName, fileContentType, fieldName, base: apiBase } = req.body || {};
-    if (!path || typeof path !== 'string' || !path.startsWith('/')) {
+    const { path, method, payload, token, params, fileBase64, fileName, fileContentType, fieldName, fileFields, base: apiBase } = req.body || {};
+    if (!path || typeof path !== 'string' || !path.startsWith('/') || /(^|\/)(\.|%2e){2}(\/|$)|\\/i.test(path)) {
       return res.status(400).json({ error: 'path tidak valid' });
     }
 
@@ -63,6 +63,9 @@ export default async function handler(req: any, res: any) {
       const mime = fileContentType || (fileBase64.match(/^data:([^;]+);/)?.[1]) || 'application/octet-stream';
       const fname = (typeof fileName === 'string' && fileName.trim()) ? fileName.trim() : 'lampiran';
       const form = new FormData();
+      if (fileFields && typeof fileFields === 'object') {
+        for (const [k, v] of Object.entries(fileFields)) form.append(k, String(v));
+      }
       form.append((typeof fieldName === 'string' && fieldName) ? fieldName : 'lampiran', new Blob([buf], { type: mime }), fname);
       (fetchOptions as any).body = form;
       // don't set Content-Type manually; fetch will set boundary
@@ -85,7 +88,8 @@ export default async function handler(req: any, res: any) {
       }
     }
 
-    if (contentType.startsWith('image/')) {
+    // Gambar dan berkas (mis. ekspor Excel) dikirim sebagai base64 agar isinya utuh.
+    if (/^image\/|spreadsheet|ms-excel|octet-stream/i.test(contentType)) {
       return res.status(response.status).json({
         success: response.status >= 200 && response.status < 300,
         contentType,

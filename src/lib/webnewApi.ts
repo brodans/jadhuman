@@ -1,25 +1,49 @@
 import { publishApiTraffic } from '../api';
+import { currentAccountId } from './sessionManager';
 
-export type WebNewSession = { token: string; username: string; fullname: string; roleName: string; kodeInstansi?: string | null; };
+export type WebNewSession = { token: string; username: string; fullname: string; roleName: string; kodeInstansi?: string | null; allInstansi?: boolean; roleId?: string; isPegawai?: boolean; kodeEselon?: string | null; kodeUnor?: string | null; idPegawai?: string | null; };
 
 const WEBNEW_SESSION_KEY = 'jadhuman_webnew_session';
+const WEBNEW_SESSION_EVENT = 'jadhuman:webnew-session';
 
 export function loadWebNewSession(): WebNewSession | null {
-  try {
-    const raw = localStorage.getItem(WEBNEW_SESSION_KEY);
-    if (!raw) return null;
-    const p = JSON.parse(raw);
-    if (p && typeof p.token === 'string' && p.token) return p as WebNewSession;
-  } catch {}
-  return null;
+  const raw = readWebNewSessionRaw();
+  return raw ? JSON.parse(raw) as WebNewSession : null;
 }
 
 export function saveWebNewSession(s: WebNewSession | null) {
   try {
     if (!s) localStorage.removeItem(WEBNEW_SESSION_KEY);
-    else localStorage.setItem(WEBNEW_SESSION_KEY, JSON.stringify(s));
+    else localStorage.setItem(WEBNEW_SESSION_KEY, JSON.stringify({ ...s, owner: currentAccountId() }));
   } catch {}
+  window.dispatchEvent(new Event(WEBNEW_SESSION_EVENT));
 }
+
+/** Dipakai bersama useSyncExternalStore agar semua halaman admin mengikuti sesi web admin yang sama. */
+export function subscribeWebNewSession(onChange: () => void) {
+  window.addEventListener(WEBNEW_SESSION_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(WEBNEW_SESSION_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+/**
+ * Sesi web admin hanya berlaku untuk akun JADHUMAN yang memasukkannya. Akun lain di browser
+ * yang sama, juga sesi lama tanpa pemilik, harus login web admin sendiri.
+ */
+export const readWebNewSessionRaw = (): string | null => {
+  try {
+    const raw = localStorage.getItem(WEBNEW_SESSION_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    const account = currentAccountId();
+    return typeof session?.token === 'string' && session.token && account && session.owner === account ? raw : null;
+  } catch {
+    return null;
+  }
+};
 
 function isWebNewAuthError(err: any): boolean {
   const msg = String(err?.message || err || '').toLowerCase();
@@ -41,13 +65,14 @@ export async function webnewApi(body: any) {
   const payload = {
     ...body,
     token: body?.token ? '***' : undefined,
+    ...(body?.payload?.password ? { payload: { ...body.payload, password: '***' } } : {}),
     fileBase64: body?.fileBase64 ? `[base64:${String(body.fileBase64).length} chars]` : undefined,
   };
 
   let res: Response;
   let text: string;
   const controller = new AbortController();
-  const timeoutMs = body?.fileBase64 ? 120000 : 45000;
+  const timeoutMs = Number(body?.timeoutMs) || (body?.fileBase64 ? 120000 : 45000);
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     res = await fetch('/api/webnew-proxy', {
@@ -88,6 +113,12 @@ export async function webnewApi(body: any) {
     const isLoginRequest = String(body?.path || '').includes('/user/login');
     // API lama (base 'old') memakai sesi terpisah; penolakannya tidak berarti token web-new habis.
     const isOldApi = body?.base === 'old';
+    // Halaman admin lengkap memuat banyak endpoint; satu endpoint yang ditolak bukan berarti sesinya habis.
+    if (body?.keepSessionOnForbidden && res.status === 403) {
+      const err: any = new Error('Akun web admin ini tidak punya hak untuk data atau tindakan tersebut.');
+      err.code = 'WEBNEW_FORBIDDEN';
+      throw err;
+    }
     if (!isOldApi && (res.status === 401 || res.status === 403 || isWebNewAuthError(message)) && !isLoginRequest && body?.token) {
       saveWebNewSession(null);
       const err: any = new Error('Sesi web admin habis atau tidak valid. Silakan login ulang.');

@@ -1,0 +1,190 @@
+@import '@fontsource-variable/public-sans/wght.css';
+
+/* Tampilan Fitur Admin mengikuti web admin Jathilan: huruf Public Sans dan palet slate aslinya.
+   Berlaku hanya di dalam .jtl, sehingga halaman lain tetap memakai tema aplikasi. */
+.jtl {
+  --font-sans: 'Public Sans Variable', system-ui, sans-serif;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-slate-950: oklch(12.9% 0.042 264.695);
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+  color: var(--color-slate-900);
+}
+.dark .jtl {
+  /* Mode gelap memakai palet JADHUMAN agar menyatu dengan sidebar dan halaman lain. */
+  --color-slate-50: #f6f8fb;
+  --color-slate-100: #edf2f8;
+  --color-slate-200: #dbe5f1;
+  --color-slate-300: #b8cade;
+  --color-slate-400: #9cb2cc;
+  --color-slate-500: #8299b5;
+  --color-slate-600: #3d5676;
+  --color-slate-700: #2a3d59;
+  --color-slate-800: #1a2a42;
+  --color-slate-900: #132035;
+  --color-slate-950: #0d1829;
+  color: var(--color-slate-100);
+}
+.jtl :is(h1, h2, h3, h4) { font-family: inherit; }
+
+.jtl .input-base {
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 0.5rem;
+  background: #fff;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-slate-900);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.dark .jtl .input-base { border-color: var(--color-slate-600); background: var(--color-slate-800); color: #fff; }
+.jtl .input-base:focus { outline: none; border-color: var(--color-primary-500); box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary-500) 20%, transparent); }
+.jtl .input-base:disabled { cursor: not-allowed; opacity: 0.5; }
+
+.jtl .badge-success, .jtl .badge-danger, .jtl .badge-warning, .jtl .badge-info {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+.jtl .badge-success { background: var(--color-emerald-100); color: var(--color-emerald-700); }
+.jtl .badge-danger { background: var(--color-red-100); color: var(--color-red-700); }
+.jtl .badge-warning { background: var(--color-amber-100); color: var(--color-amber-700); }
+.jtl .badge-info { background: var(--color-blue-100); color: var(--color-blue-700); }
+.dark .jtl .badge-success { background: color-mix(in oklab, var(--color-emerald-900) 40%, transparent); color: var(--color-emerald-300); }
+.dark .jtl .badge-danger { background: color-mix(in oklab, var(--color-red-900) 40%, transparent); color: var(--color-red-300); }
+.dark .jtl .badge-warning { background: color-mix(in oklab, var(--color-amber-900) 40%, transparent); color: var(--color-amber-300); }
+.dark .jtl .badge-info { background: color-mix(in oklab, var(--color-blue-900) 40%, transparent); color: var(--color-blue-300); }
+
+/* Popup peta presensi */
+.jtl .peta-popup table { width: 100%; font-size: 0.75rem; }
+.jtl .peta-popup th { padding: 0.125rem 0.375rem 0.125rem 0; text-align: left; vertical-align: top; font-weight: 600; white-space: nowrap; }
+.jtl .peta-popup td { padding: 0.125rem 0; }
+.jtl .peta-log { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--color-slate-200); }
+.jtl .peta-foto { margin-bottom: 0.5rem; text-align: center; font-size: 0.75rem; color: var(--color-slate-500); }
+.jtl .peta-foto img { max-height: 220px; margin: 0 auto; border-radius: 0.5rem; }
+
+/* Rincian pegawai */
+.jtl .emp { --s: #fff; --b: var(--color-slate-200); --h: var(--color-slate-900); --t: var(--color-slate-700); --m: var(--color-slate-500); --f: var(--color-slate-50); display: grid; gap: 0.75rem; min-width: 0; }
+.dark .jtl .emp { --s: var(--color-slate-800); --b: var(--color-slate-700); --h: var(--color-slate-100); --t: var(--color-slate-200); --m: var(--color-slate-400); --f: var(--color-slate-900); }
+.jtl .emp-summary, .jtl .emp-card { min-width: 0; border: 1px solid var(--b); border-radius: 0.75rem; background: var(--s); }
+.jtl .emp-summary { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; border-left: 3px solid var(--color-primary-500); }
+.jtl .emp-photo { flex-shrink: 0; width: 3.75rem; height: 4.5rem; overflow: hidden; border-radius: 0.5rem; background: var(--color-primary-50); }
+.jtl .emp-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.jtl .emp-photo > div { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; color: var(--color-primary-700); }
+.jtl .emp-photo b { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.04em; }
+.jtl .emp-photo small { font-size: 0.5rem; }
+.jtl .emp-identity { min-width: 0; flex: 1; }
+.jtl .emp-identity h3 { color: var(--h); font-size: 1.125rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.jtl .emp-identity p { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.375rem; color: var(--m); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.jtl .emp-identity p span:last-child { color: var(--t); }
+.jtl .emp-badges { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 0.375rem; }
+.jtl .emp-badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1875rem 0.5rem; border: 1px solid var(--b); border-radius: 0.375rem; background: var(--f); color: var(--m); font-size: 0.6875rem; font-weight: 600; line-height: 1.4; }
+.jtl .emp-badge i { width: 0.35rem; height: 0.35rem; border-radius: 50%; background: currentColor; }
+.jtl .emp-badge[data-tone='active'] { border-color: var(--color-emerald-200); background: var(--color-emerald-50); color: var(--color-emerald-700); }
+.jtl .emp-badge[data-tone='primary'] { border-color: var(--color-primary-100); background: var(--color-primary-50); color: var(--color-primary-700); }
+.dark .jtl .emp-badge[data-tone='active'] { border-color: color-mix(in srgb, var(--color-emerald-500) 30%, transparent); background: color-mix(in srgb, var(--color-emerald-500) 10%, transparent); color: var(--color-emerald-300); }
+.dark .jtl .emp-badge[data-tone='primary'] { border-color: color-mix(in srgb, var(--color-primary-500) 25%, transparent); background: color-mix(in srgb, var(--color-primary-500) 12%, transparent); color: var(--color-primary-300); }
+.jtl .emp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; min-width: 0; }
+.jtl .emp-card header { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--b); }
+.jtl .emp-card header h3 { color: var(--h); font-size: 0.8125rem; font-weight: 650; line-height: 1.4; }
+.jtl .emp-icon { display: grid; width: 1.75rem; height: 1.75rem; place-items: center; flex-shrink: 0; border-radius: 0.5rem; color: var(--color-primary-600); background: var(--color-primary-50); }
+.dark .jtl .emp-icon { background: color-mix(in srgb, var(--color-primary-500) 12%, transparent); color: var(--color-primary-300); }
+.jtl .emp-fields { display: grid; align-content: start; padding: 0.25rem 0.75rem; }
+.jtl .emp-field { display: grid; grid-template-columns: minmax(6.25rem, 37%) minmax(0, 1fr); align-items: baseline; gap: 0.625rem; min-width: 0; padding: 0.3125rem 0; }
+.jtl .emp-field + .emp-field { border-top: 1px solid color-mix(in srgb, var(--b) 65%, transparent); }
+.jtl .emp-field dt { color: var(--m); font-size: 0.6875rem; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.jtl .emp-field dd { color: var(--t); font-size: 0.8125rem; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.jtl .emp-tabs { display: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.375rem; }
+.jtl .emp-tabs button { display: flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.75rem; min-width: 0; padding: 0.375rem; border: 1px solid var(--b); border-radius: 0.5rem; background: var(--s); color: var(--m); font-size: 0.75rem; font-weight: 600; }
+.jtl .emp-tabs button[aria-selected='true'] { border-color: var(--color-primary-500); color: var(--color-primary-600); background: var(--color-primary-50); }
+@media (min-width: 1024px) {
+  .jtl .emp-card[data-wide='placement'] { grid-column: span 2; }
+  .jtl .emp-card[data-wide] .emp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; }
+  .jtl .emp-card[data-wide] .emp-field:nth-child(2) { border-top: 0; }
+  .jtl .emp-card[data-wide='status'] .emp-field { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.375rem; }
+}
+@media (max-width: 1023px) {
+  .jtl .emp-tabs { display: grid; }
+  .jtl .emp-grid { grid-template-columns: minmax(0, 1fr); }
+  .jtl .emp-card[data-open='false'] { display: none; }
+}
+@media (max-width: 639px) {
+  .jtl .emp { gap: 0.625rem; }
+  .jtl .emp-summary { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.375rem 0.625rem; padding: 0.625rem; }
+  .jtl .emp-photo { width: 3rem; height: 3.75rem; grid-row: span 2; }
+  .jtl .emp-identity h3 { font-size: 0.875rem; }
+  .jtl .emp-badges { grid-column: 2; }
+  .jtl .emp-tabs { gap: 0.25rem; }
+  .jtl .emp-tabs button { flex-direction: column; gap: 0.125rem; font-size: 0.625rem; line-height: 1.2; }
+}
+
+/* Isi panduan berformat */
+.jtl .panduan-isi { font-size: 0.875rem; line-height: 1.625; }
+.jtl .panduan-isi :is(p, ul, ol, pre, blockquote) { margin-bottom: 0.625rem; }
+.jtl .panduan-isi :is(ul, ol) { margin-left: 1.25rem; }
+.jtl .panduan-isi ul { list-style: disc outside; }
+.jtl .panduan-isi ol { list-style: decimal outside; }
+.jtl .panduan-isi li { margin-bottom: 0.25rem; }
+.jtl .panduan-isi :is(h1, h2) { margin: 1rem 0 0.5rem; font-size: 1.125rem; line-height: 1.75rem; font-weight: 700; color: var(--color-slate-900); }
+.jtl .panduan-isi :is(h3, h4) { margin: 0.875rem 0 0.375rem; font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--color-slate-900); }
+.dark .jtl .panduan-isi :is(h1, h2, h3, h4) { color: #fff; }
+.jtl .panduan-isi a { color: var(--color-primary-600); text-decoration: underline; }
+.dark .jtl .panduan-isi a { color: var(--color-primary-400); }
+.jtl .panduan-isi blockquote { padding-left: 0.875rem; border-left: 3px solid var(--color-primary-300); color: var(--color-slate-500); }
+.jtl .panduan-isi code { padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: var(--color-slate-100); font-size: 0.85em; }
+.jtl .panduan-isi pre { padding: 0.75rem; overflow-x: auto; border-radius: 0.5rem; background: var(--color-slate-100); }
+.dark .jtl .panduan-isi :is(code, pre) { background: var(--color-slate-900); }
+
+/* Ucapan berjalan seperti di aplikasi mobile */
+.jtl .ucapan-jalan span { display: inline-block; padding-left: 100%; white-space: nowrap; animation: ucapan-jalan 18s linear infinite; }
+@keyframes ucapan-jalan { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .jtl .ucapan-jalan span { padding-left: 0.75rem; animation: none; } }
+
+/* Pesan kosong tetap di tengah area yang terlihat walau tabelnya lebih lebar dari layar. */
+.jtl div:has(> table .jtl-pin) { container-type: inline-size; }
+.jtl .jtl-pin { position: sticky; left: 1rem; width: calc(100cqw - 2rem); }
+
+/* Ponsel: setiap baris tabel menjadi kartu, sehingga tidak perlu digeser ke samping. */
+@media (max-width: 639px) {
+  /* Huruf 16px mencegah layar membesar sendiri saat mengetik di iPhone. */
+  .jtl :is(input, select, textarea) { font-size: 1rem; }
+  .jtl .jtl-cards { overflow: visible; border: 0; }
+  .jtl .jtl-cards :is(table, tbody, tfoot) { display: block; min-width: 0; background: none; border: 0; }
+  .jtl .jtl-cards thead { display: none; }
+  .jtl .jtl-cards tr { display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0.75rem; border: 1px solid var(--color-slate-200); border-radius: 0.75rem; background: #fff; }
+  .dark .jtl .jtl-cards tr { border-color: var(--color-slate-700); background: var(--color-slate-800); }
+  .jtl .jtl-cards td { display: block; width: auto; max-width: none; border: 0; text-align: left; white-space: normal; background: none; }
+  .jtl .jtl-cards td[colspan] { text-align: center; }
+  .jtl .jtl-cards td[data-label] { display: grid; grid-template-columns: minmax(6rem, 34%) minmax(0, 1fr); align-items: baseline; justify-items: start; gap: 0.75rem; padding: 0.4rem 0.875rem; overflow-wrap: anywhere; }
+  .jtl .jtl-cards td[data-label]::before { content: attr(data-label); font-size: 0.75rem; font-weight: 500; line-height: 1.4; color: var(--color-slate-500); }
+  .dark .jtl .jtl-cards td[data-label]::before { color: var(--color-slate-400); }
+  .jtl .jtl-cards td[data-card='title'] { order: -1; display: block; margin-bottom: 0.375rem; padding: 0.75rem 0.875rem 0.625rem; border-bottom: 1px solid var(--color-slate-200); background: var(--color-slate-50); font-size: 0.9375rem; font-weight: 650; }
+  .dark .jtl .jtl-cards td[data-card='title'] { border-color: var(--color-slate-700); background: color-mix(in oklab, var(--color-slate-700) 35%, transparent); }
+  .jtl .jtl-cards td[data-card='title']::before { content: none; }
+  .jtl .jtl-cards td[data-card='hide'] { display: none; }
+  .jtl .jtl-cards td[data-card='actions'] { margin-top: 0.5rem; padding: 0.625rem 0.75rem 0.75rem; border-top: 1px solid var(--color-slate-200); }
+  .dark .jtl .jtl-cards td[data-card='actions'] { border-color: var(--color-slate-700); }
+  .jtl .jtl-cards td[data-card='actions']:not(:has(button)) { display: none; }
+  .jtl .jtl-cards td[data-card='actions'] > div { flex-wrap: wrap; justify-content: flex-start; gap: 0.5rem; }
+  .jtl .jtl-cards td[data-card='actions'] button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; flex: 1 1 auto; width: auto; height: 2.75rem; padding: 0 0.75rem; }
+  .jtl .jtl-cards td[data-card='actions'] button::after { content: attr(aria-label); font-size: 0.8125rem; font-weight: 600; }
+}

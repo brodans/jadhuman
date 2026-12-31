@@ -60,7 +60,7 @@ export function saveSession(user: UserAccountSafe | null, permissions: TabPermis
   try {
     if (typeof window === 'undefined') return;
 
-    const boundRole: UserRole = user?.role === 'user' ? 'user' : 'admin';
+    const boundRole: UserRole = user?.role === 'admin' ? 'admin' : 'user';
 
     const session: StoredSession = {
       currentUser: user,
@@ -133,6 +133,16 @@ export function loadSession(): StoredSession | null {
   }
 }
 
+/** ID akun JADHUMAN pada tab ini, tanpa mengubah sesi. Kosong bila belum login. */
+export function currentAccountId(): string {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY.admin) || sessionStorage.getItem(SESSION_KEY.user);
+    return String((raw && (JSON.parse(raw) as StoredSession).currentUser?.id) || '');
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Perbarui timestamp sesi (reset idle timer).
  */
@@ -176,8 +186,6 @@ export function clearSessionByRole(role: UserRole): void {
 
 
 // ─── Blank permissions untuk state unauthenticated ───────────────────────────
-export const UNAUTHENTICATED_PERMISSIONS: TabPermissions = {
-  ...DEFAULT_USER_PERMISSIONS,
-  tabLogin: false,
-  tabAbsen: false,
-};
+export const UNAUTHENTICATED_PERMISSIONS = Object.fromEntries(
+  Object.keys(DEFAULT_USER_PERMISSIONS).map(key => [key, false]),
+) as unknown as TabPermissions;
